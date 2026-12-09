@@ -1,15 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using GameLibrary.Objekte;
-using SlimDX;
+using SharpDX;
 using System.Runtime.InteropServices;
 using GameLibrary.IO;
 using GameLibrary;
-using SlimDX.Direct3D11;
+using SharpDX.Direct3D11;
 
-namespace RisenEditor.Code.Loader
+namespace GenomeWorldEditor.Code.Loader
 {
     class XMOTLoader
     {

@@ -1,14 +1,14 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Drawing;
 using GameLibrary;
 using GameLibrary.Rendering;
-using SlimDX;
+using SharpDX;
 using System.Windows.Forms;
 
-namespace RisenEditor.Code.Renderer
+namespace GenomeWorldEditor.Code.Renderer
 {
     public class UserConsole
     {
@@ -33,8 +33,8 @@ namespace RisenEditor.Code.Renderer
                 lCount = (uint)(boxHeight / (fSize + 3)) - 1u;
                 m_Rend = new GameLibrary.AdvTextRenderer(new Font("Arial", fSize), F.Device, Color.White, 4096);//extra strings = current line etc
                 m_parent = U;
-                m_pBoxTex = new ShaderResourceTexture(new Bitmap(1, 1), Device, System.Drawing.Imaging.ImageFormat.Bmp);//RisenEditor.Properties.Resources.console
-                m_pRectTex = new ShaderResourceTexture(new Bitmap(1, 1), Device, System.Drawing.Imaging.ImageFormat.Bmp);//RisenEditor.Properties.Resources.conslRect
+                m_pBoxTex = new ShaderResourceTexture(new Bitmap(1, 1), Device, System.Drawing.Imaging.ImageFormat.Bmp);//GenomeWorldEditor.Properties.Resources.console
+                m_pRectTex = new ShaderResourceTexture(new Bitmap(1, 1), Device, System.Drawing.Imaging.ImageFormat.Bmp);//GenomeWorldEditor.Properties.Resources.conslRect
                 SystemLog.OnAppend += new EventHandler<SystemLog.OnAppend_EventArgs>(SystemLog_OnAppend);
             }
 

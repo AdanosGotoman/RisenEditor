@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -7,16 +7,16 @@ using System.Windows.Forms;
 using GameLibrary;
 using GameLibrary.Objekte;
 using GameLibrary.IO;
-using SlimDX;
-using RisenEditor.UI;
+using SharpDX;
+using GenomeWorldEditor.UI;
 using System.Threading;
 using System.Drawing;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor
+namespace GenomeWorldEditor
 {
     public partial class Form1
     {
@@ -56,7 +56,7 @@ namespace RisenEditor
             else if (dr == System.Windows.Forms.DialogResult.Yes)
             {
                 m_pApp.PauseRendering();
-                RisenWorld.Clear(this);
+                GenomeWorld.Clear(this);
                 m_pApp.ResumeRendering();
             }
             CurrNode = null;
@@ -73,7 +73,7 @@ namespace RisenEditor
             openFileDialog1.CheckPathExists = true;
             openFileDialog1.CheckFileExists = true;
             openFileDialog1.AddExtension = true;
-            openFileDialog1.Filter = "Lrent Files (*.lrent*)|*.lrent*|xml Files (*.xml)|*.xml|Sector Files (*.sec*)|*.sec|All Files|*.*";
+            openFileDialog1.Filter = "World Files (*.lrent;*.node;*.secdat;*.sec;*.wrl)|*.lrent;*.node;*.secdat;*.sec;*.wrl|Lrent Files (*.lrent*)|*.lrent*|xml Files (*.xml)|*.xml|Sector Files (*.sec*;*.secdat)|*.sec;*.secdat|All Files|*.*";
             openFileDialog1.FilterIndex = 1;
             DialogResult er = openFileDialog1.ShowDialog(this);
             if ((er == System.Windows.Forms.DialogResult.Cancel) || (er == System.Windows.Forms.DialogResult.No))
@@ -89,8 +89,10 @@ namespace RisenEditor
                 XML_FileHelper.LoadNodeLibrary(pa, this);
                 endLoading();
             }
-            else if (pa.Contains(".sec"))
+            else if (pa.EndsWith(".sec", StringComparison.OrdinalIgnoreCase) || pa.EndsWith(".secdat", StringComparison.OrdinalIgnoreCase))
                 loadSecs(FileManager.GetFiles(openFileDialog1.FileNames));
+            else if (pa.EndsWith(".node", StringComparison.OrdinalIgnoreCase) || pa.EndsWith(".lrentdat", StringComparison.OrdinalIgnoreCase))
+                loadWorldFile(pa);
             else loadLrents(FileManager.GetFiles(openFileDialog1.FileNames));
         }
 
@@ -127,7 +129,7 @@ namespace RisenEditor
 
         private void BTN_CLICK_Save(object sender, EventArgs e)
         {
-            RisenWorld.Save();
+            GenomeWorld.Save();
         }
 
         private void BTN_CLICK_EXT(object sender, EventArgs e)
@@ -162,7 +164,7 @@ namespace RisenEditor
 
         private void BTN_CLICK_Copy(object sender, EventArgs e)
         {
-            if (CurrNode == null || !BackBufferControl.Focused || CurrNode is RisenNavStick)
+            if (CurrNode == null || !BackBufferControl.Focused || CurrNode is GenomeNavStick)
                 return;
             //Clipboard.SetText(CurrNode.ToString());
             lastCopy = CurrNode;
@@ -170,7 +172,7 @@ namespace RisenEditor
 
         private void BTN_CLICK_Paste(object sender, EventArgs e)
         {
-            if (!BackBufferControl.Focused || lastCopy == null || CurrNode is RisenNavStick)
+            if (!BackBufferControl.Focused || lastCopy == null || CurrNode is GenomeNavStick)
                 return;
             ILrentObject ro = lastCopy;
             Vector3 x = GetNewStartPosition(CurrNode != null ? CurrNode.Position : ro.Position);      
@@ -229,9 +231,9 @@ namespace RisenEditor
             if ((ModifierKeys & Keys.Control) != Keys.Control)
             {//single selection
                 ILrentObject a = (q.Tag as ILrentObject.ObjectTagger).Object;
-                if (a is RisenNavStick)
+                if (a is GenomeNavStick)
                 {
-                    if ((a as RisenNavStick).P == CurrNode)
+                    if ((a as GenomeNavStick).P == CurrNode)
                         CurrNode = a;
                 }
                 else CurrNode = a;
@@ -307,8 +309,8 @@ namespace RisenEditor
         {
             NavRenderer.DrawAllNav = !NavRenderer.DrawAllNav;
             if (NavRenderer.DrawAllNav)
-                toolStripButton3.Image = RisenEditor.Properties.Resources.shown_11;
-            else toolStripButton3.Image = RisenEditor.Properties.Resources.shown_01;
+                toolStripButton3.Image = GenomeWorldEditor.Properties.Resources.shown_11;
+            else toolStripButton3.Image = GenomeWorldEditor.Properties.Resources.shown_01;
         }
 
         private void BTN_CLICK_NL(object sender, EventArgs e)
@@ -319,7 +321,7 @@ namespace RisenEditor
             {
                 LrentFile LN = LrentFile.CreateNew(l.newLrentName, Device);
                 LN.SaveFile();
-                RisenWorld.AddLrents(new List<LrentFile>() { LN });
+                GenomeWorld.AddLrents(new List<LrentFile>() { LN });
                 if (!FileManager.GetFile(l.newSecName).IsOpenable)
                 {
                     SecFile SC = SecFile.CreateNew(l.newSecName);
@@ -353,7 +355,7 @@ namespace RisenEditor
 
         private void batchEntitiesToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            foreach (LrentFile f in RisenWorld.Files)
+            foreach (LrentFile f in GenomeWorld.Files)
                     foreach (ILrentObject f2 in f)
                         if (f2.Name == CurrNode.Name && f2.getSet<gCSkills_PS_Wrapper>() != null)
                             f2.getSet<gCSkills_PS_Wrapper>().CopyFrom(CurrNode.getSet<gCSkills_PS_Wrapper>());
@@ -453,7 +455,7 @@ namespace RisenEditor
             foreach (EFile _f in f)
             {
                 bool b = true;
-                foreach(LrentFile F in RisenWorld.Files)
+                foreach(LrentFile F in GenomeWorld.Files)
                     if (F.Name == _f.Name)
                     {
                         b = false;
@@ -475,6 +477,48 @@ namespace RisenEditor
             foreach(EFile f2 in f)
                 secReader.Read(f2, this, _Files);
             loadLrents(_Files.ToArray());
+        }
+
+        internal void loadWorldFile(string path)
+        {
+            try
+            {
+                string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+                if (ext == ".sec" || ext == ".secdat")
+                {
+                    Code.World.SecDat sec = Code.World.SecDat.Read(System.IO.File.ReadAllBytes(path));
+                    List<EFile> files = new List<EFile>();
+                    foreach (string n in sec.NodeFiles)
+                    {
+                        EFile f = FileManager.GetFile(n);
+                        if (f.IsOpenable) files.Add(f);
+                    }
+                    foreach (string n in sec.LrentdatFiles)
+                    {
+                        EFile f = FileManager.GetFile(n);
+                        if (f.IsOpenable) files.Add(f);
+                    }
+                    if (files.Count > 0)
+                        loadLrents(files.ToArray());
+                    else
+                        System.Windows.Forms.MessageBox.Show(this, "SecDat opened but no loadable node/lrent files found in FileManager: " + path);
+                }
+                else if (ext == ".node" || ext == ".lrentdat" || ext == ".lrent")
+                {
+                    EFile f = FileManager.GetFile(path);
+                    if (!f.IsOpenable) f = FileManager.GetFile(System.IO.Path.GetFileName(path));
+                    if (f.IsOpenable) loadLrents(f);
+                    else System.Windows.Forms.MessageBox.Show(this, "File not found in FileManager: " + path);
+                }
+                else
+                {
+                    System.Windows.Forms.MessageBox.Show(this, "Unsupported world file: " + ext);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                System.Windows.Forms.MessageBox.Show(this, ex.Message, "World load failed");
+            }
         }
 
         private string v3Tos(Vector3 v)

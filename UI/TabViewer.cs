@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -6,12 +6,12 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
     public partial class TabViewer : Form
     {

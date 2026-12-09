@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,11 +6,11 @@ using System.Threading;
 using GameLibrary;
 using GameLibrary.Rendering;
 using GameLibrary.Objekte;
-using SlimDX;
-using SlimDX.D3DCompiler;
-using SlimDX.Direct3D11;
+using SharpDX;
+using SharpDX.D3DCompiler;
+using SharpDX.Direct3D11;
 
-namespace RisenEditor.Code.Renderer
+namespace GenomeWorldEditor.Code.Renderer
 {
     public class Sorter : StdLibraryRenderer
     {
@@ -111,9 +111,9 @@ namespace RisenEditor.Code.Renderer
         VertexShader VS;
         PixelShader PS;
         InputLayout IL;
-        SlimDX.Direct3D11.Buffer cBuf;
+        SharpDX.Direct3D11.Buffer cBuf;
         DataStream dS;
-        SlimDX.Direct3D11.Buffer cBuf2;
+        SharpDX.Direct3D11.Buffer cBuf2;
         DataStream dS2;
         Matrix M;
         Form1 P;
@@ -136,7 +136,7 @@ namespace RisenEditor.Code.Renderer
                 SizeInBytes = 2 * 64,
                 BindFlags = BindFlags.ConstantBuffer
             };
-            cBuf = new SlimDX.Direct3D11.Buffer(Device.HadrwareDevice(), desc);
+            cBuf = new SharpDX.Direct3D11.Buffer(Device.HadrwareDevice(), desc);
             dS = new DataStream(2 * 64, true, true);
 
             BufferDescription desc2 = new BufferDescription
@@ -145,7 +145,7 @@ namespace RisenEditor.Code.Renderer
                 SizeInBytes = 64,
                 BindFlags = BindFlags.ConstantBuffer
             };
-            cBuf2 = new SlimDX.Direct3D11.Buffer(Device.HadrwareDevice(), desc2);
+            cBuf2 = new SharpDX.Direct3D11.Buffer(Device.HadrwareDevice(), desc2);
             dS2 = new DataStream(64, true, true);
         }
 

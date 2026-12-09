@@ -1,15 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using GameLibrary.Objekte;
-using SlimDX;
+using SharpDX;
 using System.Runtime.InteropServices;
 using GameLibrary.IO;
 using GameLibrary;
-using SlimDX.Direct3D11;
+using SharpDX.Direct3D11;
 
-namespace RisenEditor.Code.Loader
+namespace GenomeWorldEditor.Code.Loader
 {
     public class XMACLoader : IModelLoader
     {
@@ -84,7 +84,7 @@ namespace RisenEditor.Code.Loader
         List<Tri> Tris = new List<Tri>();
         List<SubObj> SubObjekte = new List<SubObj>();
 
-        public static Matrix mRot = Matrix.RotationX(-MathHelper.PiOver2);
+        public static Matrix mRot = Matrix.RotationX(-(float)(Math.PI / 2.0));
 
         public void LoadModel(EFile file, API_Device D)
         {
@@ -144,9 +144,9 @@ namespace RisenEditor.Code.Loader
                 so.CreateVertexBuffer(tmp, true);
                 so.LoadMaterial(D);
                 SubObjekte.Add(so);
-                //Matrix rm = Matrix.RotationAxis(Vector3.UnitY, MathHelper.PiOver2);
+                //Matrix rm = Matrix.RotationAxis(Vector3.UnitY, (float)(Math.PI / 2.0));
                 //for (int i2 = 0; i2 < so.Vertices.Length; i2++)
-                //    so.Vertices[i2].Position = Core.TransformVec3(so.Vertices[i2].Position.ToVec3(), rm).ToVec4(1.0f);
+                //    so.Vertices[i2].Position = Core.TransformVec3(so.Vertices[i2].Position.ToVector3(), rm).ToVector4(1.0f);
             }
             SubObjekte.Remove(null);
         }
@@ -369,7 +369,7 @@ namespace RisenEditor.Code.Loader
                 v.Z = bReader.ReadSingle();
                 v.X = bReader.ReadSingle();
                 v.Y *= -1.0f;
-                v = Vector3.Transform(v, mRot).ToVec3();
+                v = Vector3.Transform(v, mRot).ToVector3();
                 if (baseVertIndices != null)
                 {
                     Vertices.Add(v);
@@ -393,7 +393,7 @@ namespace RisenEditor.Code.Loader
                 v.Y = bReader.ReadSingle();
                 v.Z = bReader.ReadSingle();
                 v.Y *= -1.0f;
-                v = Vector3.Transform(v, mRot).ToVec3();
+                v = Vector3.Transform(v, mRot).ToVector3();
                 Normals.Add(v);
                 NormalsChecker.Add(i);
             }
@@ -410,7 +410,7 @@ namespace RisenEditor.Code.Loader
                 v.Z = bReader.ReadSingle();
                 v.Y *= -1.0f;
                 v.Z *= -1.0f;
-                v = Vector3.Transform(v, mRot).ToVec3();
+                v = Vector3.Transform(v, mRot).ToVector3();
                 Single w = bReader.ReadSingle();
                 Tangents.Add(v);
                 TangentsChecker.Add(i);

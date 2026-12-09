@@ -1,24 +1,28 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
+using System.IO;
 using System.Text;
 using System.Windows.Forms;
 using GameLibrary;
 using GameLibrary.IO;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
-using System.Threading;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
+    /// <summary>
+    /// PAK viewer. G3V0 read path ported from genome-re/android-pak (Pak.java / PakViewer.java).
+    /// </summary>
     public partial class PakViewer : Form
     {
         Form1 DA;
+        private byte[] _currentArchiveBytes;
+        private G3PakArchive _currentPak;
+        private string _currentPakPath = string.Empty;
+        private readonly StringBuilder _log = new StringBuilder();
 
         public PakViewer(Form1 P)
         {
@@ -26,6 +30,7 @@ namespace RisenEditor.UI
             InitializeComponent();
             this.openFileDialog1.RestoreDirectory = true;
             this.Show(P);
+            AppendLog("app started; no archive opened yet");
         }
 
         private void öffnenToolStripMenuItem_Click(object sender, EventArgs e)
@@ -33,7 +38,7 @@ namespace RisenEditor.UI
             string s = RegistryManager.getPakFolder();
             if (s == string.Empty)
                 s = FileManager.g_pGamepath;
-            openFileDialog1.Filter = "Pak files (*.Pak)|*.Pak|All files (*.*)|*.*";
+            openFileDialog1.Filter = "Pak files (*.pak;*.p00;*.p01;*.p02;*.p03;*.mod)|*.pak;*.p00;*.p01;*.p02;*.p03;*.mod|All files (*.*)|*.*";
             openFileDialog1.InitialDirectory = s;
             this.openFileDialog1.ShowDialog();
         }
@@ -43,23 +48,98 @@ namespace RisenEditor.UI
             if (e.Cancel)
                 return;
             string fname = openFileDialog1.FileName;
-            GameLibrary.IO.EFile file = FileManager.GetFile(fname);
-            if (!file.IsOpenable)
-                return;
-            appendPak(FileManager.GetRoot(file.Parent.Name + @"\" + file.Name), null);
-            RegistryManager.setPakFolder(new System.IO.FileInfo(openFileDialog1.FileName).Directory.FullName);
+            RegistryManager.setPakFolder(new System.IO.FileInfo(fname).Directory.FullName);
+            LoadPak(fname);
         }
 
-        private void appendPak(EFile a_File, TreeNode parentTN)
+        private void LoadPak(string fname)
         {
-            TreeNode v_N = null;
-            if (parentTN == null)
-                v_N = treeView1.Nodes.Add(a_File.Name);
-            else v_N = parentTN.Nodes.Add(a_File.Name);
-            v_N.Tag = a_File;
-            if (a_File.IsDirectory)
-                foreach (EFile f in a_File.Children)
-                    appendPak(f, v_N);
+            AppendLog("=== OPEN BEGIN ===");
+            AppendLog("path=" + fname);
+            try
+            {
+                byte[] bytes = File.ReadAllBytes(fname);
+                AppendLog("readAll OK inputBytes=" + bytes.Length);
+                _currentArchiveBytes = bytes;
+                _currentPakPath = fname;
+
+                List<string> pakLog = new List<string>();
+                G3PakArchive pak = G3PakArchive.Read(bytes, pakLog);
+                _currentPak = pak;
+                for (int i = 0; i < pakLog.Count; i++)
+                    AppendLog("  " + pakLog[i]);
+
+                treeView1.BeginUpdate();
+                treeView1.Nodes.Clear();
+                TreeNode root = treeView1.Nodes.Add(System.IO.Path.GetFileName(fname));
+                root.Tag = new PakNodeTag(null, true);
+
+                long totalSize = 0;
+                long totalPacked = 0;
+                int zlib = 0;
+                int stored = 0;
+                int encrypted = 0;
+                Dictionary<string, TreeNode> dirs = new Dictionary<string, TreeNode>(StringComparer.OrdinalIgnoreCase);
+                dirs[string.Empty] = root;
+
+                for (int i = 0; i < pak.Entries.Count; i++)
+                {
+                    G3PakArchive.Entry ent = pak.Entries[i];
+                    totalSize += ent.Size;
+                    totalPacked += ent.PackedSize;
+                    if (ent.Compression == 2) zlib++; else if (ent.Compression == 0) stored++;
+                    if (ent.Encryption != 0) encrypted++;
+
+                    string name = ent.Name.Replace('\\', '/');
+                    int slash = name.LastIndexOf('/');
+                    string dir = slash >= 0 ? name.Substring(0, slash) : string.Empty;
+                    string leaf = slash >= 0 ? name.Substring(slash + 1) : name;
+                    TreeNode parent = EnsureDirNode(root, dirs, dir);
+                    TreeNode node = parent.Nodes.Add(leaf + "  |  size=" + ent.Size + " packed=" + ent.PackedSize + " off=" + ent.Offset + " comp=" + CompName(ent.Compression));
+                    node.Tag = new PakNodeTag(ent, false);
+                }
+
+                root.Expand();
+                treeView1.EndUpdate();
+
+                AppendLog("SUMMARY entries=" + pak.Entries.Count + " totalSize=" + totalSize + " totalPacked=" + totalPacked +
+                          " stored=" + stored + " zlib=" + zlib + " encrypted=" + encrypted);
+                AppendLog("=== OPEN OK ===");
+            }
+            catch (Exception ex)
+            {
+                _currentArchiveBytes = null;
+                _currentPak = null;
+                _currentPakPath = string.Empty;
+                treeView1.Nodes.Clear();
+                AppendLog("=== OPEN FAIL ===");
+                AppendLog("error class=" + ex.GetType().FullName);
+                AppendLog("error message=" + ex.Message);
+                MessageBox.Show(this, "Open failed: " + ex.Message, "G3Pak", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private static TreeNode EnsureDirNode(TreeNode root, Dictionary<string, TreeNode> dirs, string dir)
+        {
+            if (string.IsNullOrEmpty(dir)) return root;
+            TreeNode existing;
+            if (dirs.TryGetValue(dir, out existing)) return existing;
+
+            int slash = dir.LastIndexOf('/');
+            string parentDir = slash >= 0 ? dir.Substring(0, slash) : string.Empty;
+            string leaf = slash >= 0 ? dir.Substring(slash + 1) : dir;
+            TreeNode parent = EnsureDirNode(root, dirs, parentDir);
+            TreeNode node = parent.Nodes.Add(leaf);
+            node.Tag = new PakNodeTag(null, true);
+            dirs[dir] = node;
+            return node;
+        }
+
+        private static string CompName(uint c)
+        {
+            if (c == 0) return "stored";
+            if (c == 2) return "zlib";
+            return "unknown(" + c + ")";
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -67,54 +147,85 @@ namespace RisenEditor.UI
             TreeNode t1 = treeView1.SelectedNode;
             if (t1 == null)
                 return;
-            string bpath = new System.IO.FileInfo(openFileDialog1.FileName).Directory.FullName;
             DialogResult dr = folderBrowserDialog1.ShowDialog(this);
-            if (dr == System.Windows.Forms.DialogResult.Abort || dr == System.Windows.Forms.DialogResult.Cancel || dr == System.Windows.Forms.DialogResult.No)
+            if (dr == DialogResult.Abort || dr == DialogResult.Cancel || dr == DialogResult.No)
                 return;
-            System.IO.Directory.CreateDirectory(bpath);
-            bpath = folderBrowserDialog1.SelectedPath + @"/";
-            exportObject(t1.Tag as RPakFile, bpath);
+            string bpath = folderBrowserDialog1.SelectedPath;
+            try
+            {
+                ExportNode(t1, bpath);
+                AppendLog("extract OK -> " + bpath);
+            }
+            catch (Exception ex)
+            {
+                AppendLog("extract FAIL: " + ex.Message);
+                MessageBox.Show(this, "Extract failed: " + ex.Message, "G3Pak", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
-        private void exportObject(RPakFile o, string path)
+        private void ExportNode(TreeNode node, string basePath)
         {
-            if (!o.IsDirectory)
+            PakNodeTag tag = node.Tag as PakNodeTag;
+            if (tag == null || tag.IsDirectory)
             {
-                System.IO.Stream S = o.Open(System.IO.FileAccess.Read);
-                S.WriteToFile(path + "/" + o.Name);
-                o.Close();
+                string dir = System.IO.Path.Combine(basePath, SafeLeaf(node.Text));
+                Directory.CreateDirectory(dir);
+                foreach (TreeNode child in node.Nodes)
+                    ExportNode(child, dir);
+                return;
             }
-            else
-            {
-                System.IO.Directory.CreateDirectory(path + "/" + o.Name);
-                foreach (RPakFile p in o.Children)
-                    exportObject(p, path + "/" + o.Name);
-            }
+
+            if (_currentPak == null || _currentArchiveBytes == null)
+                throw new InvalidOperationException("No archive opened");
+            byte[] data = _currentPak.ReadEntry(tag.Entry, _currentArchiveBytes);
+            Directory.CreateDirectory(basePath);
+            string outPath = System.IO.Path.Combine(basePath, SafeLeaf(GetEntryLeafName(tag.Entry.Name)));
+            File.WriteAllBytes(outPath, data);
+            AppendLog("READ ENTRY OK name='" + tag.Entry.Name + "' in=" + tag.Entry.PackedSize + " out=" + data.Length +
+                      " comp=" + CompName(tag.Entry.Compression) + " enc=" + tag.Entry.Encryption);
+        }
+
+        private static string GetEntryLeafName(string name)
+        {
+            string n = name.Replace('\\', '/');
+            int slash = n.LastIndexOf('/');
+            return slash >= 0 ? n.Substring(slash + 1) : n;
+        }
+
+        private static string SafeLeaf(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "_";
+            // Tree node text may contain " | size=..." suffix for files.
+            int sep = name.IndexOf("  |  ", StringComparison.Ordinal);
+            if (sep >= 0) name = name.Substring(0, sep);
+            foreach (char c in Path.GetInvalidFileNameChars())
+                name = name.Replace(c, '_');
+            return name;
         }
 
         private void treeView1_NodeMouseDoubleClick(object sender, TreeNodeMouseClickEventArgs e)
         {
-            EFile _F = FileManager.GetFile(e.Node.Text);
-            if (!_F.IsDirectory && _F.IsOpenable)
+            // Keep legacy preview hooks for files already known to FileManager.
+            try
             {
-                if (_F.Name.EndsWith("._xmac") || _F.Name.EndsWith("._xmsh"))
+                EFile _F = FileManager.GetFile(e.Node.Text);
+                if (_F != null && !_F.IsDirectory && _F.IsOpenable)
                 {
-                    GameLibrary.Objekte.GraphicNode gn = DA.Device.Content.LoadModelFromFile(_F.Name, false);
-                    DA.createModelViewer(gn);
+                    if (_F.Name.EndsWith("._xmac") || _F.Name.EndsWith("._xmsh"))
+                    {
+                        GameLibrary.Objekte.GraphicNode gn = DA.Device.Content.LoadModelFromFile(_F.Name, false);
+                        DA.createModelViewer(gn);
+                    }
+                    else if (_F.Name.EndsWith("._ximg"))
+                    {
+                        ShaderResourceTexture s = new ShaderResourceTexture(_F.Name, DA.Device);
+                        DA.createImageViewer(s);
+                    }
                 }
-                else if (_F.Name.EndsWith("._ximg"))
-                {
-                    ShaderResourceTexture s = new ShaderResourceTexture(_F.Name, DA.Device);
-                    DA.createImageViewer(s);
-                }
-                else if (_F.Name.EndsWith(".lrent"))
-                {
-
-                }
-                else if (_F.Name.EndsWith(".sec"))
-                {
-
-                }
+            }
+            catch
+            {
+                // Standalone G3V0 mode: ignore legacy preview failures.
             }
         }
 
@@ -122,10 +233,28 @@ namespace RisenEditor.UI
         {
             if (e.Control && e.KeyCode == Keys.C && treeView1.SelectedNode != null)
             {
-                //DA.BeginInvoke((ThreadStart)delegate()
-                //{
-                    Clipboard.SetText(treeView1.SelectedNode.Text);
-                //});
+                PakNodeTag tag = treeView1.SelectedNode.Tag as PakNodeTag;
+                string text = (tag != null && tag.Entry != null) ? tag.Entry.Name : treeView1.SelectedNode.Text;
+                try { Clipboard.SetText(text); }
+                catch { }
+            }
+        }
+
+        private void AppendLog(string msg)
+        {
+            string line = "[G3PAK] " + msg;
+            System.Diagnostics.Debug.WriteLine(line);
+            _log.AppendLine(line);
+        }
+
+        private sealed class PakNodeTag
+        {
+            public readonly G3PakArchive.Entry Entry;
+            public readonly bool IsDirectory;
+            public PakNodeTag(G3PakArchive.Entry entry, bool isDirectory)
+            {
+                Entry = entry;
+                IsDirectory = isDirectory;
             }
         }
     }

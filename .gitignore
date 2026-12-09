@@ -27,6 +27,11 @@ obj/
 [Rr]elease*/
 _ReSharper*/
 [Tt]est[Rr]esult*
+
+# NuGet
+packages/
+*.nupkg
+
 Compiled/
 Scenes/
 Build/

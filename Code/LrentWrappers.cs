@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Text;
 using GameLibrary.Objekte;
-using SlimDX;
+using SharpDX;
 using GameLibrary.IO;
 using GameLibrary;
 using System.Threading;
@@ -13,12 +13,12 @@ using System.ComponentModel;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.Code
+namespace GenomeWorldEditor.Code
 {
     public class ILrentObject
     {
@@ -101,7 +101,7 @@ namespace RisenEditor.Code
             else t = new ShaderResourceTexture(s, D);
             GraphicNode GN = new GraphicNode();
             GN.Name = "ICON";
-            GN.BoundingBox = new SlimDX.BoundingBox(new Vector3(-IconDrawer.halfSize), new Vector3(IconDrawer.halfSize));
+            GN.BoundingBox = new SharpDX.BoundingBox(new Vector3(-IconDrawer.halfSize), new Vector3(IconDrawer.halfSize));
             GN.Tag = new ObjectTagger(this);
             (GN.Tag as ObjectTagger).Icon = t;
             Nodes.Add(GN);
@@ -148,7 +148,7 @@ namespace RisenEditor.Code
             ILrentObject r = new ILrentObject(F, newEnt);
             r.LoadModels(D);
             F.addObject(r);
-            RisenWorld.OnEntityAdded(r);
+            GenomeWorld.OnEntityAdded(r);
             return r;
         }
 
@@ -182,7 +182,7 @@ namespace RisenEditor.Code
                     n.ModelMatrix_LOCAL = value;
                 foreach (PropertySetWrapper w in SetWrappers)
                     w.UpdateAfterTransformation();
-                RisenWorld.OnEntityMoved(this);
+                GenomeWorld.OnEntityMoved(this);
             }
         }
 
@@ -202,7 +202,7 @@ namespace RisenEditor.Code
                     n.Position_LOCAL = v;
                 foreach (PropertySetWrapper w in SetWrappers)
                     w.UpdateAfterTransformation();
-                RisenWorld.OnEntityMoved(this);
+                GenomeWorld.OnEntityMoved(this);
             }
         }
 
@@ -221,7 +221,7 @@ namespace RisenEditor.Code
                     n.Orientation_LOCAL = value;
                 foreach (PropertySetWrapper w in SetWrappers)
                     w.UpdateAfterTransformation();
-                RisenWorld.OnEntityMoved(this);
+                GenomeWorld.OnEntityMoved(this);
             }
         }
 
@@ -239,7 +239,7 @@ namespace RisenEditor.Code
                     n.Size_LOCAL = value;
                 foreach (PropertySetWrapper w in SetWrappers)
                     w.UpdateAfterTransformation();
-                RisenWorld.OnEntityMoved(this);
+                GenomeWorld.OnEntityMoved(this);
             }
         }
 
@@ -260,7 +260,7 @@ namespace RisenEditor.Code
         public void Move(Vector3 v, eECoordinateSystem S)
         {
             if (S == eECoordinateSystem.eECoordinateSystem_Relative)
-                v = Position + Vector3.Transform(v, Rotation).ToVec3();
+                v = Position + Vector3.Transform(v, Rotation).ToVector3();
             else v = Position + v;
             Position = v;
         }
@@ -293,7 +293,7 @@ namespace RisenEditor.Code
             }
             foreach (PropertySetWrapper w in SetWrappers)
                 w.Dispose();
-            RisenWorld.OnEntityDeleted(this);
+            GenomeWorld.OnEntityDeleted(this);
         }
 
         public override string ToString()
@@ -332,7 +332,7 @@ namespace RisenEditor.Code
             Vector3 p = O.Matrix.Left() * 100.0f + t;
             ManagedWorld.NodeLibrary.Camera.Place(p, t);
             //ManagedWorld.NodeLibrary.Camera.Dispose();
-            //ManagedWorld.NodeLibrary.Camera = new Camera(null, O.Position - new Vector3(0, 0, 300), O.Position, MathHelper.PiOver2 * 0.75f, ManagedWorld.NodeLibrary.Camera.HandleParent);
+            //ManagedWorld.NodeLibrary.Camera = new Camera(null, O.Position - new Vector3(0, 0, 300), O.Position, (float)(Math.PI / 2.0) * 0.75f, ManagedWorld.NodeLibrary.Camera.HandleParent);
         }
 
         public bool IsFreePoint
@@ -369,7 +369,7 @@ namespace RisenEditor.Code
             get
             {
                 if (Objects.Count == 0)
-                    return new SlimDX.BoundingBox();
+                    return new SharpDX.BoundingBox();
                 BoundingBox bb = Objects[0].BoundingBox;
                 for(int i = 1; i < Objects.Count; i++)
                     bb = bb.Extend(Objects[i].BoundingBox);
@@ -382,7 +382,7 @@ namespace RisenEditor.Code
             get
             {
                 if (Objects.Count == 0)
-                    return new SlimDX.BoundingBox();
+                    return new SharpDX.BoundingBox();
                 BoundingBox bb = Objects[0].BoundingBox_LOCAL;
                 for (int i = 1; i < Objects.Count; i++)
                     bb = bb.Extend(Objects[i].BoundingBox_LOCAL);
@@ -394,7 +394,7 @@ namespace RisenEditor.Code
         {
             List<ILrentObject> objs = new List<ILrentObject>();
             foreach (ILrentObject o in Objects)
-                if(!(o is RisenNavStick))
+                if(!(o is GenomeNavStick))
                     objs.Add(o.Clone(F, D) as ILrentObject);
             return new LrentObjectCollection(objs.ToArray());
         }
@@ -409,7 +409,7 @@ namespace RisenEditor.Code
         {
             get
             {
-                return "RisenObjectCollection";
+                return "GenomeObjectCollection";
             }
             set
             {
@@ -433,7 +433,7 @@ namespace RisenEditor.Code
             {
                 Vector3 q = value - lastGot;
                 foreach (ILrentObject o in Objects)
-                    if (!(o is RisenNavStick) || !Objects.Contains((o as RisenNavStick).P))
+                    if (!(o is GenomeNavStick) || !Objects.Contains((o as GenomeNavStick).P))
                         o.Position += q;
             }
         }
@@ -452,7 +452,7 @@ namespace RisenEditor.Code
             {
                 Quaternion q = value * Quaternion.Invert(lastGot2);
                 foreach (ILrentObject o in Objects)
-                    if (!(o is RisenNavStick) || !Objects.Contains((o as RisenNavStick).P))
+                    if (!(o is GenomeNavStick) || !Objects.Contains((o as GenomeNavStick).P))
                         o.Rotation *= q;
             }
         }
@@ -614,25 +614,25 @@ namespace RisenEditor.Code
         }
         public override void Dispose()
         {
-            foreach (RisenNavStick s in getSticks())
+            foreach (GenomeNavStick s in getSticks())
                 s.Dispose();
             base.Dispose();
         }
         public override void OnRemove()
         {
-            foreach (RisenNavStick s in getSticks())
+            foreach (GenomeNavStick s in getSticks())
                 s.Dispose();
             base.OnRemove();
         }
-        public abstract void ChildMoved(RisenNavStick N);
-        public abstract void ChildDeleted(RisenNavStick N);
+        public abstract void ChildMoved(GenomeNavStick N);
+        public abstract void ChildDeleted(GenomeNavStick N);
         public abstract void setVisibilty(bool b);
-        public abstract List<RisenNavStick> getSticks();
+        public abstract List<GenomeNavStick> getSticks();
 
-        protected void recalcBB(eCDynamicEntity Entity, List<RisenNavStick> Sticks, ILrentObject O)
+        protected void recalcBB(eCDynamicEntity Entity, List<GenomeNavStick> Sticks, ILrentObject O)
         {
             BoundingBox bb = cachedBox;
-            foreach (RisenNavStick n in Sticks)
+            foreach (GenomeNavStick n in Sticks)
             {
                 bb = bb.Extend(n.offset);
                 if (n.radius != -1)
@@ -646,7 +646,7 @@ namespace RisenEditor.Code
             foreach (GraphicNode gn in Obj.Nodes)
                 gn.BoundingBox = bb;
         }
-        protected int getIndices(List<RisenNavStick> Sticks, Vector3 v/*offset*/)
+        protected int getIndices(List<GenomeNavStick> Sticks, Vector3 v/*offset*/)
         {
             float min = float.MaxValue;
             int index = 0;
@@ -667,7 +667,7 @@ namespace RisenEditor.Code
             }
             return index += 1;
         }
-        protected int getIndicesP(List<RisenNavStick> Sticks, Vector3 v/*offset*/)
+        protected int getIndicesP(List<GenomeNavStick> Sticks, Vector3 v/*offset*/)
         {
             int i = getIndices(Sticks, v);
             if (i == 1)
@@ -703,7 +703,7 @@ namespace RisenEditor.Code
           return (det*det)/length;
         }
     }
-    public class RisenNavStick : ILrentObject, IDisposable
+    public class GenomeNavStick : ILrentObject, IDisposable
     {
         public ILrentObject P;
         public Vector3 offset;
@@ -713,7 +713,7 @@ namespace RisenEditor.Code
 
         static ShaderResourceTexture TEX, TEX2;
 
-        internal RisenNavStick(Vector3 v, ILrentObject parent, INavBase Set, float radius, bool ShowCircle)
+        internal GenomeNavStick(Vector3 v, ILrentObject parent, INavBase Set, float radius, bool ShowCircle)
             : base(parent.File, null)
         {
             this.ShowCircle = ShowCircle;
@@ -786,7 +786,7 @@ namespace RisenEditor.Code
             set
             {
                 offset = (value * Matrix.Invert(P.Matrix)).Position();
-                RisenWorld.OnEntityMoved(this);
+                GenomeWorld.OnEntityMoved(this);
             }
         }
 
@@ -805,7 +805,7 @@ namespace RisenEditor.Code
                 }
                 offset = (Matrix.Translation(value) * Matrix.Invert(P.Matrix)).Position();
                 P2.ChildMoved(this);
-                RisenWorld.OnEntityMoved(this);
+                GenomeWorld.OnEntityMoved(this);
             }
         }
 
@@ -884,20 +884,20 @@ namespace RisenEditor.Code
     public abstract class gIPath : INavBase
     {
         //this object has a plane as way and NavSticks at the ends
-        //the bTObjArrays contains RISEN COORDS
+        //the bTObjArrays contains GENOME COORDS
 
-        List<RisenNavStick> Sticks;
+        List<GenomeNavStick> Sticks;
         API_Device D;
         Vector4[] m_Verties;
 
         protected override void Initialize(ILrentObject O)
         {
             base.Initialize(O);
-            Sticks = new List<RisenNavStick>();
+            Sticks = new List<GenomeNavStick>();
             bTObjArray<Vector3> Point = getPoints();
             bTObjArray<float> Radii = getRadii();
             for (int i = 0; i < Point.Length; i++)
-                Sticks.Add(new RisenNavStick(GENOMEMath.fromGENOME(Point[i]), Obj, this, Radii[i], false));
+                Sticks.Add(new GenomeNavStick(GENOMEMath.fromGENOME(Point[i]), Obj, this, Radii[i], false));
         }
         
         public override void LoadModels(API_Device D)
@@ -905,12 +905,12 @@ namespace RisenEditor.Code
             this.D = D;
             base.LoadModels(D);
             MeshPart m2 = new MeshPart(null, null, D);
-            Mesh m3 = new Mesh(Obj.BoundingBox_LOCAL, SlimDX.Direct3D11.CullMode.Back, m2);
+            Mesh m3 = new Mesh(Obj.BoundingBox_LOCAL, SharpDX.Direct3D11.CullMode.Back, m2);
             GraphicNode gn = new GraphicNode(string.Empty, m3, D);
             gn.Tag = new ILrentObject.ObjectTagger(Obj);
             Obj.Nodes.Add(gn);
             createBuffer();
-            foreach (RisenNavStick s in Sticks)
+            foreach (GenomeNavStick s in Sticks)
                 s.LoadModels(D);
         }
 
@@ -937,7 +937,7 @@ namespace RisenEditor.Code
         }
 
         //this will be called after a stick was moved -> calc box, update way
-        public override void ChildMoved(RisenNavStick N)
+        public override void ChildMoved(GenomeNavStick N)
         {
             recalcBB(Obj.Entity, Sticks, Obj);
 
@@ -950,17 +950,17 @@ namespace RisenEditor.Code
         //this will be called after the object was moved -> move sticks, recalc way
         public override void UpdateAfterTransformation()
         {
-            foreach (RisenNavStick n in Sticks)
+            foreach (GenomeNavStick n in Sticks)
                 n.Update();
         }
 
-        public RisenNavStick AddPoint(int index, Vector3 pos, float radius, bool show)
+        public GenomeNavStick AddPoint(int index, Vector3 pos, float radius, bool show)
         {
             ManagedWorld.NodeLibrary.AddToOcTree = true;
             index = Math.Max(Math.Min(index, Sticks.Count), 0);
             getPoints().Insert(index, GENOMEMath.toGENOME(pos));
             getRadii().Insert(index, radius);
-            RisenNavStick S = new RisenNavStick(pos,Obj,this,radius,false);
+            GenomeNavStick S = new GenomeNavStick(pos,Obj,this,radius,false);
             S.LoadModels(D);
             Sticks.Insert(index, S);
             createBuffer();
@@ -972,7 +972,7 @@ namespace RisenEditor.Code
             return S;
         }
 
-        public RisenNavStick AddPoint(Vector3 pos, float radius, bool show)
+        public GenomeNavStick AddPoint(Vector3 pos, float radius, bool show)
         {
             Vector3 offset = (Matrix.Translation(pos) * Matrix.Invert(Obj.Matrix)).Position();
             return AddPoint(base.getIndicesP(Sticks, offset), offset, radius, show);
@@ -988,7 +988,7 @@ namespace RisenEditor.Code
             createBuffer();
         }
 
-        public void RemovePoint(RisenNavStick S)
+        public void RemovePoint(GenomeNavStick S)
         {
             if (Sticks.Count <= 2)
                 return;
@@ -1002,12 +1002,12 @@ namespace RisenEditor.Code
 
         public override void setVisibilty(bool b)
         {
-            foreach (RisenNavStick s in Sticks)
+            foreach (GenomeNavStick s in Sticks)
                 foreach (GraphicNode g in s.Nodes)
                     g.Visible = b;
         }
 
-        public override List<RisenNavStick> getSticks()
+        public override List<GenomeNavStick> getSticks()
         {
             return Sticks;
         }
@@ -1019,13 +1019,13 @@ namespace RisenEditor.Code
             createBuffer();
         }
 
-        public void SetRadius(RisenNavStick n, float f)
+        public void SetRadius(GenomeNavStick n, float f)
         {
             if (Sticks.Contains(n))
                 SetRadius(Sticks.IndexOf(n), f);
         }
 
-        public override void ChildDeleted(RisenNavStick N)
+        public override void ChildDeleted(GenomeNavStick N)
         {
             RemovePoint(N);
         }
@@ -1035,36 +1035,36 @@ namespace RisenEditor.Code
     }
     public abstract class gIZone : INavBase
     {
-        List<RisenNavStick> Sticks;
-        RisenNavStick centerStick;
+        List<GenomeNavStick> Sticks;
+        GenomeNavStick centerStick;
         API_Device D;
         Vector4[] m_Verties;
 
         protected override void Initialize(ILrentObject O)
         {
             base.Initialize(O);
-            Sticks = new List<RisenNavStick>();
+            Sticks = new List<GenomeNavStick>();
             bTObjArray<Vector3> Point = getPoints();
             for (int i = 0; i < Point.Length; i++)
-                Sticks.Add(new RisenNavStick(GENOMEMath.fromGENOME(Point[i]), Obj, this, -1, false));
-            centerStick = new RisenNavStick(GENOMEMath.fromGENOME(getCenter()), Obj, this, getCenterRadius(), true);
+                Sticks.Add(new GenomeNavStick(GENOMEMath.fromGENOME(Point[i]), Obj, this, -1, false));
+            centerStick = new GenomeNavStick(GENOMEMath.fromGENOME(getCenter()), Obj, this, getCenterRadius(), true);
         }
 
         public override void LoadModels(API_Device D)
         {
             this.D = D;
             MeshPart m2 = new MeshPart(null, null, D);
-            Mesh m3 = new Mesh(Obj.BoundingBox_LOCAL, SlimDX.Direct3D11.CullMode.Back, m2);
+            Mesh m3 = new Mesh(Obj.BoundingBox_LOCAL, SharpDX.Direct3D11.CullMode.Back, m2);
             GraphicNode gn = new GraphicNode(string.Empty, m3, D);
             gn.Tag = new ILrentObject.ObjectTagger(Obj);
             Obj.Nodes.Add(gn);
             createBuffer();
-            foreach (RisenNavStick s in Sticks)
+            foreach (GenomeNavStick s in Sticks)
                 s.LoadModels(D);
             centerStick.LoadModels(D);
         }
 
-        public override void ChildMoved(RisenNavStick N)
+        public override void ChildMoved(GenomeNavStick N)
         {
             recalcBB(Obj.Entity, Sticks, Obj);
 
@@ -1094,17 +1094,17 @@ namespace RisenEditor.Code
         public override void UpdateAfterTransformation()
         {
             base.UpdateAfterTransformation();
-            foreach (RisenNavStick n in Sticks)
+            foreach (GenomeNavStick n in Sticks)
                 n.Update();
             centerStick.Update();
         }
 
-        public RisenNavStick AddPoint(int index, Vector3 pos/*offset*/, bool show)
+        public GenomeNavStick AddPoint(int index, Vector3 pos/*offset*/, bool show)
         {
             ManagedWorld.NodeLibrary.AddToOcTree = true;
             index = Math.Max(Math.Min(index, Sticks.Count), 0);
             getPoints().Insert(index, GENOMEMath.toGENOME(pos));
-            RisenNavStick S = new RisenNavStick(pos, Obj, this, -1, false);
+            GenomeNavStick S = new GenomeNavStick(pos, Obj, this, -1, false);
             S.LoadModels(D);
             Sticks.Insert(index, S);
             createBuffer();
@@ -1116,7 +1116,7 @@ namespace RisenEditor.Code
             return S;
         }
 
-        public RisenNavStick AddPoint(Vector3 pos, bool show)
+        public GenomeNavStick AddPoint(Vector3 pos, bool show)
         {
             Vector3 offset = (Matrix.Translation(pos) * Matrix.Invert(Obj.Matrix)).Position();
             return AddPoint(base.getIndices(Sticks, offset), offset, show);
@@ -1131,7 +1131,7 @@ namespace RisenEditor.Code
             createBuffer();
         }
 
-        public void RemovePoint(RisenNavStick S)
+        public void RemovePoint(GenomeNavStick S)
         {
             if (S == centerStick || Sticks.Count <= 3)
                 return;
@@ -1161,30 +1161,30 @@ namespace RisenEditor.Code
             {
                 Vector3 v1 = GENOMEMath.fromGENOME(P[i + 0]) + new Vector3(0, 100, 0);
                 Vector3 v2 = GENOMEMath.fromGENOME(P[i + 1]) + new Vector3(0, 100, 0);
-                m_Verties[i * 2 + 0] = v1.ToVec4(1.0f);
-                m_Verties[i * 2 + 1] = v2.ToVec4(1.0f);
+                m_Verties[i * 2 + 0] = v1.ToVector4(1.0f);
+                m_Verties[i * 2 + 1] = v2.ToVector4(1.0f);
             }
-            m_Verties[m_Verties.Length - 2] = (GENOMEMath.fromGENOME(P[P.Length - 1]) + new Vector3(0, 100, 0)).ToVec4(1.0f);
+            m_Verties[m_Verties.Length - 2] = (GENOMEMath.fromGENOME(P[P.Length - 1]) + new Vector3(0, 100, 0)).ToVector4(1.0f);
             m_Verties[m_Verties.Length - 1] = m_Verties[0];
         }
 
         public override void setVisibilty(bool b)
         {
-            foreach (RisenNavStick s in Sticks)
+            foreach (GenomeNavStick s in Sticks)
                 foreach (GraphicNode g in s.Nodes)
                     g.Visible = b;
             foreach (GraphicNode g in centerStick.Nodes)
                 g.Visible = b;
         }
 
-        public override List<RisenNavStick> getSticks()
+        public override List<GenomeNavStick> getSticks()
         {
-            List<RisenNavStick> s = new List<RisenNavStick>(Sticks);
+            List<GenomeNavStick> s = new List<GenomeNavStick>(Sticks);
             s.Add(centerStick);
             return s;
         }
 
-        public override void ChildDeleted(RisenNavStick N)
+        public override void ChildDeleted(GenomeNavStick N)
         {
             RemovePoint(N);
         }
@@ -1197,30 +1197,30 @@ namespace RisenEditor.Code
     }
     public abstract class gIColl : INavBase
     {
-        List<RisenNavStick> Sticks;
+        List<GenomeNavStick> Sticks;
         API_Device D;
 
         protected override void Initialize(ILrentObject O)
         {
             base.Initialize(O);
-            Sticks = new List<RisenNavStick>();
+            Sticks = new List<GenomeNavStick>();
             bTObjArray<Vector3> Point = getPoints();
             bTObjArray<float> Radii = getRadii();
             for (int i = 0; i < Point.Length; i++)
-                Sticks.Add(new RisenNavStick(GENOMEMath.fromGENOME(Point[i]), Obj, this, Radii[i], true));
+                Sticks.Add(new GenomeNavStick(GENOMEMath.fromGENOME(Point[i]), Obj, this, Radii[i], true));
         }
 
         public override void LoadModels(API_Device D)
         {
             this.D = D;
-            foreach (RisenNavStick s in Sticks)
+            foreach (GenomeNavStick s in Sticks)
                 s.LoadModels(D);
-            foreach (RisenNavStick s in Sticks)
+            foreach (GenomeNavStick s in Sticks)
                 foreach (GraphicNode g in s.Nodes)
                     g.Visible = false;
         }
 
-        public override void ChildMoved(RisenNavStick N)
+        public override void ChildMoved(GenomeNavStick N)
         {
             recalcBB(Obj.Entity, Sticks, Obj);
 
@@ -1231,7 +1231,7 @@ namespace RisenEditor.Code
         public override void UpdateAfterTransformation()
         {
             base.UpdateAfterTransformation();
-            foreach (RisenNavStick n in Sticks)
+            foreach (GenomeNavStick n in Sticks)
                 n.Update();
         }
 
@@ -1241,7 +1241,7 @@ namespace RisenEditor.Code
 
             getPoints().Add(GENOMEMath.toGENOME(offset));
             getRadii().Add(r);
-            RisenNavStick S = new RisenNavStick(offset, Obj, this, r, true);
+            GenomeNavStick S = new GenomeNavStick(offset, Obj, this, r, true);
             S.LoadModels(D);
             Sticks.Add(S);
             foreach (GraphicNode gn in S.Nodes)
@@ -1257,13 +1257,13 @@ namespace RisenEditor.Code
             Sticks.RemoveAt(index);
         }
 
-        public void RemoveCircle(RisenNavStick S)
+        public void RemoveCircle(GenomeNavStick S)
         {
             if(Sticks.Contains(S))
                 RemoveCircle(Sticks.IndexOf(S));
         }
 
-        public void SetRadius(RisenNavStick n, float f)
+        public void SetRadius(GenomeNavStick n, float f)
         {
             if (Sticks.Contains(n))
                 SetRadius(Sticks.IndexOf(n), f);
@@ -1279,19 +1279,19 @@ namespace RisenEditor.Code
             }
         }
 
-        public override void ChildDeleted(RisenNavStick N)
+        public override void ChildDeleted(GenomeNavStick N)
         {
             RemoveCircle(N);
         }
 
         public override void setVisibilty(bool b)
         {
-            foreach (RisenNavStick s in Sticks)
+            foreach (GenomeNavStick s in Sticks)
                 foreach (GraphicNode g in s.Nodes)
                     g.Visible = b;
         }
 
-        public override List<RisenNavStick> getSticks()
+        public override List<GenomeNavStick> getSticks()
         {
             return Sticks;
         }
@@ -2466,11 +2466,11 @@ namespace RisenEditor.Code
             }
         }
 
-        public bTObjArray<SlimDX.Vector3> Offset
+        public bTObjArray<SharpDX.Vector3> Offset
         {
             get
             {
-                return (bTObjArray<SlimDX.Vector3>)SET.Properties["Offset"].Object;
+                return (bTObjArray<SharpDX.Vector3>)SET.Properties["Offset"].Object;
             }
             set
             {
@@ -2537,11 +2537,11 @@ namespace RisenEditor.Code
             Radius = f;
         }
 
-        public bTObjArray<SlimDX.Vector3> Point
+        public bTObjArray<SharpDX.Vector3> Point
         {
             get
             {
-                return (bTObjArray<SlimDX.Vector3>)SET.Properties["Point"].Object;
+                return (bTObjArray<SharpDX.Vector3>)SET.Properties["Point"].Object;
             }
             set
             {
@@ -2692,11 +2692,11 @@ namespace RisenEditor.Code
             Radius = f;
         }
 
-        public bTObjArray<SlimDX.Vector3> Point
+        public bTObjArray<SharpDX.Vector3> Point
         {
             get
             {
-                return (bTObjArray<SlimDX.Vector3>)SET.Properties["Point"].Object;
+                return (bTObjArray<SharpDX.Vector3>)SET.Properties["Point"].Object;
             }
             set
             {
@@ -2775,11 +2775,11 @@ namespace RisenEditor.Code
             return Radius;
         }
 
-        public bTObjArray<SlimDX.Vector3> Point
+        public bTObjArray<SharpDX.Vector3> Point
         {
             get
             {
-                return (bTObjArray<SlimDX.Vector3>)SET.Properties["Point"].Object;
+                return (bTObjArray<SharpDX.Vector3>)SET.Properties["Point"].Object;
             }
             set
             {
@@ -3014,11 +3014,11 @@ namespace RisenEditor.Code
             return PointRadius;
         }
 
-        public bTObjArray<SlimDX.Vector3> Point
+        public bTObjArray<SharpDX.Vector3> Point
         {
             get
             {
-                return (bTObjArray<SlimDX.Vector3>)SET.Properties["Point"].Object;
+                return (bTObjArray<SharpDX.Vector3>)SET.Properties["Point"].Object;
             }
             set
             {
@@ -3237,7 +3237,7 @@ namespace RisenEditor.Code
             base.UpdateAfterTransformation();
             ILrentObject zone = null;
             float bSize = float.MaxValue;
-            foreach(LrentFile f in RisenWorld.Files)
+            foreach(LrentFile f in GenomeWorld.Files)
                 foreach (ILrentObject f2 in f)
                 {
                     if (f2.getSet<gIZone>() == null)
@@ -9779,29 +9779,29 @@ namespace RisenEditor.Code
         protected override void Initialize(ILrentObject o)
         {
             base.Initialize(o);
-            RisenWorld.EntityTransformed += new EntityTransformed(RisenWorld_EntityTransformed);
+            GenomeWorld.EntityTransformed += new EntityTransformed(GenomeWorld_EntityTransformed);
         }
 
         public override void OnRemove()
         {
-            RisenWorld.EntityTransformed -= RisenWorld_EntityTransformed;
+            GenomeWorld.EntityTransformed -= GenomeWorld_EntityTransformed;
             base.OnRemove();
         }
 
-        void RisenWorld_EntityTransformed(ILrentObject a_Entity)
+        void GenomeWorld_EntityTransformed(ILrentObject a_Entity)
         {
             if (a_Entity == base.Obj)
             {
                 base.Obj.SetWrappers.Remove(this);
                 Obj.Entity.RemoveAccessor("eCPortalRoom_PS");
-                RisenWorld.EntityTransformed -= RisenWorld_EntityTransformed;
+                GenomeWorld.EntityTransformed -= GenomeWorld_EntityTransformed;
             }
         }
 
         private Vector3 trans(Vector3 v, ref Matrix m)
         {
             Vector3 r = GENOMEMath.fromGENOME(v);
-            return Vector3.Transform(r, m).ToVec3();
+            return Vector3.Transform(r, m).ToVector3();
         }
         public override void LoadModels(API_Device D)
         {
@@ -9844,11 +9844,11 @@ namespace RisenEditor.Code
                 v_Vertices2.Add(new StaticVertex(trans(p.PortalRect.Points[0], ref m_Inv)));
             }
 
-            MeshBuffer mb = new MeshBuffer(v_Vertices.ToArray(), v_Vertices[0], D, SlimDX.Direct3D11.PrimitiveTopology.TriangleList);
+            MeshBuffer mb = new MeshBuffer(v_Vertices.ToArray(), v_Vertices[0], D, SharpDX.Direct3D11.PrimitiveTopology.TriangleList);
             MeshPart mP = new MeshPart(mb, new Material("tst", true, D), D);
-            MeshBuffer mb2 = new MeshBuffer(v_Vertices2.ToArray(), v_Vertices2[0], D, SlimDX.Direct3D11.PrimitiveTopology.TriangleList);
+            MeshBuffer mb2 = new MeshBuffer(v_Vertices2.ToArray(), v_Vertices2[0], D, SharpDX.Direct3D11.PrimitiveTopology.TriangleList);
             MeshPart mP2 = new MeshPart(mb2, new Material("tst2", true, D), D); mP2.Material = new Material(ShaderResourceTexture.RedTexture);
-            Mesh M = new Mesh(GENOMEMath.fromGENOME(C.Boundary), SlimDX.Direct3D11.CullMode.Back, mP, mP2);
+            Mesh M = new Mesh(GENOMEMath.fromGENOME(C.Boundary), SharpDX.Direct3D11.CullMode.Back, mP, mP2);
             GraphicNode gn = new GraphicNode("irr", M, D);
             gn.Visible = true;
             Obj.Nodes.Add(gn);
@@ -11124,11 +11124,11 @@ namespace RisenEditor.Code
             }
         }
 
-        public RisenEditor.Code.RisenTypes.bTObjArray<RisenEditor.Code.RisenTypes.eCEntityProxy> TriggerTargets
+        public GenomeWorldEditor.Code.GenomeTypes.bTObjArray<GenomeWorldEditor.Code.GenomeTypes.eCEntityProxy> TriggerTargets
         {
             get
             {
-                return (RisenEditor.Code.RisenTypes.bTObjArray<RisenEditor.Code.RisenTypes.eCEntityProxy>)SET.Properties["TriggerTargets"].Object;
+                return (GenomeWorldEditor.Code.GenomeTypes.bTObjArray<GenomeWorldEditor.Code.GenomeTypes.eCEntityProxy>)SET.Properties["TriggerTargets"].Object;
             }
             set
             {

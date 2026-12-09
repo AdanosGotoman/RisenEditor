@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -7,16 +7,16 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using GameLibrary;
-using SlimDX;
-using SlimDX.Direct3D11;
-using SlimDX.DXGI;
+using SharpDX;
+using SharpDX.Direct3D11;
+using SharpDX.DXGI;
 using GameLibrary.Rendering;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
     public partial class ImageViewer : DeviceApplication
     {
@@ -62,7 +62,7 @@ namespace RisenEditor.UI
 
             Device.Content.DisposeElement(BackBuffer.Texture);
             this.BackBuffer.Dispose();
-            this.SwapChain.ResizeBuffers(0, Width, Height, this.BackBuffer.Format, SlimDX.DXGI.SwapChainFlags.None);
+            this.SwapChain.ResizeBuffers(0, Width, Height, this.BackBuffer.Format, SharpDX.DXGI.SwapChainFlags.None);
             Texture2D t = Texture2D.FromSwapChain<Texture2D>(this.SwapChain, 0);
             RenderTargetView rtv = Device.Content.CreateTargetView(t);
             Texture2DDescription de = t.Description;

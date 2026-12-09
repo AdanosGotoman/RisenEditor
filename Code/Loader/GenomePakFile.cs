@@ -1,57 +1,58 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using GameLibrary;
 using GameLibrary.IO;
 using System.IO;
+using zlib;
 
-namespace RisenEditor.Code.Loader
+namespace GenomeWorldEditor.Code.Loader
 {
-    public enum RisenPakAttributes : uint
+    public enum GenomePakAttributes : uint
     {
-        RisenPakAttribute_ReadOnly = 0x00000001,  // FILE_ATTRIBUTE_READONLY
-        RisenPakAttribute_Hidden = 0x00000002,  // FILE_ATTRIBUTE_HIDDEN
-        RisenPakAttribute_System = 0x00000004,  // FILE_ATTRIBUTE_SYSTEM
-        RisenPakAttribute_Directory = 0x00000010,  // FILE_ATTRIBUTE_DIRECTORY
-        RisenPakAttribute_Archive = 0x00000020,  // FILE_ATTRIBUTE_ARCHIVE
-        RisenPakAttribute_Normal = 0x00000080,  // FILE_ATTRIBUTE_NORMAL
-        RisenPakAttribute_Temporary = 0x00000100,  // FILE_ATTRIBUTE_TEMPORARY
-        RisenPakAttribute_Compressed = 0x00000800,  // FILE_ATTRIBUTE_COMPRESSED
-        RisenPakAttribute_Encrypted = 0x00004000,  // FILE_ATTRIBUTE_ENCRYPTED
-        RisenPakAttribute_Deleted = 0x00008000,  // Not used in Risen PAKs
-        RisenPakAttribute_Virtual = 0x00010000,  // FILE_ATTRIBUTE_VIRTUAL
-        RisenPakAttribute_Packed = 0x00020000,  // Stored in a PAK volume
-        RisenPakAttribute_Cached = 0x00040000   // Not used in Risen PAKs
+        GenomePakAttribute_ReadOnly = 0x00000001,  // FILE_ATTRIBUTE_READONLY
+        GenomePakAttribute_Hidden = 0x00000002,  // FILE_ATTRIBUTE_HIDDEN
+        GenomePakAttribute_System = 0x00000004,  // FILE_ATTRIBUTE_SYSTEM
+        GenomePakAttribute_Directory = 0x00000010,  // FILE_ATTRIBUTE_DIRECTORY
+        GenomePakAttribute_Archive = 0x00000020,  // FILE_ATTRIBUTE_ARCHIVE
+        GenomePakAttribute_Normal = 0x00000080,  // FILE_ATTRIBUTE_NORMAL
+        GenomePakAttribute_Temporary = 0x00000100,  // FILE_ATTRIBUTE_TEMPORARY
+        GenomePakAttribute_Compressed = 0x00000800,  // FILE_ATTRIBUTE_COMPRESSED
+        GenomePakAttribute_Encrypted = 0x00004000,  // FILE_ATTRIBUTE_ENCRYPTED
+        GenomePakAttribute_Deleted = 0x00008000,  // Not used in Genome PAKs
+        GenomePakAttribute_Virtual = 0x00010000,  // FILE_ATTRIBUTE_VIRTUAL
+        GenomePakAttribute_Packed = 0x00020000,  // Stored in a PAK volume
+        GenomePakAttribute_Cached = 0x00040000   // Not used in Genome PAKs
     };
 
-    public enum RisenPakCompression : uint
+    public enum GenomePakCompression : uint
     {
-        RisenPakCompression_None = 0x00000000,
-        RisenPakCompression_Auto = 0x00000001,
-        RisenPakCompression_ZLib = 0x00000002
+        GenomePakCompression_None = 0x00000000,
+        GenomePakCompression_Auto = 0x00000001,
+        GenomePakCompression_ZLib = 0x00000002
     };
 
-    public enum RisenPakEncryption : uint
+    public enum GenomePakEncryption : uint
     {
-        RisenPakEncryption_None = 0x00000000
+        GenomePakEncryption_None = 0x00000000
     };
 
-    public abstract class RisenPakFilePart
+    public abstract class GenomePakFilePart
     {
-        protected RisenPakFilePart parent;
-        protected List<RisenPakFilePart> children;
+        protected GenomePakFilePart parent;
+        protected List<GenomePakFilePart> children;
         protected string name;
         public string nameCAP;
-        public RisenPak _Container;
+        public GenomePak _Container;
 
-        protected void _init(RisenPak _Cont)
+        protected void _init(GenomePak _Cont)
         {
             _Container = _Cont;
             if (name.Length != 0)
                 name = name.Remove(name.Length - 1, 1);
             nameCAP = name.ToUpper();
-            if (this is RisenPakDirectory && children != null)
+            if (this is GenomePakDirectory && children != null)
             {
                 children.Reverse();
             }
@@ -67,7 +68,7 @@ namespace RisenEditor.Code.Loader
             get;
         }
 
-        public RisenPakAttributes Attributes { get; protected set; }
+        public GenomePakAttributes Attributes { get; protected set; }
 
         public long TimeCreated { get; protected set; }
 
@@ -101,7 +102,7 @@ namespace RisenEditor.Code.Loader
             }
         }
 
-        public List<RisenPakFilePart> Children
+        public List<GenomePakFilePart> Children
         {
             get
             {
@@ -109,7 +110,7 @@ namespace RisenEditor.Code.Loader
             }
         }
 
-        public RisenPakFilePart Parent
+        public GenomePakFilePart Parent
         {
             get
             {
@@ -122,16 +123,16 @@ namespace RisenEditor.Code.Loader
             return Name;
         }
 
-        public RisenPakFilePart getChild(string name)
+        public GenomePakFilePart getChild(string name)
         {
             if(children == null)return null;
-            foreach (RisenPakFilePart f in children)
+            foreach (GenomePakFilePart f in children)
                 if (f.nameCAP == name)
                     return f;
             return null;
         }
 
-        public RisenPak Container
+        public GenomePak Container
         {
             get
             {
@@ -140,9 +141,9 @@ namespace RisenEditor.Code.Loader
         }
     }
 
-    public class RisenPakDirectory : RisenPakFilePart
+    public class GenomePakDirectory : GenomePakFilePart
     {
-        internal RisenPakDirectory(System.IO.BinaryReader bR, RisenPakFilePart P2, RisenPak Container)
+        internal GenomePakDirectory(System.IO.BinaryReader bR, GenomePakFilePart P2, GenomePak Container)
         {
             base.name = string.Empty;
             base.parent = P2;
@@ -153,38 +154,38 @@ namespace RisenEditor.Code.Loader
             base.TimeCreated = bR.ReadInt64();
             base.TimeLastAccessed = bR.ReadInt64();
             base.TimeLastModified = bR.ReadInt64();
-            base.Attributes = (RisenPakAttributes)bR.ReadUInt32() | RisenPakAttributes.RisenPakAttribute_Packed;
+            base.Attributes = (GenomePakAttributes)bR.ReadUInt32() | GenomePakAttributes.GenomePakAttribute_Packed;
             int count = bR.ReadInt32();
-            children = new List<RisenPakFilePart>();
+            children = new List<GenomePakFilePart>();
             for (int i = 0; i < count; i++)
             {
-                RisenPakAttributes attrib = (RisenPakAttributes)bR.ReadUInt32();
-                if ((attrib & RisenPakAttributes.RisenPakAttribute_Directory) == RisenPakAttributes.RisenPakAttribute_Directory)
-                    children.Add(new RisenPakDirectory(bR, this, Container));
-                else children.Add(new RisenPakFile(bR, this, Container));
+                GenomePakAttributes attrib = (GenomePakAttributes)bR.ReadUInt32();
+                if ((attrib & GenomePakAttributes.GenomePakAttribute_Directory) == GenomePakAttributes.GenomePakAttribute_Directory)
+                    children.Add(new GenomePakDirectory(bR, this, Container));
+                else children.Add(new GenomePakFile(bR, this, Container));
             }
             _init(Container);
         }
 
         public override int CompressedSize
         {
-            get { int r = 0; foreach (RisenPakFilePart q in children) r += q.CompressedSize; return r; }
+            get { int r = 0; foreach (GenomePakFilePart q in children) r += q.CompressedSize; return r; }
         }
 
         public override int UnCompressedSize
         {
-            get { int r = 0; foreach (RisenPakFilePart q in children) r += q.UnCompressedSize; return r; }
+            get { int r = 0; foreach (GenomePakFilePart q in children) r += q.UnCompressedSize; return r; }
         }
     }
 
-    public class RisenPakFile : RisenPakFilePart
+    public class GenomePakFile : GenomePakFilePart
     {
         protected int compSize, uncompSize;
         protected long offset;
-        RisenPakEncryption encrypt;
+        GenomePakEncryption encrypt;
         Stream m_Stream;
 
-        internal RisenPakFile(System.IO.BinaryReader bR, RisenPakFilePart P, RisenPak Container)
+        internal GenomePakFile(System.IO.BinaryReader bR, GenomePakFilePart P, GenomePak Container)
         {
             base.name = string.Empty;
             base.parent = P;
@@ -196,18 +197,18 @@ namespace RisenEditor.Code.Loader
             base.TimeCreated = bR.ReadInt64();
             base.TimeLastAccessed = bR.ReadInt64();
             base.TimeLastModified = bR.ReadInt64();
-            base.Attributes = (RisenPakAttributes)bR.ReadUInt32() | RisenPakAttributes.RisenPakAttribute_Packed;
-            encrypt = (RisenPakEncryption)bR.ReadUInt32();
-            Compression = (RisenPakCompression)bR.ReadUInt32();
+            base.Attributes = (GenomePakAttributes)bR.ReadUInt32() | GenomePakAttributes.GenomePakAttribute_Packed;
+            encrypt = (GenomePakEncryption)bR.ReadUInt32();
+            Compression = (GenomePakCompression)bR.ReadUInt32();
             compSize = bR.ReadInt32();
             uncompSize = bR.ReadInt32();
             m_Stream = null;
             _init(Container);
         }
 
-        protected RisenPakFile() { }
+        protected GenomePakFile() { }
 
-        public RisenPakCompression Compression{ get; private set; }
+        public GenomePakCompression Compression{ get; private set; }
 
         public override int CompressedSize
         {
@@ -239,7 +240,7 @@ namespace RisenEditor.Code.Loader
             {
                 a_Stream.Position = Offset;
                 byte[] data = a_Stream.ReadBytes(CompressedSize);
-                if ((this.Compression & RisenPakCompression.RisenPakCompression_ZLib) == RisenPakCompression.RisenPakCompression_ZLib)
+                if ((this.Compression & GenomePakCompression.GenomePakCompression_ZLib) == GenomePakCompression.GenomePakCompression_ZLib)
                 {
                     b0 = (fA & FileAccess.Write) == FileAccess.Write;
                     MemoryStream mStream = new MemoryStream(UnCompressedSize);
@@ -251,8 +252,8 @@ namespace RisenEditor.Code.Loader
                     mStream.Position = 0;
                     return mStream;
                 }
-                else if (((this.Compression & RisenPakCompression.RisenPakCompression_None) == RisenPakCompression.RisenPakCompression_None) ||
-                        ((this.Compression & RisenPakCompression.RisenPakCompression_Auto) == RisenPakCompression.RisenPakCompression_Auto)    )
+                else if (((this.Compression & GenomePakCompression.GenomePakCompression_None) == GenomePakCompression.GenomePakCompression_None) ||
+                        ((this.Compression & GenomePakCompression.GenomePakCompression_Auto) == GenomePakCompression.GenomePakCompression_Auto)    )
                 {
                     MemoryStream mS = new MemoryStream(data.Length);
                     mS.Write(data, 0, data.Length);
@@ -271,12 +272,12 @@ namespace RisenEditor.Code.Loader
 
     public class RPakFile : EFile
     {
-        public RisenPakFilePart _Native;
-        public RisenPak _Container;
+        public GenomePakFilePart _Native;
+        public GenomePak _Container;
         private Stream lastStream;
         private FileAccess lastAccess;
 
-        public RPakFile(RisenPakFilePart p)
+        public RPakFile(GenomePakFilePart p)
         {
             _Native = p;
             _Container = p._Container;
@@ -286,7 +287,7 @@ namespace RisenEditor.Code.Loader
         {
             get
             {
-                if (_Native is RisenPakDirectory)
+                if (_Native is GenomePakDirectory)
                 {
                     EFile[] f = new EFile[_Native.Children.Count];
                     for (int i = 0; i < f.Length; i++)
@@ -312,7 +313,7 @@ namespace RisenEditor.Code.Loader
         {
             get
             {
-                return _Native is RisenPakDirectory;
+                return _Native is GenomePakDirectory;
             }
         }
 
@@ -320,7 +321,7 @@ namespace RisenEditor.Code.Loader
         {
             get
             {
-                return _Native is RisenPakFile;
+                return _Native is GenomePakFile;
             }
         }
 
@@ -374,7 +375,7 @@ namespace RisenEditor.Code.Loader
 
         public override EFile GetChild(string name)
         {
-            foreach (RisenPakFilePart f in _Native.Children)
+            foreach (GenomePakFilePart f in _Native.Children)
                 if (f.Name == name)
                     return new RPakFile(f);
             return null;
@@ -386,13 +387,13 @@ namespace RisenEditor.Code.Loader
         }
     }
 
-    public sealed class RisenPak
+    public sealed class GenomePak
     {
         Stream m_Stream;
-        public RisenPakDirectory root;
+        public GenomePakDirectory root;
         public string rootFolderLoc;
 
-        public RisenPak(EFile F, Dictionary<string, RisenPakFile> files, bool DoOverwrite = false)
+        public GenomePak(EFile F, Dictionary<string, GenomePakFile> files, bool DoOverwrite = false)
         {
             rootFolderLoc = F.Path.Replace(FileManager.g_pGamepath, "").ToLower().Replace(".pak", "") + "\\";
             m_Stream = F.Open(FileAccess.Read);
@@ -402,27 +403,27 @@ namespace RisenEditor.Code.Loader
             long RootOffset = m_Stream.ReadLong();
             long VolumeSize = m_Stream.ReadLong();
             bReader.BaseStream.Position = (long)RootOffset;
-            root = new RisenPakDirectory(bReader, null, this);
+            root = new GenomePakDirectory(bReader, null, this);
             if (files == null)
                 return;
 
-            Stack<RisenPakDirectory> dirs = new Stack<RisenPakDirectory>();
+            Stack<GenomePakDirectory> dirs = new Stack<GenomePakDirectory>();
             dirs.Push(root);
             while (dirs.Count != 0)
             {
-                RisenPakDirectory cd = dirs.Pop();
-                foreach (RisenPakFilePart q in cd.Children)
+                GenomePakDirectory cd = dirs.Pop();
+                foreach (GenomePakFilePart q in cd.Children)
                 {
-                    if (q is RisenPakDirectory)
+                    if (q is GenomePakDirectory)
                     {
-                        dirs.Push(q as RisenPakDirectory);
+                        dirs.Push(q as GenomePakDirectory);
                     }
-                    else if(q is RisenPakFile)
+                    else if(q is GenomePakFile)
                     {
                         if (!files.ContainsKey(q.nameCAP))
-                            files.Add(q.nameCAP, (RisenPakFile)q);
+                            files.Add(q.nameCAP, (GenomePakFile)q);
                         else if (DoOverwrite)
-                            files[q.nameCAP] = (RisenPakFile)q;
+                            files[q.nameCAP] = (GenomePakFile)q;
                         else throw new Exception();
                     }
                 }
@@ -431,15 +432,15 @@ namespace RisenEditor.Code.Loader
 
         public Stream OpenFile(RPakFile f, FileAccess fA)
         {
-            if (f._Native is RisenPakDirectory) return null;
-            return (f._Native as RisenPakFile).OpenInNewStream(m_Stream, fA);
+            if (f._Native is GenomePakDirectory) return null;
+            return (f._Native as GenomePakFile).OpenInNewStream(m_Stream, fA);
         }
 
         public void CloseFile(RPakFile f, Stream newStream)
         {
             newStream.Position = 0L;
-            (f._Native as RisenPakFile).Invalidate();
-            Stream oldStream = (f._Native as RisenPakFile).OpenInNewStream(m_Stream, FileAccess.Read);
+            (f._Native as GenomePakFile).Invalidate();
+            Stream oldStream = (f._Native as GenomePakFile).OpenInNewStream(m_Stream, FileAccess.Read);
             bool same = oldStream.StreamsContentsAreEqual(newStream);
             oldStream.Close();
             if (!same)

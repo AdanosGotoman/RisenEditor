@@ -1,17 +1,17 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using SlimDX;
+using SharpDX;
 using GameLibrary;
 using GameLibrary.Objekte;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 using System.Reflection;
 
-namespace RisenEditor.Code
+namespace GenomeWorldEditor.Code
 {
     public static class TypeCache
     {
@@ -25,8 +25,8 @@ namespace RisenEditor.Code
 
             if (Assembly.GetEntryAssembly().GetType(shortName) != null)
                 return Assembly.GetEntryAssembly().GetType(shortName);
-            if (Assembly.GetAssembly(typeof(Vector3)).GetType("SlimDX." + shortName) != null)
-                return Assembly.GetAssembly(typeof(Vector3)).GetType("SlimDX." + shortName);
+            if (Assembly.GetAssembly(typeof(Vector3)).GetType("SharpDX." + shortName) != null)
+                return Assembly.GetAssembly(typeof(Vector3)).GetType("SharpDX." + shortName);
             if (Assembly.GetAssembly(typeof(System.Int32)).GetType("System." + shortName) != null)
                 return Assembly.GetAssembly(typeof(System.Int32)).GetType("System." + shortName);
             switch (shortName)
@@ -312,7 +312,7 @@ namespace RisenEditor.Code
 
     public delegate void EntityDeleted(ILrentObject a_Entity);
 
-    public static class RisenWorld
+    public static class GenomeWorld
     {
         public const float PanSpeed = 100;
 
@@ -322,7 +322,7 @@ namespace RisenEditor.Code
             {
                 get
                 {
-                    return RisenWorld._Files[index];
+                    return GenomeWorld._Files[index];
                 }
             }
 
@@ -330,7 +330,7 @@ namespace RisenEditor.Code
             {
                 get
                 {
-                    foreach (LrentFile f in RisenWorld._Files)
+                    foreach (LrentFile f in GenomeWorld._Files)
                         if (f.Name == s)
                             return f;
                     return null;
@@ -344,7 +344,7 @@ namespace RisenEditor.Code
 
             public IEnumerator<LrentFile> GetEnumerator()
             {
-                return (IEnumerator<LrentFile>)RisenWorld._Files.GetEnumerator();
+                return (IEnumerator<LrentFile>)GenomeWorld._Files.GetEnumerator();
             }
         }
 
@@ -392,7 +392,7 @@ namespace RisenEditor.Code
             NodeLibrary nl = ManagedWorld.NodeLibrary;
             ManagedWorld.NodeLibrary = new NodeLibrary(DA.Device);
             nl.Dispose();
-            ManagedWorld.NodeLibrary.Camera = new Camera(null, Vector3.Zero, new Vector3(0, 0, 100), MathHelper.PiOver2, DA);
+            ManagedWorld.NodeLibrary.Camera = new Camera(null, Vector3.Zero, new Vector3(0, 0, 100), (float)(Math.PI / 2.0), DA);
             ManagedWorld.NodeLibrary.Camera.PanSpeed = PanSpeed;
         }
 
@@ -898,18 +898,18 @@ namespace RisenEditor.Code
         static PortalRoomManager()
         {/*
             m_Rooms = new Dictionary<ILrentObject, PortalRoomNode>();
-            RisenWorld.WorldCleared += new WorldCleared(RisenWorld_WorldCleared);
-            RisenWorld.LoadingFinished += new LoadingFinished(RisenWorld_LoadingFinished);
-            RisenWorld.EntityTransformed += new EntityTransformed(RisenWorld_EntityTransformed);
-            RisenWorld.EntityAdded += new EntityAdded(RisenWorld_EntityAdded);
-            RisenWorld.EntityDeleted += new EntityDeleted(RisenWorld_EntityDeleted);
-            RisenWorld_WorldCleared();*/
+            GenomeWorld.WorldCleared += new WorldCleared(GenomeWorld_WorldCleared);
+            GenomeWorld.LoadingFinished += new LoadingFinished(GenomeWorld_LoadingFinished);
+            GenomeWorld.EntityTransformed += new EntityTransformed(GenomeWorld_EntityTransformed);
+            GenomeWorld.EntityAdded += new EntityAdded(GenomeWorld_EntityAdded);
+            GenomeWorld.EntityDeleted += new EntityDeleted(GenomeWorld_EntityDeleted);
+            GenomeWorld_WorldCleared();*/
         }
 
-        static void RisenWorld_LoadingFinished()
+        static void GenomeWorld_LoadingFinished()
         {
-            RisenWorld_WorldCleared();
-            foreach (LrentFile f in RisenWorld.Files)
+            GenomeWorld_WorldCleared();
+            foreach (LrentFile f in GenomeWorld.Files)
             {
                 foreach (ILrentObject O in f)
                     if (O.getSet<eCPortalRoom_PS_Wrapper>() != null)
@@ -922,7 +922,7 @@ namespace RisenEditor.Code
                 n.SearchChildNodes();
         }
 
-        static void RisenWorld_EntityDeleted(ILrentObject a_Entity)
+        static void GenomeWorld_EntityDeleted(ILrentObject a_Entity)
         {
             if(m_Rooms.ContainsKey(a_Entity))
             {
@@ -933,7 +933,7 @@ namespace RisenEditor.Code
             }
         }
 
-        static void RisenWorld_EntityAdded(ILrentObject a_Entity)
+        static void GenomeWorld_EntityAdded(ILrentObject a_Entity)
         {
             IList<Node> N = m_Tree.FindNodes(a_Entity.BoundingBox);
             if (N.Count > 0)
@@ -948,7 +948,7 @@ namespace RisenEditor.Code
             }
         }
 
-        static void RisenWorld_EntityTransformed(ILrentObject a_Entity)
+        static void GenomeWorld_EntityTransformed(ILrentObject a_Entity)
         {
             if (a_Entity.getSet<eCPortalRoom_PS_Wrapper>() != null)
             {
@@ -968,7 +968,7 @@ namespace RisenEditor.Code
             }
         }
 
-        static void RisenWorld_WorldCleared()
+        static void GenomeWorld_WorldCleared()
         {
             m_Tree = new OcTree();
             m_Rooms.Clear();
@@ -1024,13 +1024,13 @@ namespace RisenEditor.Code
             }/*
             if (v_Vertices.Count == 0) return;
 
-            MeshBuffer MB = new MeshBuffer(v_Vertices.ToArray(), v_Vertices[0], Form1.TD, SlimDX.Direct3D11.PrimitiveTopology.LineList);
+            MeshBuffer MB = new MeshBuffer(v_Vertices.ToArray(), v_Vertices[0], Form1.TD, SharpDX.Direct3D11.PrimitiveTopology.LineList);
             MeshPart mb = new MeshPart(MB, new Material("", true, Form1.TD), Form1.TD); mb.Material.DiffuseTexture = ShaderResourceTexture.WhiteTexture;
 
-            MeshBuffer MB2 = new MeshBuffer(v_Vertices2.ToArray(), v_Vertices2[0], Form1.TD, SlimDX.Direct3D11.PrimitiveTopology.LineList);
+            MeshBuffer MB2 = new MeshBuffer(v_Vertices2.ToArray(), v_Vertices2[0], Form1.TD, SharpDX.Direct3D11.PrimitiveTopology.LineList);
             MeshPart mb2 = new MeshPart(MB2, new Material("", true, Form1.TD), Form1.TD); mb2.Material.DiffuseTexture = ShaderResourceTexture.RedTexture;
 
-            Mesh M = new Mesh(new BoundingBox(), SlimDX.Direct3D11.CullMode.None, mb, mb2);
+            Mesh M = new Mesh(new BoundingBox(), SharpDX.Direct3D11.CullMode.None, mb, mb2);
             GraphicNode gn = new GraphicNode("", M, Form1.TD);
             gn.Tag = new ILrentObject.ObjectTagger(null);
             a_StaticNodes.Add(gn);*/

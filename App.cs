@@ -1,23 +1,23 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using GameLibrary;
 using GameLibrary.Rendering;
-using RisenEditor.Code;
-using RisenEditor.Code.Renderer;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Renderer;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
 using GameLibrary.Objekte;
 using GameLibrary.IO;
-using SlimDX;
-using SlimDX.Direct3D11;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.RisenTypes;
+using SharpDX;
+using SharpDX.Direct3D11;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor
+namespace GenomeWorldEditor
 {
     public class App : D3DApplication
     {
@@ -31,7 +31,7 @@ namespace RisenEditor
             GameLibrary.Objekte.SpotLight.ShowNodes = false;
             GraphicNode.FASTCPY = true;
             SystemLog.Initialize();
-            FeatureLevel fLevel = SlimDX.Direct3D11.Device.GetSupportedFeatureLevel(new SlimDX.DXGI.Factory().GetAdapter(0));
+            FeatureLevel fLevel = SharpDX.Direct3D11.Device.GetSupportedFeatureLevel(new SharpDX.DXGI.Factory().GetAdapter(0));
             if (fLevel == FeatureLevel.Level_9_1 || fLevel == FeatureLevel.Level_9_2 || fLevel == FeatureLevel.Level_9_3)
             {
                 MessageBox.Show("Sorry but DirectX 9 is no longer supported.");
@@ -39,11 +39,11 @@ namespace RisenEditor
                 throw new Exception();
             }
             base.FeatureLevel = fLevel;
-            ManagedSettings.ShaderCompileFlags = SlimDX.D3DCompiler.ShaderFlags.OptimizationLevel3;
+            ManagedSettings.ShaderCompileFlags = SharpDX.D3DCompiler.ShaderFlags.OptimizationLevel3;
             base.Flags = DeviceCreationFlags.None;
 #if (DEBUG)
             base.Flags = DeviceCreationFlags.Debug;
-            ManagedSettings.ShaderCompileFlags = SlimDX.D3DCompiler.ShaderFlags.Debug | SlimDX.D3DCompiler.ShaderFlags.SkipOptimization;
+            ManagedSettings.ShaderCompileFlags = SharpDX.D3DCompiler.ShaderFlags.Debug | SharpDX.D3DCompiler.ShaderFlags.SkipOptimization;
 #endif
         }
 
@@ -57,7 +57,7 @@ namespace RisenEditor
             ResourceManager.InitResourceManager();
             GameLibrary.IO.IniFile inif = new GameLibrary.IO.IniFile("Resources/Settings.ini");
             Camera.ReverseYAxis = bool.Parse(inif.IniReadValue("General", "ReverseMouseYAxis"));
-            string f = inif.IniReadValue("General", "RisenMainPath");
+            string f = inif.IniReadValue("General", "GenomeMainPath");
             string s = null;
             if (f != "" && f != "INVALID" && System.IO.Directory.Exists(f))
                 s = f;

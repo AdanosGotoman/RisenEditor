@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -7,9 +7,9 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using GameLibrary;
-using RisenEditor.Code;
+using GenomeWorldEditor.Code;
 
-namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
     public partial class entityControl : UserControl
     {
@@ -38,8 +38,8 @@ namespace RisenEditor.UI
                 popup.Dispose();
             }
             propertyGrid1.SelectedObject = P.CurrNode;
-            if (P.CurrNode is RisenNavStick)
-                propertyGrid1.SelectedObject = (P.CurrNode as RisenNavStick).P;
+            if (P.CurrNode is GenomeNavStick)
+                propertyGrid1.SelectedObject = (P.CurrNode as GenomeNavStick).P;
             currNode = propertyGrid1.SelectedObject as ILrentObject;
 
             button1.Visible = false;

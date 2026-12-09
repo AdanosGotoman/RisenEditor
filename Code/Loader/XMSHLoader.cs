@@ -1,17 +1,17 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using GameLibrary.Objekte;
-using SlimDX;
+using SharpDX;
 using GameLibrary.IO;
 using GameLibrary;
-using SlimDX.Direct3D11;
+using SharpDX.Direct3D11;
 
-namespace RisenEditor.Code.Loader
+namespace GenomeWorldEditor.Code.Loader
 {
     public class XMSHLoader : IModelLoader
     {
-        static Matrix mRot = Matrix.RotationX(-MathHelper.PiOver2);
+        static Matrix mRot = Matrix.RotationX(-(float)(Math.PI / 2.0));
 
         List<SubObj> SubObjekte;
         int numSubMehshes;
@@ -156,7 +156,7 @@ namespace RisenEditor.Code.Loader
                 Vector3[] vtmp = new Vector3[c];
                 List<Vector3> ns = new List<Vector3>(vtmp);
                 for (int h = 0; h < verts[s].Count; h++)
-                    verts[s][h] = Vector3.Transform(verts[s][h], mRot).ToVec3();
+                    verts[s][h] = Vector3.Transform(verts[s][h], mRot).ToVector3();
                 var tmp = SubObj.CreateData(verts[s], tverts[s], ns, ts);
                 so.CreateVertexBuffer(tmp, true);
                 so.LoadMaterial(D);

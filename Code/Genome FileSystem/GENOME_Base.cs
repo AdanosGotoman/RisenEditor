@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.IO;
 using GameLibrary.IO;
 using System.ComponentModel;
-using SlimDX;
+using SharpDX;
 using GameLibrary;
 using System.Runtime.InteropServices;
 using System.Reflection;
@@ -13,7 +13,7 @@ using System.Windows.Forms.Design;
 using System.Windows.Forms;
 using System.Collections;
 
-namespace RisenEditor.Code.RisenTypes
+namespace GenomeWorldEditor.Code.GenomeTypes
 {
     #region MainTypes
     public abstract class BinaryFileBlock
@@ -2671,7 +2671,7 @@ namespace RisenEditor.Code.RisenTypes
             {
                 if (ID == null)
                     return null;
-                foreach (LrentFile f in RisenWorld.Files)
+                foreach (LrentFile f in GenomeWorld.Files)
                     foreach (ILrentObject f2 in f)
                         if (f2.GUID == ID.Value)
                             return f2;

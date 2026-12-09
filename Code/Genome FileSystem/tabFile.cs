@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,7 +6,7 @@ using System.IO;
 using GameLibrary.IO;
 using GameLibrary;
 
-namespace RisenEditor.Code.RisenTypes
+namespace GenomeWorldEditor.Code.GenomeTypes
 {
     struct tabheader
     {

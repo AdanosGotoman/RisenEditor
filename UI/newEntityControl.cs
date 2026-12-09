@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -6,15 +6,15 @@ using System.Data;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 using GameLibrary;
 using GameLibrary.IO;
-using SlimDX;
+using SharpDX;
 
-namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
     public partial class newEntityControl : UserControl
     {
@@ -77,7 +77,7 @@ namespace RisenEditor.UI
                 E.GUID.Value = Guid.NewGuid();
                 E.SetRotation_ST(Quaternion.Identity);
                 E.SetPosition_ST(Vector3.Zero);
-                bTObjArray<SlimDX.Vector3> Points = E[0].Properties["Point"].Object as bTObjArray<SlimDX.Vector3>;
+                bTObjArray<SharpDX.Vector3> Points = E[0].Properties["Point"].Object as bTObjArray<SharpDX.Vector3>;
                 Points.Clear();
                 float mR = 0.0f;
                 for (int i = 0; i < z_maxcounter; i++)
@@ -91,7 +91,7 @@ namespace RisenEditor.UI
                 v_NewObj.Matrix = Matrix.Translation(pos);
                 v_NewObj.LoadModels(P.Device);
                 v_NewObj.File.addObject(v_NewObj);
-                RisenWorld.OnEntityAdded(v_NewObj);
+                GenomeWorld.OnEntityAdded(v_NewObj);
                 Code.Renderer.NavRenderer.DrawAllNav = true;
                 v_NewObj.Position = v_NewObj.Position;
                 v_NewObj.getSet<gIZone>().CalculateCenter();
@@ -129,7 +129,7 @@ namespace RisenEditor.UI
                 E.GUID.Value = Guid.NewGuid();
                 E.SetRotation_ST(Quaternion.Identity);
                 E.SetPosition_ST(Vector3.Zero);
-                bTObjArray<SlimDX.Vector3> Points = E[0].Properties["Point"].Object as bTObjArray<SlimDX.Vector3>;
+                bTObjArray<SharpDX.Vector3> Points = E[0].Properties["Point"].Object as bTObjArray<SharpDX.Vector3>;
                 bTObjArray<float> Radii = E[0].Properties["Radius"].Object as bTObjArray<float>;
                 Points.Clear();
                 Radii.Clear();
@@ -144,7 +144,7 @@ namespace RisenEditor.UI
                 v_NewObj.Matrix = Matrix.Translation(pos);
                 v_NewObj.LoadModels(P.Device);
                 v_NewObj.File.addObject(v_NewObj);
-                RisenWorld.OnEntityAdded(v_NewObj);
+                GenomeWorld.OnEntityAdded(v_NewObj);
                 Code.Renderer.NavRenderer.DrawAllNav = true;
                 v_NewObj.Position = v_NewObj.Position;
             }
@@ -220,7 +220,7 @@ namespace RisenEditor.UI
             O.Rotation = rot;
 
             if(a_Notify)
-                RisenWorld.OnEntityAdded(O);
+                GenomeWorld.OnEntityAdded(O);
 
             return O;
         }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -9,16 +9,16 @@ using System.Windows.Forms;
 using GameLibrary;
 using GameLibrary.Objekte;
 using GameLibrary.IO;
-using SlimDX;
-using SlimDX.Direct3D11;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using SharpDX;
+using SharpDX.Direct3D11;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
 //http://www.file-upload.net/delete-3633117/lct4qe.html
 //http://www.file-upload.net/delete-3794497/jsqktd.html
-namespace RisenEditor
+namespace GenomeWorldEditor
 {
     public partial class Form1 : DeviceApplication
     {
@@ -40,14 +40,14 @@ namespace RisenEditor
         {
             m_pApp = a_App;
             InitializeComponent();
-            Icon = RisenEditor.Properties.Resources.RisenFont;
+            Icon = GenomeWorldEditor.Properties.Resources.GenomeFont;
             m_pKeyManager = new KeyManager();
             base.CreateBackbuffer(false, pictureBox1);
             SystemLog.Append(LogImportance.System, "First settings were loaded.");
 
             PortalRoomManager.T();
 
-            Camera c = new Camera(null, new Vector3(0), new Vector3(0, 0, 100), MathHelper.PiOver2, this);
+            Camera c = new Camera(null, new Vector3(0), new Vector3(0, 0, 100), (float)(Math.PI / 2.0), this);
             ManagedWorld.NodeLibrary.Camera = c;
             SystemLog.Append(LogImportance.System, "Second settings were loaded and rendering was started.");
             
@@ -57,7 +57,7 @@ namespace RisenEditor
             m_Console = new UserConsole(this, a_App.m_pPost);
             
             ManagedWorld.NodeLibrary.OcTree.Build();
-            ManagedWorld.NodeLibrary.Camera.PanSpeed = RisenWorld.PanSpeed;
+            ManagedWorld.NodeLibrary.Camera.PanSpeed = GenomeWorld.PanSpeed;
         }
 
         public ILrentObject CurrNode
@@ -134,7 +134,7 @@ namespace RisenEditor
             if (e.Control)
             {
                 Vector2 V = Vector2.Zero;
-                float f = MathHelper.Pi / 10;
+                float f = (float)Math.PI / 10;
                 if (e.KeyCode == Keys.NumPad8)
                     V = new Vector2(0, f);
                 if (e.KeyCode == Keys.NumPad2)
@@ -191,6 +191,12 @@ namespace RisenEditor
                 ILrentObject.MoveCameraTo(CurrNode);
                 return;
             }
+        }
+
+        private void worldViewerToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            GenomeWorldEditor.UI.WorldViewerForm w = new GenomeWorldEditor.UI.WorldViewerForm();
+            w.Show(this);
         }
     }
 }

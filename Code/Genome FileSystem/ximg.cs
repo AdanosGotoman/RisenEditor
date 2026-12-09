@@ -1,14 +1,14 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using RisenEditor.Code;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.GenomeTypes;
 using GameLibrary.IO;
 using System.Runtime.InteropServices;
 using GameLibrary;
 
-namespace RisenEditor.Code
+namespace GenomeWorldEditor.Code
 {
     public class ximgHeader : BinaryFileBlock
     {
@@ -100,7 +100,7 @@ namespace RisenEditor.Code
             Prop.Properties.addProperty("PixelFormat", "bTPropertyContainer<enum eCGfxShared::eEColorFormat>", eCImageResource2_eCGfxShared_eEColorFormat.eEColorFormat_DXT1);
             System.IO.MemoryStream M = new System.IO.MemoryStream(T.Width * T.Height);
             M.Position = 0;
-            SlimDX.Result r = SlimDX.Direct3D11.Texture2D.ToStream(T.Device.Context, T.Texture, SlimDX.Direct3D11.ImageFileFormat.Dds, M);
+            SharpDX.Result r = SharpDX.Direct3D11.Texture2D.ToStream(T.Device.Context, T.Texture, SharpDX.Direct3D11.ImageFileFormat.Dds, M);
             long l = M.Position;
             M.Position = 0;
             tgaData = M.ReadBytes((int)l);

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -11,8 +11,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
-using RisenEditor.Code;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.GenomeTypes;
 using GraphSharp;
 using QuickGraph;
 using GraphSharp.Controls;
@@ -33,7 +33,7 @@ using (XmlWriter writer = XmlWriter.Create(w.Name + ".xml", settings))
 */
 //InfoWrapper w2 = InfoWrapper.FromXml(a);
 
-namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
     /// <summary>
     /// Interaktionslogik für xInfoElement.xaml

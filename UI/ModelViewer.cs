@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -8,13 +8,13 @@ using System.Text;
 using System.Windows.Forms;
 using GameLibrary;
 using GameLibrary.Objekte;
-using SlimDX;
-using SlimDX.Direct3D11;
+using SharpDX;
+using SharpDX.Direct3D11;
 using System.IO;
-using SlimDX.DXGI;
+using SharpDX.DXGI;
 using GameLibrary.Rendering;
 
-namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {    
     public partial class ModelViewer : DeviceApplication
     {
@@ -71,7 +71,7 @@ namespace RisenEditor.UI
                 }
                 GN = value;
                 if (cam == null)
-                    cam = new _3d_Person_Cam(new Node(), 3, MathHelper.PiOver2, this);
+                    cam = new _3d_Person_Cam(new Node(), 3, (float)(Math.PI / 2.0), this);
                 listView1.Items.Clear();
                 //System.Windows.Forms.ImageList il = new ImageList();
                 //this.listView1.SmallImageList = il;
@@ -91,7 +91,7 @@ namespace RisenEditor.UI
                         S = mp.Material.NormalTexture;
                     }
                     //Stream stream = new MemoryStream();
-                    //SlimDX.Direct3D11.Texture2D.ToStream(S.Device.Context, S.Texture, ImageFileFormat.Dds, stream);
+                    //SharpDX.Direct3D11.Texture2D.ToStream(S.Device.Context, S.Texture, ImageFileFormat.Dds, stream);
                     //Bitmap q = new Bitmap(stream);
                     //int index = il.Images.Count;
                     //il.Images.Add(q.GetThumbnailImage(100, 100, null, IntPtr.Zero), Color.Transparent);
@@ -118,7 +118,7 @@ namespace RisenEditor.UI
             GNode.Visible = false;
             GNode.Rotate(RotationAngle.X_Axis, -90);
             //GNode.Rotate(RotationAngle.Z_Axis, 90);
-            cam = new _3d_Person_Cam(GN, 3, MathHelper.PiOver2, this);
+            cam = new _3d_Person_Cam(GN, 3, (float)(Math.PI / 2.0), this);
         }
 
         private Vector3 GetNewStartPosition()

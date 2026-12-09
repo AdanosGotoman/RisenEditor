@@ -1,4 +1,4 @@
-﻿namespace RisenEditor.UI.PS_Modifier
+namespace GenomeWorldEditor.UI.PS_Modifier
 {
     partial class gCInventory_PS_Modifier
     {
@@ -29,7 +29,7 @@
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
-            this.listView1 = new RisenEditor.UI.PS_Modifier.gCInventory_PS_Modifier.C1();
+            this.listView1 = new GenomeWorldEditor.UI.PS_Modifier.gCInventory_PS_Modifier.C1();
             this.contextMenuStrip1 = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.addItemToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.deleteItemToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();

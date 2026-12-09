@@ -1,4 +1,4 @@
-﻿namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
     partial class BatchForm
     {

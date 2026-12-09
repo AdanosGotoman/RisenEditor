@@ -1,4 +1,4 @@
-﻿namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
     partial class SceneControl
     {
@@ -31,9 +31,9 @@
             this.components = new System.ComponentModel.Container();
             this.tabControl1 = new System.Windows.Forms.TabControl();
             this.tabPage1 = new System.Windows.Forms.TabPage();
-            this.sceneViewControl1 = new RisenEditor.UI.subSceneControl();
+            this.sceneViewControl1 = new GenomeWorldEditor.UI.subSceneControl();
             this.tabPage2 = new System.Windows.Forms.TabPage();
-            this.newEntityControl1 = new RisenEditor.UI.newEntityControl();
+            this.newEntityControl1 = new GenomeWorldEditor.UI.newEntityControl();
             this.tabPage3 = new System.Windows.Forms.TabPage();
             this.treeView1 = new System.Windows.Forms.TreeView();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
@@ -44,7 +44,7 @@
             this.contextMenuStrip3 = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.toolStripTextBox1 = new System.Windows.Forms.ToolStripTextBox();
             this.tabPage4 = new System.Windows.Forms.TabPage();
-            this.xmshControl1 = new RisenEditor.UI.xmshControl();
+            this.xmshControl1 = new GenomeWorldEditor.UI.xmshControl();
             this.tabControl1.SuspendLayout();
             this.tabPage1.SuspendLayout();
             this.tabPage2.SuspendLayout();

@@ -1,4 +1,4 @@
-﻿namespace RisenEditor
+namespace GenomeWorldEditor
 {
     partial class Form1
     {
@@ -49,13 +49,14 @@
             this.xinfViewerToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.tabViewerToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.xInfoViewerToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.worldViewerToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.openFileDialog1 = new System.Windows.Forms.OpenFileDialog();
             this.splitContainer2 = new System.Windows.Forms.SplitContainer();
             this.pictureBox1 = new System.Windows.Forms.Panel();
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
-            this.sceneControl1 = new RisenEditor.UI.SceneControl();
-            this.entityControl1 = new RisenEditor.UI.entityControl();
+            this.sceneControl1 = new GenomeWorldEditor.UI.SceneControl();
+            this.entityControl1 = new GenomeWorldEditor.UI.entityControl();
             this.statusStrip1 = new System.Windows.Forms.StatusStrip();
             this.toolStripStatusLabel1 = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolStripProgressBar1 = new System.Windows.Forms.ToolStripProgressBar();
@@ -204,7 +205,8 @@
             this.imageViewerToolStripMenuItem,
             this.xinfViewerToolStripMenuItem,
             this.tabViewerToolStripMenuItem,
-            this.xInfoViewerToolStripMenuItem});
+            this.xInfoViewerToolStripMenuItem,
+            this.worldViewerToolStripMenuItem});
             this.toolsToolStripMenuItem.Name = "toolsToolStripMenuItem";
             this.toolsToolStripMenuItem.Size = new System.Drawing.Size(48, 20);
             this.toolsToolStripMenuItem.Text = "Tools";
@@ -381,7 +383,7 @@
             // toolStripButton1
             // 
             this.toolStripButton1.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
-            this.toolStripButton1.Image = global::RisenEditor.Properties.Resources.open_file_icon;
+            this.toolStripButton1.Image = global::GenomeWorldEditor.Properties.Resources.open_file_icon;
             this.toolStripButton1.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.toolStripButton1.Name = "toolStripButton1";
             this.toolStripButton1.Size = new System.Drawing.Size(23, 20);
@@ -391,7 +393,7 @@
             // toolStripButton2
             // 
             this.toolStripButton2.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
-            this.toolStripButton2.Image = global::RisenEditor.Properties.Resources.save;
+            this.toolStripButton2.Image = global::GenomeWorldEditor.Properties.Resources.save;
             this.toolStripButton2.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.toolStripButton2.Name = "toolStripButton2";
             this.toolStripButton2.Size = new System.Drawing.Size(23, 20);
@@ -412,7 +414,7 @@
             // toolStripButton3
             // 
             this.toolStripButton3.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
-            this.toolStripButton3.Image = global::RisenEditor.Properties.Resources.shown_01;
+            this.toolStripButton3.Image = global::GenomeWorldEditor.Properties.Resources.shown_01;
             this.toolStripButton3.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.toolStripButton3.Name = "toolStripButton3";
             this.toolStripButton3.Size = new System.Drawing.Size(23, 20);
@@ -432,7 +434,7 @@
             this.MainMenuStrip = this.menuStrip1;
             this.Name = "Form1";
             this.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
-            this.Text = "Risen Viewer";
+            this.Text = "Genome World Editor";
             this.PreviewKeyDown += new System.Windows.Forms.PreviewKeyDownEventHandler(this.pictureBox1_PreviewKeyDown);
             this.menuStrip1.ResumeLayout(false);
             this.menuStrip1.PerformLayout();
@@ -493,6 +495,7 @@
         private System.Windows.Forms.ToolStripMenuItem worldToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem batchEntitiesToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem xInfoViewerToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem worldViewerToolStripMenuItem;
     }
 }
 

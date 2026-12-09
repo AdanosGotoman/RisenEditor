@@ -1,13 +1,13 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using SlimDX;
+using SharpDX;
 using GameLibrary;
 using GameLibrary.IO;
 using System.IO;
 
-namespace RisenEditor.Code.RisenTypes
+namespace GenomeWorldEditor.Code.GenomeTypes
 {
     public class gCWorld : classData
     {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -9,12 +9,12 @@ using System.Windows.Forms;
 using GameLibrary;
 using SlimDX;
 using System.Windows.Forms.Design;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.UI.PS_Modifier
+namespace GenomeWorldEditor.UI.PS_Modifier
 {
     public partial class gCInventory_PS_Modifier : PS_Modifier
     {

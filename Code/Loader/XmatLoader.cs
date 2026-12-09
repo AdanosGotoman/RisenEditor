@@ -1,16 +1,16 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using GameLibrary;
 using GameLibrary.Objekte;
 using GameLibrary.IO;
-using RisenEditor.Code;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.GenomeTypes;
 using System.IO;
-using SlimDX;
+using SharpDX;
 
-namespace RisenEditor.Code.Loader
+namespace GenomeWorldEditor.Code.Loader
 {
     public class xshmat : BinaryFileBlock
     {

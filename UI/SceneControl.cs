@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -8,12 +8,12 @@ using System.Text;
 using System.Windows.Forms;
 using GameLibrary;
 using GameLibrary.IO;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
     public partial class SceneControl : UserControl
     {
@@ -34,9 +34,9 @@ namespace RisenEditor.UI
         {
             InitializeComponent();
             treeView1.ImageList = new ImageList();
-            treeView1.ImageList.Images.Add(RisenEditor.Properties.Resources.lrentIcon);
-            treeView1.ImageList.Images.Add(RisenEditor.Properties.Resources.secIcon);
-            treeView1.ImageList.Images.Add(RisenEditor.Properties.Resources.wrlIcon);
+            treeView1.ImageList.Images.Add(GenomeWorldEditor.Properties.Resources.lrentIcon);
+            treeView1.ImageList.Images.Add(GenomeWorldEditor.Properties.Resources.secIcon);
+            treeView1.ImageList.Images.Add(GenomeWorldEditor.Properties.Resources.wrlIcon);
             treeView1.ImageList.Images.Add(getBit(Color.Yellow));
             treeView1.ImageList.Images.Add(getBit(Color.Red));
             treeView1.SelectedImageIndex = 4;
@@ -70,7 +70,7 @@ namespace RisenEditor.UI
             this.newEntityControl1.initialize(F);
             this.sceneViewControl1.Init(F);
             this.xmshControl1.Initialize(F);
-            RisenWorld.LrentFileAdded += new FilesAdded(RisenWorld_OnFileAdded);
+            GenomeWorld.LrentFileAdded += new FilesAdded(GenomeWorld_OnFileAdded);
             EFile root = FileManager.GetRoot("common/projects");
             EFile w = root.GetChild("World");
             foreach (EFile e in w.Children)
@@ -115,7 +115,7 @@ namespace RisenEditor.UI
             return sceneViewControl1.GetEditable();
         }
 
-        void RisenWorld_OnFileAdded(List<LrentFile> newFiles)
+        void GenomeWorld_OnFileAdded(List<LrentFile> newFiles)
         {
             foreach (LrentFile f in newFiles)
             {
@@ -169,9 +169,13 @@ namespace RisenEditor.UI
                     _f.Add(FileManager.GetFile(s));
                 P.loadSecs(_f.ToArray());
             }
-            else if (n2.Text.ToLower().Contains(".sec"))
+            else if (n2.Text.ToLower().Contains(".sec") || n2.Text.ToLower().Contains(".secdat"))
             {
-                P.loadSecs(FileManager.GetFile(n2.Text));
+                EFile secFile = FileManager.GetFile(n2.Text);
+                if (secFile.IsOpenable)
+                    P.loadSecs(secFile);
+                else
+                    P.loadWorldFile(n2.Text);
             }
             else if (!n2.Text.ToLower().Contains(".lrent"))
             {
@@ -185,6 +189,12 @@ namespace RisenEditor.UI
                 }
                 if (_files.Count > 0)
                     P.loadLrents(_files.ToArray());
+            }
+            else if (n2.Text.ToLower().Contains(".lrent") || n2.Text.ToLower().Contains(".node"))
+            {
+                EFile e2 = FileManager.GetFile(n2.Text);
+                if (e2.IsOpenable) P.loadLrents(e2);
+                else P.loadWorldFile(n2.Text);
             }
             else
             {

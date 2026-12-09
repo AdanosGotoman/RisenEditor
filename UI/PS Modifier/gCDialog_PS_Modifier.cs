@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -6,10 +6,10 @@ using System.Data;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
-using RisenEditor.Code;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.UI.PS_Modifier
+namespace GenomeWorldEditor.UI.PS_Modifier
 {
     public partial class gCDialog_PS_Modifier : PS_Modifier
     {

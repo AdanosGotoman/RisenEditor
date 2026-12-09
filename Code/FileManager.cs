@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -7,23 +7,23 @@ using GameLibrary.IO;
 using GameLibrary.Objekte;
 using System.IO;
 using System.ComponentModel;
-using SlimDX;
+using SharpDX;
 using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Win32;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.Code
+namespace GenomeWorldEditor.Code
 {
     public static class FileManager
     {
         static Dictionary<string, tabFile> tab_files = new Dictionary<string, tabFile>();
         static Dictionary<string, tabFile> tab_FilesPrefix = new Dictionary<string, tabFile>();
-        static Dictionary<string, RisenPak> m_Paks;
-        static Dictionary<string, RisenPakFile> _Files = new Dictionary<string, RisenPakFile>(53474);
+        static Dictionary<string, GenomePak> m_Paks;
+        static Dictionary<string, GenomePakFile> _Files = new Dictionary<string, GenomePakFile>(53474);
         static Dictionary<string, EFile> _PhyFiles = new Dictionary<string, EFile>();
         static FileSystemWatcher m_Watcher = new FileSystemWatcher();
 
@@ -53,7 +53,7 @@ namespace RisenEditor.Code
             API_Device D = a_App.Device;
 
             e_MatEffect = new EffectWrapper("matCombiner.fx", D);
-            r_MatTarget = new RenderTarget(2048, 2048, 1, SlimDX.Direct3D11.BindFlags.RenderTarget, SlimDX.DXGI.Format.B8G8R8A8_UNorm, 1, SlimDX.Direct3D11.ResourceOptionFlags.None, D);
+            r_MatTarget = new RenderTarget(2048, 2048, 1, SharpDX.Direct3D11.BindFlags.RenderTarget, SharpDX.DXGI.Format.B8G8R8A8_UNorm, 1, SharpDX.Direct3D11.ResourceOptionFlags.None, D);
 
             D.Content.FileHandleCreator = getHandle;
             D.Content.RegisterMaterialLoader(new XmatLoader());
@@ -61,7 +61,7 @@ namespace RisenEditor.Code
             D.Content.RegisterModelLoader(new XMSHLoader());
             D.Content.RegisterTextureLoader(new XIMGLoader());
 
-            string basePath2 = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Deep Silver\Risen\", "INSTALL_DIR", string.Empty) as string;
+            string basePath2 = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Deep Silver\Genome\", "INSTALL_DIR", string.Empty) as string;
             if (basePath2 != null && Directory.Exists(basePath2))
             {//registry based
                 g_pGamepath = basePath2.Replace(@"\bin", @"\");
@@ -79,7 +79,7 @@ namespace RisenEditor.Code
                 throw new Exception();
             }
 
-            m_Paks = new Dictionary<string, RisenPak>();
+            m_Paks = new Dictionary<string, GenomePak>();
             DirectoryInfo[] Ds = new DirectoryInfo[] { new DirectoryInfo(g_pGamepath + "/data/common"), new DirectoryInfo(g_pGamepath + "/data/compiled") };
             for (int i = 0; i < Ds.Length; i++)
             {
@@ -94,7 +94,7 @@ namespace RisenEditor.Code
                     foreach (FileInfo f in Fs)
                     {
                         string key = Ds[i].Name + @"\" + f.Name.Replace(f.Extension, "") + (n < 0 ? "" : a);
-                        RisenPak val = new RisenPak(FileManager.GetFile(f.FullName), _Files, n >= 0);
+                        GenomePak val = new GenomePak(FileManager.GetFile(f.FullName), _Files, n >= 0);
                         m_Paks.Add(key, val);
                     }
                     n++;

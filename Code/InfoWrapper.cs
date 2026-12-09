@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Text;
 using GameLibrary.Objekte;
-using SlimDX;
+using SharpDX;
 using GameLibrary.IO;
 using GameLibrary;
 using System.Threading;
@@ -13,13 +13,13 @@ using System.ComponentModel;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 using System.Xml.Linq;
 
-namespace RisenEditor.Code
+namespace GenomeWorldEditor.Code
 {
     public class InfoWrapper
     {
@@ -684,7 +684,7 @@ namespace RisenEditor.Code
         }
         public static InfoCommandWrapper getWrapper(string N, InfoWrapper P)
         {
-            return getWrapper(Type.GetType("RisenEditor.Code." + N), P);
+            return getWrapper(Type.GetType("GenomeWorldEditor.Code." + N), P);
         }
 
         public override string ToString()

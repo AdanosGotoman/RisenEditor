@@ -1,15 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using GameLibrary;
-using SlimDX;
+using SharpDX;
 using System.Drawing;
 using GameLibrary.Rendering;
 using GameLibrary.Objekte;
-using SlimDX.Direct3D11;
+using SharpDX.Direct3D11;
 
-namespace RisenEditor.Code.Renderer
+namespace GenomeWorldEditor.Code.Renderer
 {
     class GrassRendrer : GameLibrary.Rendering.ObjektRenderer
     {
@@ -113,13 +113,13 @@ namespace RisenEditor.Code.Renderer
             set
             {
                 if (value != b)
-                    foreach (RisenNavStick s in sticks)
+                    foreach (GenomeNavStick s in sticks)
                         foreach (GraphicNode g in s.Nodes)
                             g.Visible = value;
                 b = value;
             }
         }
-        public static List<RisenNavStick> sticks = new List<RisenNavStick>();
+        public static List<GenomeNavStick> sticks = new List<GenomeNavStick>();
 
         Form1 P;
         ThreadedLibraryRenderer tSorter;
@@ -133,10 +133,10 @@ namespace RisenEditor.Code.Renderer
         {
             P = F;
             P.ObjectSelected += new EventHandler(P_ObjectSelected);
-            RisenWorld.WorldCleared += new WorldCleared(RisenWorld_OnClear);
-            RisenWorld.LrentFileAdded += new FilesAdded(RisenWorld_OnFileAdded);
-            RisenWorld.LoadingFinished += new LoadingFinished(RisenWorld_LoadingFinished);
-            RisenWorld.EntityAdded += new EntityAdded(RisenWorld_EntityAdded);
+            GenomeWorld.WorldCleared += new WorldCleared(GenomeWorld_OnClear);
+            GenomeWorld.LrentFileAdded += new FilesAdded(GenomeWorld_OnFileAdded);
+            GenomeWorld.LoadingFinished += new LoadingFinished(GenomeWorld_LoadingFinished);
+            GenomeWorld.EntityAdded += new EntityAdded(GenomeWorld_EntityAdded);
 
             tSorter = new ThreadedLibraryRenderer();
             tSorter.Predicate = ComparePredicate;
@@ -147,14 +147,14 @@ namespace RisenEditor.Code.Renderer
             mBuffer = new MeshBuffer(V, V[0], F.Device, PrimitiveTopology.TriangleList);     
         }
 
-        void RisenWorld_EntityAdded(ICollection<ILrentObject> a_Entitys)
+        void GenomeWorld_EntityAdded(ICollection<ILrentObject> a_Entitys)
         {
             foreach (var a_Entity in a_Entitys)
             {
                 if (a_Entity.getSet<INavBase>() != null)
                 {
-                    List<RisenNavStick> L = a_Entity.getSet<INavBase>().getSticks();
-                    foreach (RisenNavStick n in L)
+                    List<GenomeNavStick> L = a_Entity.getSet<INavBase>().getSticks();
+                    foreach (GenomeNavStick n in L)
                         foreach (GraphicNode gn in n.Nodes)
                             gn.Visible = DrawAllNav;
                     sticks.AddRange(L);
@@ -162,14 +162,14 @@ namespace RisenEditor.Code.Renderer
             }
         }
 
-        void RisenWorld_LoadingFinished()
+        void GenomeWorld_LoadingFinished()
         {
-            foreach (RisenNavStick s in sticks)
+            foreach (GenomeNavStick s in sticks)
                 foreach (GraphicNode g in s.Nodes)
                     g.Visible = DrawAllNav;         
         }
 
-        void RisenWorld_OnFileAdded(List<LrentFile> F)
+        void GenomeWorld_OnFileAdded(List<LrentFile> F)
         {
             foreach (LrentFile f in F)
                 foreach (ILrentObject o in f)
@@ -177,7 +177,7 @@ namespace RisenEditor.Code.Renderer
                         sticks.AddRange(o.getSet<INavBase>().getSticks());
         }
 
-        void RisenWorld_OnClear()
+        void GenomeWorld_OnClear()
         {
             sticks.Clear();
         }
@@ -191,8 +191,8 @@ namespace RisenEditor.Code.Renderer
             }
             if (DrawAllNav || P.CurrNode == null) return;
             ILrentObject o = P.CurrNode;
-            if (o is RisenNavStick)
-                o = (o as RisenNavStick).P;
+            if (o is GenomeNavStick)
+                o = (o as GenomeNavStick).P;
             if (o.getSet<gIColl>() != null)
             {
                 lastObj = o.getSet<gIColl>();

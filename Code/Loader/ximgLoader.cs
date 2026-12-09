@@ -1,8 +1,8 @@
-﻿using GameLibrary.Objekte;
+using GameLibrary.Objekte;
 using System;
-using SlimDX.Direct3D11;
-using SlimDX;
-using DX9 = SlimDX.Direct3D9;
+using SharpDX.Direct3D11;
+using SharpDX;
+using DX9 = SharpDX.Direct3D9;
 using System.IO;
 using System.IO.Compression;
 using System.Collections.Generic;
@@ -11,7 +11,7 @@ using GameLibrary;
 using Microsoft.Win32;
 using System.Windows.Forms;
 
-namespace RisenEditor.Code.Loader
+namespace GenomeWorldEditor.Code.Loader
 {
     public class XIMGLoader : ITextureLoader
     {

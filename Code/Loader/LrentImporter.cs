@@ -1,19 +1,19 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Text;
 using GameLibrary.Objekte;
-using SlimDX;
+using SharpDX;
 using GameLibrary.IO;
 using GameLibrary;
 using System.Threading;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.Code.Loader
+namespace GenomeWorldEditor.Code.Loader
 {
     public static class secReader
     {
@@ -48,7 +48,7 @@ namespace RisenEditor.Code.Loader
                 C.endLoading();
                 return files;
             }
-            RisenWorld.AddLrents(files);
+            GenomeWorld.AddLrents(files);
             lrentNodeLoader.loadGraphicNodes(files, C);
             if (files[0].Objects.Count > 1)
                 ILrentObject.MoveCameraTo(files[0][1]);
@@ -143,7 +143,7 @@ namespace RisenEditor.Code.Loader
                 ManagedWorld.NodeLibrary.AddToOcTree = true;
                 ManagedWorld.NodeLibrary.OcTree.Build();
                 form.endLoading();
-                RisenWorld.OnLoadingFinished();
+                GenomeWorld.OnLoadingFinished();
                 Thread.CurrentThread.Abort();
             }
             if(rObjects.Count % 5 == 0)

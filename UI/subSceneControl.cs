@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -8,12 +8,12 @@ using System.Text;
 using System.Windows.Forms;
 using System.Threading;
 using GameLibrary;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
     public partial class subSceneControl : UserControl
     {
@@ -31,19 +31,19 @@ namespace RisenEditor.UI
             fC = new filterControl();
             popup = new PoperContainer(fC);
             fC.UpdateEvent += new EventHandler(fC_UpdateEvent);
-            RisenWorld.WorldCleared += new WorldCleared(RisenWorld_OnClear);
-            RisenWorld.LrentFileAdded += new FilesAdded(RisenWorld_OnFileAdded);
-            RisenWorld.EntityAdded += new EntityAdded(RisenWorld_EntityAdded);
-            RisenWorld.EntityDeleted += new EntityDeleted(RisenWorld_EntityDeleted);
+            GenomeWorld.WorldCleared += new WorldCleared(GenomeWorld_OnClear);
+            GenomeWorld.LrentFileAdded += new FilesAdded(GenomeWorld_OnFileAdded);
+            GenomeWorld.EntityAdded += new EntityAdded(GenomeWorld_EntityAdded);
+            GenomeWorld.EntityDeleted += new EntityDeleted(GenomeWorld_EntityDeleted);
             objs = new List<TreeNode>();
             groups = new Dictionary<LrentFile, TreeNode>();
         }
 
-        void RisenWorld_EntityDeleted(ILrentObject a_Entity)
+        void GenomeWorld_EntityDeleted(ILrentObject a_Entity)
         {
             DeleteObject(a_Entity);
         }
-        void RisenWorld_EntityAdded(ICollection<ILrentObject> a_Entity)
+        void GenomeWorld_EntityAdded(ICollection<ILrentObject> a_Entity)
         {
             Action A = () =>
             {
@@ -95,13 +95,13 @@ namespace RisenEditor.UI
                 }
         }
 
-        void RisenWorld_OnFileAdded(List<LrentFile> f)
+        void GenomeWorld_OnFileAdded(List<LrentFile> f)
         {
             if (IsHandleCreated)
                 this.Invoke(new appendNodesDelegate(aNodes), f);
             else aNodes(f);
         }
-        void RisenWorld_OnClear()
+        void GenomeWorld_OnClear()
         {
             if (IsHandleCreated)
                 treeView1.BeginInvoke((ThreadStart)delegate()

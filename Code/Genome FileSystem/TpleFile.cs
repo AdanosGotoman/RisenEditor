@@ -1,13 +1,13 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.IO;
 using GameLibrary;
 using GameLibrary.IO;
-using SlimDX;
+using SharpDX;
 
-namespace RisenEditor.Code.RisenTypes
+namespace GenomeWorldEditor.Code.GenomeTypes
 {
     public class TpleFile
     {

@@ -1,4 +1,4 @@
-﻿namespace RisenEditor.UI.PS_Modifier
+namespace GenomeWorldEditor.UI.PS_Modifier
 {
     partial class gCCollisionCircle_PS_Modifier
     {

@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Text;
 using GameLibrary.Objekte;
-using SlimDX;
+using SharpDX;
 using GameLibrary.IO;
 using GameLibrary;
 using System.Threading;
@@ -13,12 +13,12 @@ using System.ComponentModel;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.Code
+namespace GenomeWorldEditor.Code
 {
     public class LrentFile : IEnumerable<ILrentObject>
     {
@@ -152,7 +152,7 @@ namespace RisenEditor.Code
                 bool same = MyExtensions.StreamsContentsAreEqual(S0, S1);
                 if (!same)//create copy
                 {
-                    string path = Environment.GetEnvironmentVariable("appdata").Replace("Roaming", "") + @"\Local\Risen";
+                    string path = Environment.GetEnvironmentVariable("appdata").Replace("Roaming", "") + @"\Local\Genome";
                     if (eFile.Path.Contains(path, StringComparison.CurrentCultureIgnoreCase)) return;
                     string s2 = path + @"\" + eFile.Name;
                     if (System.IO.File.Exists(s2))

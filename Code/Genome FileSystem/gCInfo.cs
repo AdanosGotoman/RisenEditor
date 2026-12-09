@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.IO;
 using GameLibrary.IO;
 using System.ComponentModel;
-using SlimDX;
+using SharpDX;
 using GameLibrary;
 using System.Runtime.InteropServices;
 using System.Reflection;
@@ -13,7 +13,7 @@ using System.Windows.Forms.Design;
 using System.Windows.Forms;
 using System.Collections;
 
-namespace RisenEditor.Code.RisenTypes
+namespace GenomeWorldEditor.Code.GenomeTypes
 {
     public class gCInfo : classData
     {

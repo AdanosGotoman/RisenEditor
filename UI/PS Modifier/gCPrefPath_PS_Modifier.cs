@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -7,12 +7,12 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using SlimDX;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.UI.PS_Modifier
+namespace GenomeWorldEditor.UI.PS_Modifier
 {
     public partial class gCPrefPath_PS_Modifier : PS_Modifier
     {
@@ -28,13 +28,13 @@ namespace RisenEditor.UI.PS_Modifier
         {
             hashedObject = P.CurrNode;
             button1.Visible = P.CurrNode.getSet<gCPrefPath_PS_Wrapper>() != null || P.CurrNode.getSet<gCNavPath_PS_Wrapper>() != null;
-            button2.Visible = P.CurrNode is RisenNavStick;
-            button4.Visible = P.CurrNode is RisenNavStick;
+            button2.Visible = P.CurrNode is GenomeNavStick;
+            button4.Visible = P.CurrNode is GenomeNavStick;
             label1.Visible = false;
-            if (P.CurrNode is RisenNavStick)
+            if (P.CurrNode is GenomeNavStick)
             {
                 numericUpDown1.Visible = true;
-                numericUpDown1.Value = (decimal)(P.CurrNode as RisenNavStick).radius;
+                numericUpDown1.Value = (decimal)(P.CurrNode as GenomeNavStick).radius;
             }
         }
 
@@ -57,26 +57,26 @@ namespace RisenEditor.UI.PS_Modifier
 
         private void button2_Click(object sender, EventArgs e)
         {
-            ILrentObject O = (P.CurrNode as RisenNavStick).P;
+            ILrentObject O = (P.CurrNode as GenomeNavStick).P;
             if (O.getSet<gCPrefPath_PS_Wrapper>() != null)
-                O.getSet<gCPrefPath_PS_Wrapper>().RemovePoint(P.CurrNode as RisenNavStick);
-            else O.getSet<gCNavPath_PS_Wrapper>().RemovePoint(P.CurrNode as RisenNavStick);
+                O.getSet<gCPrefPath_PS_Wrapper>().RemovePoint(P.CurrNode as GenomeNavStick);
+            else O.getSet<gCNavPath_PS_Wrapper>().RemovePoint(P.CurrNode as GenomeNavStick);
             P.CurrNode = null;
         }
 
         private void button4_Click(object sender, EventArgs e)
         {
-            P.CurrNode = (hashedObject as RisenNavStick).P;
+            P.CurrNode = (hashedObject as GenomeNavStick).P;
         }
 
         private void numericUpDown1_ValueChanged(object sender, EventArgs e)
         {
             float f = (float)numericUpDown1.Value;
-            (P.CurrNode as RisenNavStick).radius = f;
-            ILrentObject O = (P.CurrNode as RisenNavStick).P;
+            (P.CurrNode as GenomeNavStick).radius = f;
+            ILrentObject O = (P.CurrNode as GenomeNavStick).P;
             if (O.getSet<gCPrefPath_PS_Wrapper>() != null)
-                O.getSet<gCPrefPath_PS_Wrapper>().SetRadius(P.CurrNode as RisenNavStick, f);
-            else O.getSet<gCNavPath_PS_Wrapper>().SetRadius(P.CurrNode as RisenNavStick, f);
+                O.getSet<gCPrefPath_PS_Wrapper>().SetRadius(P.CurrNode as GenomeNavStick, f);
+            else O.getSet<gCNavPath_PS_Wrapper>().SetRadius(P.CurrNode as GenomeNavStick, f);
         }
     }
 }

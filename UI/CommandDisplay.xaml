@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="RisenEditor.UI.CommandDisplay"
+<UserControl x:Class="GenomeWorldEditor.UI.CommandDisplay"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 

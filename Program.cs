@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
 using System.Drawing;
@@ -6,7 +6,7 @@ using GameLibrary;
 using System.Reflection;
 using System.Resources;
 
-namespace RisenEditor
+namespace GenomeWorldEditor
 {
     static class Program
     {

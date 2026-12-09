@@ -1,16 +1,17 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">x86</Platform>
+    <Platform Condition=" '$(Platform)' == '' ">x64</Platform>
     <ProductVersion>8.0.30703</ProductVersion>
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectGuid>{19DD0B5A-51D2-4EA7-AA47-D2D81A014109}</ProjectGuid>
     <OutputType>WinExe</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>RisenEditor</RootNamespace>
-    <AssemblyName>RisenEditor</AssemblyName>
-    <TargetFrameworkVersion>v4.0</TargetFrameworkVersion>
+    <RootNamespace>GenomeWorldEditor</RootNamespace>
+    <AssemblyName>GenomeWorldEditor</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <LangVersion>7.3</LangVersion>
     <FileAlignment>512</FileAlignment>
     <TargetFrameworkProfile />
     <PublishUrl>publish\</PublishUrl>
@@ -29,8 +30,8 @@
     <UseApplicationTrust>false</UseApplicationTrust>
     <BootstrapperEnabled>true</BootstrapperEnabled>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
-    <PlatformTarget>x86</PlatformTarget>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x64' ">
+    <PlatformTarget>x64</PlatformTarget>
     <DebugSymbols>true</DebugSymbols>
     <DebugType>full</DebugType>
     <Optimize>false</Optimize>
@@ -40,8 +41,8 @@
     <WarningLevel>4</WarningLevel>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x86' ">
-    <PlatformTarget>x86</PlatformTarget>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x64' ">
+    <PlatformTarget>x64</PlatformTarget>
     <DebugType>pdbonly</DebugType>
     <Optimize>true</Optimize>
     <OutputPath>bin\Release\</OutputPath>
@@ -51,14 +52,28 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup>
-    <ApplicationIcon>Icons\RisenFont.ico</ApplicationIcon>
+    <ApplicationIcon>Icons\GenomeFont.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="GameLibrary, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\..\GameLibrary_DX11\GameLibrary\bin\Release\GameLibrary.dll</HintPath>
+      <!-- TODO: rebuild GameLibrary against SharpDX/Direct3D11 x64 -->
     </Reference>
-    <Reference Include="SlimDX, Version=2.0.13.43, Culture=neutral, PublicKeyToken=b1b0c32fd1ffe4f9, processorArchitecture=x86">
+    <Reference Include="SharpDX">
+      <HintPath>.\packages\SharpDX.4.2.0\lib\net45\SharpDX.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="SharpDX.Mathematics">
+      <HintPath>.\packages\SharpDX.Mathematics.4.2.0\lib\net45\SharpDX.Mathematics.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="SharpDX.Direct3D11">
+      <HintPath>.\packages\SharpDX.Direct3D11.4.2.0\lib\net45\SharpDX.Direct3D11.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="SharpDX.DXGI">
+      <HintPath>.\packages\SharpDX.DXGI.4.2.0\lib\net45\SharpDX.DXGI.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="System" />
@@ -71,24 +86,29 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
     <Reference Include="zlib.net">
-      <HintPath>.\zlib.net.dll</HintPath>
+      <HintPath>.\packages\zlib.net.1.0.4.0\lib\zlib.net.dll</HintPath>
+      <Private>True</Private>
     </Reference>
     <Reference Include="System.Xaml" />
     <Reference Include="WindowsBase" />
     <Reference Include="WindowsFormsIntegration" />
     <Reference Include="WPFExtensions">
-      <HintPath>.\WPFExtensions.dll</HintPath>
+      <HintPath>.\packages\WPFExtensions.1.0.0\lib\WPFExtensions.dll</HintPath>
+      <Private>True</Private>
     </Reference>
     <Reference Include="GraphSharp">
-      <HintPath>.\GraphSharp.dll</HintPath>
+      <HintPath>.\packages\GraphSharp.1.1.0.0\lib\net40\GraphSharp.dll</HintPath>
+      <Private>True</Private>
     </Reference>
     <Reference Include="GraphSharp.Controls">
-      <HintPath>.\GraphSharp.Controls.dll</HintPath>
+      <HintPath>.\packages\GraphSharp.1.1.0.0\lib\net40\GraphSharp.Controls.dll</HintPath>
+      <Private>True</Private>
     </Reference>
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
     <Reference Include="QuickGraph">
-      <HintPath>.\QuickGraph.dll</HintPath>
+      <HintPath>.\packages\QuickGraph.3.6.61119.7\lib\net4\QuickGraph.dll</HintPath>
+      <Private>True</Private>
     </Reference>
   </ItemGroup>
   <ItemGroup>
@@ -98,7 +118,7 @@
     <Compile Include="Code\InfoWrapper.cs" />
     <Compile Include="Code\LevelMeshConverter.cs" />
     <Compile Include="Code\Loader\LrentImporter.cs" />
-    <Compile Include="Code\Loader\RisenPakFile.cs" />
+    <Compile Include="Code\Loader\GenomePakFile.cs" />
     <Compile Include="Code\Loader\ximgLoader.cs" />
     <Compile Include="Code\Loader\XMACLoader.cs" />
     <Compile Include="Code\Loader\XmatLoader.cs" />
@@ -110,18 +130,18 @@
     <Compile Include="Code\Renderer\ObjRenderer.cs" />
     <Compile Include="Code\Renderer\SpecialRenderer.cs" />
     <Compile Include="Code\Renderer\UserConsole.cs" />
-    <Compile Include="Code\Risen FileSystem\gCCombatSpecies.cs" />
-    <Compile Include="Code\Risen FileSystem\gCFocus.cs" />
-    <Compile Include="Code\Risen FileSystem\gCInfo.cs" />
-    <Compile Include="Code\Risen FileSystem\GENOME_Base.cs" />
-    <Compile Include="Code\Risen FileSystem\GENOME_Files.cs" />
-    <Compile Include="Code\Risen FileSystem\LRENT_Base.cs" />
-    <Compile Include="Code\Risen FileSystem\REnums.cs" />
-    <Compile Include="Code\Risen FileSystem\tabFile.cs" />
-    <Compile Include="Code\Risen FileSystem\TpleFile.cs" />
-    <Compile Include="Code\Risen FileSystem\ximg.cs" />
-    <Compile Include="Code\Risen FileSystem\xMatClasses.cs" />
-    <Compile Include="Code\RisenMath.cs" />
+    <Compile Include="Code\Genome FileSystem\gCCombatSpecies.cs" />
+    <Compile Include="Code\Genome FileSystem\gCFocus.cs" />
+    <Compile Include="Code\Genome FileSystem\gCInfo.cs" />
+    <Compile Include="Code\Genome FileSystem\GENOME_Base.cs" />
+    <Compile Include="Code\Genome FileSystem\GENOME_Files.cs" />
+    <Compile Include="Code\Genome FileSystem\LRENT_Base.cs" />
+    <Compile Include="Code\Genome FileSystem\REnums.cs" />
+    <Compile Include="Code\Genome FileSystem\tabFile.cs" />
+    <Compile Include="Code\Genome FileSystem\TpleFile.cs" />
+    <Compile Include="Code\Genome FileSystem\ximg.cs" />
+    <Compile Include="Code\Genome FileSystem\xMatClasses.cs" />
+    <Compile Include="Code\GenomeMath.cs" />
     <Compile Include="Form1.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -203,6 +223,12 @@
     <Compile Include="UI\NewWorldWindow.Designer.cs">
       <DependentUpon>NewWorldWindow.cs</DependentUpon>
     </Compile>
+    <Compile Include="Code\Loader\G3PakArchive.cs" />
+    <Compile Include="Code\World\NodeFile.cs" />
+    <Compile Include="Code\World\SecDat.cs" />
+    <Compile Include="Code\World\WorldFile.cs" />
+    <Compile Include="Code\World\WorldIndex.cs" />
+    <Compile Include="Code\World\LrentdatExtractor.cs" />
     <Compile Include="UI\PakViewer.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -283,6 +309,9 @@
     </Compile>
     <Compile Include="UI\VertexDisplay.xaml.cs">
       <DependentUpon>VertexDisplay.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UI\WorldViewerForm.cs">
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\xInfoElement.xaml.cs">
       <DependentUpon>xInfoElement.xaml</DependentUpon>
@@ -405,9 +434,9 @@
     </Page>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\RisenEditorWin32Interop\RisenEditorWin32Interop.vcxproj">
+    <ProjectReference Include="..\GenomeWorldEditorWin32Interop\GenomeWorldEditorWin32Interop.vcxproj">
       <Project>{B8A8D0D5-309A-43FD-BA15-4FE9D3A2D62A}</Project>
-      <Name>RisenEditorWin32Interop</Name>
+      <Name>GenomeWorldEditorWin32Interop</Name>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
@@ -426,7 +455,7 @@
     <None Include="Icons\open_file-icon.png" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Icons\RisenFont.ico" />
+    <None Include="Icons\GenomeFont.ico" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Icons\secIcon.png" />

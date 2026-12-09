@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace RisenEditor.UI
+namespace GenomeWorldEditor.UI
 {
     public partial class PoperContainer : ToolStripDropDown
     {

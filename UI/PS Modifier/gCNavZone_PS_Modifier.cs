@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -7,12 +7,12 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using SlimDX;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.UI.PS_Modifier
+namespace GenomeWorldEditor.UI.PS_Modifier
 {
     public partial class gCNavZone_PS_Modifier : PS_Modifier
     {
@@ -27,9 +27,9 @@ namespace RisenEditor.UI.PS_Modifier
         {
             hashedObject = P.CurrNode;
             button1.Visible = P.CurrNode.getSet<gCNavZone_PS_Wrapper>() != null || P.CurrNode.getSet<gCNegZone_PS_Wrapper>() != null;
-            button2.Visible = P.CurrNode is RisenNavStick;
+            button2.Visible = P.CurrNode is GenomeNavStick;
             button3.Visible = P.CurrNode.getSet<gCNavZone_PS_Wrapper>() != null || P.CurrNode.getSet<gCNegZone_PS_Wrapper>() != null;
-            button4.Visible = P.CurrNode is RisenNavStick;
+            button4.Visible = P.CurrNode is GenomeNavStick;
             label1.Visible = false;
         }
 
@@ -53,10 +53,10 @@ namespace RisenEditor.UI.PS_Modifier
 
         private void button2_Click(object sender, EventArgs e)
         {
-            ILrentObject O = (P.CurrNode as RisenNavStick).P;
+            ILrentObject O = (P.CurrNode as GenomeNavStick).P;
             if (O.getSet<gCNavZone_PS_Wrapper>() != null)
-                O.getSet<gCNavZone_PS_Wrapper>().RemovePoint(P.CurrNode as RisenNavStick);
-            else O.getSet<gCNegZone_PS_Wrapper>().RemovePoint(P.CurrNode as RisenNavStick);
+                O.getSet<gCNavZone_PS_Wrapper>().RemovePoint(P.CurrNode as GenomeNavStick);
+            else O.getSet<gCNegZone_PS_Wrapper>().RemovePoint(P.CurrNode as GenomeNavStick);
             P.CurrNode = null;
         }
 
@@ -69,7 +69,7 @@ namespace RisenEditor.UI.PS_Modifier
 
         private void button4_Click(object sender, EventArgs e)
         {
-            P.CurrNode = (hashedObject as RisenNavStick).P;
+            P.CurrNode = (hashedObject as GenomeNavStick).P;
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -7,12 +7,12 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using SlimDX;
-using RisenEditor.Code;
-using RisenEditor.Code.Loader;
-using RisenEditor.Code.Renderer;
-using RisenEditor.Code.RisenTypes;
+using GenomeWorldEditor.Code;
+using GenomeWorldEditor.Code.Loader;
+using GenomeWorldEditor.Code.Renderer;
+using GenomeWorldEditor.Code.GenomeTypes;
 
-namespace RisenEditor.UI.PS_Modifier
+namespace GenomeWorldEditor.UI.PS_Modifier
 {
     public partial class gCCollisionCircle_PS_Modifier : PS_Modifier
     {
@@ -26,10 +26,10 @@ namespace RisenEditor.UI.PS_Modifier
         {
             base.Activate();
             button1.Visible = button2.Visible = button3.Visible = label1.Visible = numericUpDown1.Visible = false;
-            if (P.CurrNode is RisenNavStick)
+            if (P.CurrNode is GenomeNavStick)
             {
                 button3.Visible = button2.Visible = numericUpDown1.Visible = true;
-                numericUpDown1.Value = (decimal)(P.CurrNode as RisenNavStick).radius;
+                numericUpDown1.Value = (decimal)(P.CurrNode as GenomeNavStick).radius;
             }
             else
             {
@@ -55,22 +55,22 @@ namespace RisenEditor.UI.PS_Modifier
 
         private void button2_Click(object sender, EventArgs e)
         {
-            ILrentObject O = (P.CurrNode as RisenNavStick).P;
-            O.getSet<gIColl>().RemoveCircle(P.CurrNode as RisenNavStick);
+            ILrentObject O = (P.CurrNode as GenomeNavStick).P;
+            O.getSet<gIColl>().RemoveCircle(P.CurrNode as GenomeNavStick);
             P.CurrNode = null;
         }
 
         private void numericUpDown1_ValueChanged(object sender, EventArgs e)
         {
             float f = (float)numericUpDown1.Value;
-            (P.CurrNode as RisenNavStick).radius = f;
-            ILrentObject O = (P.CurrNode as RisenNavStick).P;
-            O.getSet<gIColl>().SetRadius(P.CurrNode as RisenNavStick, f);
+            (P.CurrNode as GenomeNavStick).radius = f;
+            ILrentObject O = (P.CurrNode as GenomeNavStick).P;
+            O.getSet<gIColl>().SetRadius(P.CurrNode as GenomeNavStick, f);
         }
 
         private void button3_Click(object sender, EventArgs e)
         {
-            P.CurrNode = (P.CurrNode as RisenNavStick).P;
+            P.CurrNode = (P.CurrNode as GenomeNavStick).P;
         }
     }
 }

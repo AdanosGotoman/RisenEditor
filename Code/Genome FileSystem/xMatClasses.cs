@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -7,9 +7,9 @@ using GameLibrary.IO;
 using GameLibrary.Objekte;
 using System.IO;
 using System.ComponentModel;
-using SlimDX;
+using SharpDX;
 
-namespace RisenEditor.Code.RisenTypes
+namespace GenomeWorldEditor.Code.GenomeTypes
 {
     public enum eEShaderColorModifier
     {
@@ -108,7 +108,7 @@ namespace RisenEditor.Code.RisenTypes
             if(ColorModifier == eEShaderColorModifier.eEShaderColorModifier_Default)
                 return (Operand as subClassBase).CreateTexture(D);
             ShaderResourceTexture src = (Operand as subClassBase).CreateTexture(D);
-            ShaderResourceTexture R = new ShaderResourceTexture(src.Width, src.Height, 1, SlimDX.Direct3D11.ResourceUsage.Default, SlimDX.Direct3D11.BindFlags.ShaderResource, SlimDX.Direct3D11.CpuAccessFlags.None, SlimDX.DXGI.Format.B8G8R8A8_UNorm, 1, SlimDX.Direct3D11.ResourceOptionFlags.None, D);
+            ShaderResourceTexture R = new ShaderResourceTexture(src.Width, src.Height, 1, SharpDX.Direct3D11.ResourceUsage.Default, SharpDX.Direct3D11.BindFlags.ShaderResource, SharpDX.Direct3D11.CpuAccessFlags.None, SharpDX.DXGI.Format.B8G8R8A8_UNorm, 1, SharpDX.Direct3D11.ResourceOptionFlags.None, D);
             FileManager.e_MatEffect.Variables["sourceTex0"].SetVariable(src.ShaderResourceView);
             FileManager.e_MatEffect.Variables["dim"].SetVariable(new Vector2(R.Width, R.Height));
             bool all = ColorComponent == eEShaderColorSrcComponent.eEShaderColorSrcComponent_Default;
@@ -674,7 +674,7 @@ namespace RisenEditor.Code.RisenTypes
             ShaderResourceTexture src2 = BlendSrc.CreateTexture(D);
             int w = Math.Max(Math.Max(src0.Width, src1.Width), src2.Width);
             int h = Math.Max(Math.Max(src0.Height, src1.Height), src2.Height);
-            ShaderResourceTexture R = new ShaderResourceTexture(w, h, 1, SlimDX.Direct3D11.ResourceUsage.Default, SlimDX.Direct3D11.BindFlags.ShaderResource, SlimDX.Direct3D11.CpuAccessFlags.None, SlimDX.DXGI.Format.B8G8R8A8_UNorm, 1, SlimDX.Direct3D11.ResourceOptionFlags.None, D);
+            ShaderResourceTexture R = new ShaderResourceTexture(w, h, 1, SharpDX.Direct3D11.ResourceUsage.Default, SharpDX.Direct3D11.BindFlags.ShaderResource, SharpDX.Direct3D11.CpuAccessFlags.None, SharpDX.DXGI.Format.B8G8R8A8_UNorm, 1, SharpDX.Direct3D11.ResourceOptionFlags.None, D);
             FileManager.e_MatEffect.Variables["sourceTex0"].SetVariable(src0.ShaderResourceView);
             FileManager.e_MatEffect.Variables["sourceTex1"].SetVariable(src1.ShaderResourceView);
             FileManager.e_MatEffect.Variables["sourceTex2"].SetVariable(src2.ShaderResourceView);
@@ -792,7 +792,7 @@ namespace RisenEditor.Code.RisenTypes
             ShaderResourceTexture src1 = ColorSrc2.CreateTexture(D);
             if (src0 == null || src1 == null)
                 return src0 != null ? src0 : src1;
-            ShaderResourceTexture R = new ShaderResourceTexture(Math.Max(src0.Width, src1.Width), Math.Max(src0.Height, src1.Height), 1, SlimDX.Direct3D11.ResourceUsage.Default, SlimDX.Direct3D11.BindFlags.ShaderResource, SlimDX.Direct3D11.CpuAccessFlags.None, SlimDX.DXGI.Format.B8G8R8A8_UNorm, 1, SlimDX.Direct3D11.ResourceOptionFlags.None, D);
+            ShaderResourceTexture R = new ShaderResourceTexture(Math.Max(src0.Width, src1.Width), Math.Max(src0.Height, src1.Height), 1, SharpDX.Direct3D11.ResourceUsage.Default, SharpDX.Direct3D11.BindFlags.ShaderResource, SharpDX.Direct3D11.CpuAccessFlags.None, SharpDX.DXGI.Format.B8G8R8A8_UNorm, 1, SharpDX.Direct3D11.ResourceOptionFlags.None, D);
             FileManager.e_MatEffect.Variables["sourceTex0"].SetVariable(src0.ShaderResourceView);
             FileManager.e_MatEffect.Variables["sourceTex1"].SetVariable(src1.ShaderResourceView);
             FileManager.e_MatEffect.Variables["dim"].SetVariable(new Vector2(R.Width, R.Height));
@@ -818,9 +818,9 @@ namespace RisenEditor.Code.RisenTypes
             }
             R.CopyFrom(FileManager.r_MatTarget, 0, 0, R.Width, 0, R.Height, 0, 0);
             FileManager.g_pApp.ResumeRendering();
-            //src0.ToFile("src0.dds", SlimDX.Direct3D11.ImageFileFormat.Dds);
-            //src1.ToFile("src1.dds", SlimDX.Direct3D11.ImageFileFormat.Dds);
-            //R.ToFile("res.dds", SlimDX.Direct3D11.ImageFileFormat.Dds);
+            //src0.ToFile("src0.dds", SharpDX.Direct3D11.ImageFileFormat.Dds);
+            //src1.ToFile("src1.dds", SharpDX.Direct3D11.ImageFileFormat.Dds);
+            //R.ToFile("res.dds", SharpDX.Direct3D11.ImageFileFormat.Dds);
             return R;
         }
     }
