@@ -17,6 +17,24 @@ internal sealed class WpfResourceResolver
     public int IndexedDiskFiles => _fileIndex.Count;
     public int IndexedPakEntries => _pakIndex.Count;
 
+    public IEnumerable<(string name, string source)> EnumerateVfs(string? filter = null, int max = 2000)
+    {
+        int n = 0;
+        foreach (var kv in _fileIndexFull)
+        {
+            if (filter != null && kv.Key.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+            yield return (kv.Key, "disk");
+            if (++n >= max) yield break;
+        }
+        foreach (var kv in _pakIndexFull)
+        {
+            if (_fileIndexFull.ContainsKey(kv.Key)) continue;
+            if (filter != null && kv.Key.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+            yield return (kv.Key, "pak:" + Path.GetFileName(kv.Value.pak.PakPath));
+            if (++n >= max) yield break;
+        }
+    }
+
     public void AddRoot(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return;

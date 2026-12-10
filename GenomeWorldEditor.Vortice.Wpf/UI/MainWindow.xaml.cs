@@ -352,6 +352,13 @@ public partial class MainWindow : Window
         MessageBox.Show(this, "Data folder indexed: " + dlg.FolderName, "Data folder");
     }
 
+    private void Vfs_Click(object sender, RoutedEventArgs e)
+    {
+        _resolver.Paks = _paks;
+        _resolver.IndexRoots();
+        new VfsWindow(_resolver) { Owner = this }.Show();
+    }
+
     private void WorldIndex_Click(object sender, RoutedEventArgs e)
     {
         var w = new WorldIndexWindow { Owner = this, Paks = _paks };
