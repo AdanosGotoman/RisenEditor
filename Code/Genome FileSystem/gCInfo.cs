@@ -5,7 +5,7 @@ using System.Text;
 using System.IO;
 using GameLibrary.IO;
 using System.ComponentModel;
-using SharpDX;
+using SlimDX;
 using GameLibrary;
 using System.Runtime.InteropServices;
 using System.Reflection;

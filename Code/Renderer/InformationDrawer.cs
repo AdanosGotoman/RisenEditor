@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using SharpDX;
+using SlimDX;
 using GameLibrary;
 using GameLibrary.Objekte;
 using System.Drawing;
 using GameLibrary.Rendering;
 using MB = System.Windows.Forms.MouseButtons;
 using CC = System.Windows.Forms.Control;
-using SharpDX.Direct3D11;
+using SlimDX.Direct3D11;
 using GenomeWorldEditor.Code;
 using GenomeWorldEditor.Code.Loader;
 using GenomeWorldEditor.Code.Renderer;
@@ -106,8 +106,8 @@ namespace GenomeWorldEditor.Code.Renderer
         {
             private static InputElement[] ies = new InputElement[]
                 {
-                    new InputElement("TEXCOORD", 0, SharpDX.DXGI.Format.R32_UInt, 0, 0),
-                    new InputElement("TEXCOORD", 1, SharpDX.DXGI.Format.R32_UInt, 4, 0),
+                    new InputElement("TEXCOORD", 0, SlimDX.DXGI.Format.R32_UInt, 0, 0),
+                    new InputElement("TEXCOORD", 1, SlimDX.DXGI.Format.R32_UInt, 4, 0),
                 };
             private static Dictionary<string, InputLayout> bufferedLayouts = new Dictionary<string, InputLayout>();
 
@@ -258,13 +258,13 @@ namespace GenomeWorldEditor.Code.Renderer
         }
         private bool[] CheckAreas(Vector3 PO, Vector3 axisx, Vector3 axisy, Vector3 axisz, Vector3 Q, Ray r1)
         {
-            Vector3 po = ManagedWorld.NodeLibrary.Camera.Project(PO, P.BackBuffer).ToVector3();
-            Vector3 pxz = ManagedWorld.NodeLibrary.Camera.Project(PO + axisx * s + axisz * s, P.BackBuffer).ToVector3();
-            Vector3 pyz = ManagedWorld.NodeLibrary.Camera.Project(PO + axisy * s + axisz * s, P.BackBuffer).ToVector3();
-            Vector3 pyx = ManagedWorld.NodeLibrary.Camera.Project(PO + axisx * s + axisy * s, P.BackBuffer).ToVector3();
-            Vector3 px = ManagedWorld.NodeLibrary.Camera.Project(axisx * s + PO, P.BackBuffer).ToVector3();
-            Vector3 py = ManagedWorld.NodeLibrary.Camera.Project(axisy * s + PO, P.BackBuffer).ToVector3();
-            Vector3 pz = ManagedWorld.NodeLibrary.Camera.Project(axisz * s + PO, P.BackBuffer).ToVector3();
+            Vector3 po = ManagedWorld.NodeLibrary.Camera.Project(PO, P.BackBuffer).ToVec3();
+            Vector3 pxz = ManagedWorld.NodeLibrary.Camera.Project(PO + axisx * s + axisz * s, P.BackBuffer).ToVec3();
+            Vector3 pyz = ManagedWorld.NodeLibrary.Camera.Project(PO + axisy * s + axisz * s, P.BackBuffer).ToVec3();
+            Vector3 pyx = ManagedWorld.NodeLibrary.Camera.Project(PO + axisx * s + axisy * s, P.BackBuffer).ToVec3();
+            Vector3 px = ManagedWorld.NodeLibrary.Camera.Project(axisx * s + PO, P.BackBuffer).ToVec3();
+            Vector3 py = ManagedWorld.NodeLibrary.Camera.Project(axisy * s + PO, P.BackBuffer).ToVec3();
+            Vector3 pz = ManagedWorld.NodeLibrary.Camera.Project(axisz * s + PO, P.BackBuffer).ToVec3();
             bool[] B = new bool[3];
             B[0] = PointInRect(pz, pxz, px, po, Q);
             B[1] = PointInRect(py, pyz, pz, po, Q);
@@ -338,10 +338,10 @@ namespace GenomeWorldEditor.Code.Renderer
             Ray r1 = new Ray(ManagedWorld.NodeLibrary.Camera.Position_ABS, Vector3.Normalize(d - ManagedWorld.NodeLibrary.Camera.Position_ABS));
             if (selection == -1)
             {
-                Vector3 axisx = Vector3.Transform(Vector3.UnitX * scale, q).ToVector3();
-                Vector3 axisy = Vector3.Transform(Vector3.UnitY * scale, q).ToVector3();
-                Vector3 axisz = Vector3.Transform(Vector3.UnitZ * scale, q).ToVector3();
-                Vector2 o = ManagedWorld.NodeLibrary.Camera.Project(Vector3.Transform(Vector3.Zero, m).ToVector3(), P.BackBuffer);
+                Vector3 axisx = Vector3.Transform(Vector3.UnitX * scale, q).ToVec3();
+                Vector3 axisy = Vector3.Transform(Vector3.UnitY * scale, q).ToVec3();
+                Vector3 axisz = Vector3.Transform(Vector3.UnitZ * scale, q).ToVec3();
+                Vector2 o = ManagedWorld.NodeLibrary.Camera.Project(Vector3.Transform(Vector3.Zero, m).ToVec3(), P.BackBuffer);
                 Vector2 p1 = ManagedWorld.NodeLibrary.Camera.Project(axisx + po, P.BackBuffer);
                 Vector2 p2 = ManagedWorld.NodeLibrary.Camera.Project(axisy + po, P.BackBuffer);
                 Vector2 p3 = ManagedWorld.NodeLibrary.Camera.Project(axisz + po, P.BackBuffer);
@@ -352,7 +352,7 @@ namespace GenomeWorldEditor.Code.Renderer
                 bool x = isNear(o, p1, e.X, e.Y);
                 bool y = isNear(o, p2, e.X, e.Y);
                 bool z = isNear(o, p3, e.X, e.Y);
-                bool[] bb = CheckAreas(Vector3.Transform(Vector3.Zero, m).ToVector3(), axisx, axisy, axisz, new Vector3(e.X, e.Y, 0), r1);
+                bool[] bb = CheckAreas(Vector3.Transform(Vector3.Zero, m).ToVec3(), axisx, axisy, axisz, new Vector3(e.X, e.Y, 0), r1);
                 if (bb[0] || bb[1] || bb[2])
                     x = y = z = false;
                 int SAT = Convert.ToInt32(x) + Convert.ToInt32(y) + Convert.ToInt32(z) + Convert.ToInt32(bb[0]) + Convert.ToInt32(bb[1]) + Convert.ToInt32(bb[2]);
@@ -364,7 +364,7 @@ namespace GenomeWorldEditor.Code.Renderer
             {
                 Vector3 v = new Vector3();
                 if (selection == 0) v = Vector3.UnitX; if (selection == 1) v = Vector3.UnitY; if (selection == 2) v = Vector3.UnitZ;
-                v = Vector3.Transform(v, q).ToVector3();
+                v = Vector3.Transform(v, q).ToVec3();
                 Ray r2 = new Ray(po, v);
                 Vector3? hit = r2.ClosestPoint(r1);
                 float s0 = (hit.Value - P.CurrNode.Position).Length();
@@ -394,7 +394,7 @@ namespace GenomeWorldEditor.Code.Renderer
             {
                 Vector3 n = new Vector3();
                 if (selection == 3) n = Vector3.UnitY; if (selection == 4) n = Vector3.UnitX; if (selection == 5) n = Vector3.UnitZ;
-                n = Vector3.Transform(n, q).ToVector3();
+                n = Vector3.Transform(n, q).ToVec3();
                 Plane p = new Plane(po, n);
                 float? fq = r1.Intersects(p);
                 if (!fq.HasValue)
@@ -437,10 +437,10 @@ namespace GenomeWorldEditor.Code.Renderer
                 m = Matrix.Translation(po);
                 q = Quaternion.Identity;
             }
-            Vector3 axisx = Vector3.Transform(Vector3.UnitX * scale, q).ToVector3();
-            Vector3 axisy = Vector3.Transform(Vector3.UnitY * scale, q).ToVector3();
-            Vector3 axisz = Vector3.Transform(Vector3.UnitZ * scale, q).ToVector3();
-            Vector2 o = ManagedWorld.NodeLibrary.Camera.Project(Vector3.Transform(Vector3.Zero, m).ToVector3(), P.BackBuffer);
+            Vector3 axisx = Vector3.Transform(Vector3.UnitX * scale, q).ToVec3();
+            Vector3 axisy = Vector3.Transform(Vector3.UnitY * scale, q).ToVec3();
+            Vector3 axisz = Vector3.Transform(Vector3.UnitZ * scale, q).ToVec3();
+            Vector2 o = ManagedWorld.NodeLibrary.Camera.Project(Vector3.Transform(Vector3.Zero, m).ToVec3(), P.BackBuffer);
             Vector2 p1 = ManagedWorld.NodeLibrary.Camera.Project(axisx + po, P.BackBuffer);
             Vector2 p2 = ManagedWorld.NodeLibrary.Camera.Project(axisy + po, P.BackBuffer);
             Vector2 p3 = ManagedWorld.NodeLibrary.Camera.Project(axisz + po, P.BackBuffer);
@@ -512,7 +512,7 @@ namespace GenomeWorldEditor.Code.Renderer
             vertices[5].Position = new Vector4(boundingBox.Maximum.X, boundingBox.Maximum.Y, boundingBox.Minimum.Z, 1f);
             vertices[6].Position = new Vector4(boundingBox.Maximum.X, boundingBox.Minimum.Y, boundingBox.Maximum.Z, 1f);
             vertices[7].Position = new Vector4(boundingBox.Maximum.X, boundingBox.Maximum.Y, boundingBox.Maximum.Z, 1f);
-            mBuffer = new MeshBuffer(vertices, indices, SharpDX.DXGI.Format.R16_UInt, vertices[0], P.Device, SharpDX.Direct3D11.PrimitiveTopology.LineList, SharpDX.Direct3D11.CpuAccessFlags.Write);    
+            mBuffer = new MeshBuffer(vertices, indices, SlimDX.DXGI.Format.R16_UInt, vertices[0], P.Device, SlimDX.Direct3D11.PrimitiveTopology.LineList, SlimDX.Direct3D11.CpuAccessFlags.Write);    
         }
 
         public void DrawBox(ILrentObject o, RenderInformation RI, bool abs)
@@ -575,7 +575,7 @@ namespace GenomeWorldEditor.Code.Renderer
             E = new EffectWrapper("IconDrawer.fx", F.Device);
             DynamicIndexVertex[] D = new DynamicIndexVertex[] { new DynamicIndexVertex(0), new DynamicIndexVertex(1), new DynamicIndexVertex(2), 
                                                                 new DynamicIndexVertex(2), new DynamicIndexVertex(3), new DynamicIndexVertex(0)};
-            M = new MeshBuffer(D, D[0], Device, SharpDX.Direct3D11.PrimitiveTopology.TriangleList);
+            M = new MeshBuffer(D, D[0], Device, SlimDX.Direct3D11.PrimitiveTopology.TriangleList);
         }
 
         public void DoProcess(RenderInformation RI)
@@ -586,7 +586,7 @@ namespace GenomeWorldEditor.Code.Renderer
             foreach (Node n in N)
             {
                 if (!(n.Tag is ILrentObject.ObjectTagger) || (n.Tag as ILrentObject.ObjectTagger).Icon == null) continue;
-                E.Variables["Pos"].SetVariable(Vector3.Transform(n.Position_ABS, RI.ViewMatrix).ToVector3());
+                E.Variables["Pos"].SetVariable(Vector3.Transform(n.Position_ABS, RI.ViewMatrix).ToVec3());
                 E.Variables["DiffuseTexture"].SetVariable((n.Tag as ILrentObject.ObjectTagger).Icon.ShaderResourceView);
                 M.DrawBufferNonIndexed(E.Techniques[0].Passes[0]);
             }

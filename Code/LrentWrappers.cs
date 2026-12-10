@@ -5,7 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.Text;
 using GameLibrary.Objekte;
-using SharpDX;
+using SlimDX;
 using GameLibrary.IO;
 using GameLibrary;
 using System.Threading;
@@ -101,7 +101,7 @@ namespace GenomeWorldEditor.Code
             else t = new ShaderResourceTexture(s, D);
             GraphicNode GN = new GraphicNode();
             GN.Name = "ICON";
-            GN.BoundingBox = new SharpDX.BoundingBox(new Vector3(-IconDrawer.halfSize), new Vector3(IconDrawer.halfSize));
+            GN.BoundingBox = new SlimDX.BoundingBox(new Vector3(-IconDrawer.halfSize), new Vector3(IconDrawer.halfSize));
             GN.Tag = new ObjectTagger(this);
             (GN.Tag as ObjectTagger).Icon = t;
             Nodes.Add(GN);
@@ -260,7 +260,7 @@ namespace GenomeWorldEditor.Code
         public void Move(Vector3 v, eECoordinateSystem S)
         {
             if (S == eECoordinateSystem.eECoordinateSystem_Relative)
-                v = Position + Vector3.Transform(v, Rotation).ToVector3();
+                v = Position + Vector3.Transform(v, Rotation).ToVec3();
             else v = Position + v;
             Position = v;
         }
@@ -332,7 +332,7 @@ namespace GenomeWorldEditor.Code
             Vector3 p = O.Matrix.Left() * 100.0f + t;
             ManagedWorld.NodeLibrary.Camera.Place(p, t);
             //ManagedWorld.NodeLibrary.Camera.Dispose();
-            //ManagedWorld.NodeLibrary.Camera = new Camera(null, O.Position - new Vector3(0, 0, 300), O.Position, (float)(Math.PI / 2.0) * 0.75f, ManagedWorld.NodeLibrary.Camera.HandleParent);
+            //ManagedWorld.NodeLibrary.Camera = new Camera(null, O.Position - new Vector3(0, 0, 300), O.Position, MathHelper.PiOver2 * 0.75f, ManagedWorld.NodeLibrary.Camera.HandleParent);
         }
 
         public bool IsFreePoint
@@ -369,7 +369,7 @@ namespace GenomeWorldEditor.Code
             get
             {
                 if (Objects.Count == 0)
-                    return new SharpDX.BoundingBox();
+                    return new SlimDX.BoundingBox();
                 BoundingBox bb = Objects[0].BoundingBox;
                 for(int i = 1; i < Objects.Count; i++)
                     bb = bb.Extend(Objects[i].BoundingBox);
@@ -382,7 +382,7 @@ namespace GenomeWorldEditor.Code
             get
             {
                 if (Objects.Count == 0)
-                    return new SharpDX.BoundingBox();
+                    return new SlimDX.BoundingBox();
                 BoundingBox bb = Objects[0].BoundingBox_LOCAL;
                 for (int i = 1; i < Objects.Count; i++)
                     bb = bb.Extend(Objects[i].BoundingBox_LOCAL);
@@ -905,7 +905,7 @@ namespace GenomeWorldEditor.Code
             this.D = D;
             base.LoadModels(D);
             MeshPart m2 = new MeshPart(null, null, D);
-            Mesh m3 = new Mesh(Obj.BoundingBox_LOCAL, SharpDX.Direct3D11.CullMode.Back, m2);
+            Mesh m3 = new Mesh(Obj.BoundingBox_LOCAL, SlimDX.Direct3D11.CullMode.Back, m2);
             GraphicNode gn = new GraphicNode(string.Empty, m3, D);
             gn.Tag = new ILrentObject.ObjectTagger(Obj);
             Obj.Nodes.Add(gn);
@@ -1054,7 +1054,7 @@ namespace GenomeWorldEditor.Code
         {
             this.D = D;
             MeshPart m2 = new MeshPart(null, null, D);
-            Mesh m3 = new Mesh(Obj.BoundingBox_LOCAL, SharpDX.Direct3D11.CullMode.Back, m2);
+            Mesh m3 = new Mesh(Obj.BoundingBox_LOCAL, SlimDX.Direct3D11.CullMode.Back, m2);
             GraphicNode gn = new GraphicNode(string.Empty, m3, D);
             gn.Tag = new ILrentObject.ObjectTagger(Obj);
             Obj.Nodes.Add(gn);
@@ -1161,10 +1161,10 @@ namespace GenomeWorldEditor.Code
             {
                 Vector3 v1 = GENOMEMath.fromGENOME(P[i + 0]) + new Vector3(0, 100, 0);
                 Vector3 v2 = GENOMEMath.fromGENOME(P[i + 1]) + new Vector3(0, 100, 0);
-                m_Verties[i * 2 + 0] = v1.ToVector4(1.0f);
-                m_Verties[i * 2 + 1] = v2.ToVector4(1.0f);
+                m_Verties[i * 2 + 0] = v1.ToVec4(1.0f);
+                m_Verties[i * 2 + 1] = v2.ToVec4(1.0f);
             }
-            m_Verties[m_Verties.Length - 2] = (GENOMEMath.fromGENOME(P[P.Length - 1]) + new Vector3(0, 100, 0)).ToVector4(1.0f);
+            m_Verties[m_Verties.Length - 2] = (GENOMEMath.fromGENOME(P[P.Length - 1]) + new Vector3(0, 100, 0)).ToVec4(1.0f);
             m_Verties[m_Verties.Length - 1] = m_Verties[0];
         }
 
@@ -2466,11 +2466,11 @@ namespace GenomeWorldEditor.Code
             }
         }
 
-        public bTObjArray<SharpDX.Vector3> Offset
+        public bTObjArray<SlimDX.Vector3> Offset
         {
             get
             {
-                return (bTObjArray<SharpDX.Vector3>)SET.Properties["Offset"].Object;
+                return (bTObjArray<SlimDX.Vector3>)SET.Properties["Offset"].Object;
             }
             set
             {
@@ -2537,11 +2537,11 @@ namespace GenomeWorldEditor.Code
             Radius = f;
         }
 
-        public bTObjArray<SharpDX.Vector3> Point
+        public bTObjArray<SlimDX.Vector3> Point
         {
             get
             {
-                return (bTObjArray<SharpDX.Vector3>)SET.Properties["Point"].Object;
+                return (bTObjArray<SlimDX.Vector3>)SET.Properties["Point"].Object;
             }
             set
             {
@@ -2692,11 +2692,11 @@ namespace GenomeWorldEditor.Code
             Radius = f;
         }
 
-        public bTObjArray<SharpDX.Vector3> Point
+        public bTObjArray<SlimDX.Vector3> Point
         {
             get
             {
-                return (bTObjArray<SharpDX.Vector3>)SET.Properties["Point"].Object;
+                return (bTObjArray<SlimDX.Vector3>)SET.Properties["Point"].Object;
             }
             set
             {
@@ -2775,11 +2775,11 @@ namespace GenomeWorldEditor.Code
             return Radius;
         }
 
-        public bTObjArray<SharpDX.Vector3> Point
+        public bTObjArray<SlimDX.Vector3> Point
         {
             get
             {
-                return (bTObjArray<SharpDX.Vector3>)SET.Properties["Point"].Object;
+                return (bTObjArray<SlimDX.Vector3>)SET.Properties["Point"].Object;
             }
             set
             {
@@ -3014,11 +3014,11 @@ namespace GenomeWorldEditor.Code
             return PointRadius;
         }
 
-        public bTObjArray<SharpDX.Vector3> Point
+        public bTObjArray<SlimDX.Vector3> Point
         {
             get
             {
-                return (bTObjArray<SharpDX.Vector3>)SET.Properties["Point"].Object;
+                return (bTObjArray<SlimDX.Vector3>)SET.Properties["Point"].Object;
             }
             set
             {
@@ -9801,7 +9801,7 @@ namespace GenomeWorldEditor.Code
         private Vector3 trans(Vector3 v, ref Matrix m)
         {
             Vector3 r = GENOMEMath.fromGENOME(v);
-            return Vector3.Transform(r, m).ToVector3();
+            return Vector3.Transform(r, m).ToVec3();
         }
         public override void LoadModels(API_Device D)
         {
@@ -9844,11 +9844,11 @@ namespace GenomeWorldEditor.Code
                 v_Vertices2.Add(new StaticVertex(trans(p.PortalRect.Points[0], ref m_Inv)));
             }
 
-            MeshBuffer mb = new MeshBuffer(v_Vertices.ToArray(), v_Vertices[0], D, SharpDX.Direct3D11.PrimitiveTopology.TriangleList);
+            MeshBuffer mb = new MeshBuffer(v_Vertices.ToArray(), v_Vertices[0], D, SlimDX.Direct3D11.PrimitiveTopology.TriangleList);
             MeshPart mP = new MeshPart(mb, new Material("tst", true, D), D);
-            MeshBuffer mb2 = new MeshBuffer(v_Vertices2.ToArray(), v_Vertices2[0], D, SharpDX.Direct3D11.PrimitiveTopology.TriangleList);
+            MeshBuffer mb2 = new MeshBuffer(v_Vertices2.ToArray(), v_Vertices2[0], D, SlimDX.Direct3D11.PrimitiveTopology.TriangleList);
             MeshPart mP2 = new MeshPart(mb2, new Material("tst2", true, D), D); mP2.Material = new Material(ShaderResourceTexture.RedTexture);
-            Mesh M = new Mesh(GENOMEMath.fromGENOME(C.Boundary), SharpDX.Direct3D11.CullMode.Back, mP, mP2);
+            Mesh M = new Mesh(GENOMEMath.fromGENOME(C.Boundary), SlimDX.Direct3D11.CullMode.Back, mP, mP2);
             GraphicNode gn = new GraphicNode("irr", M, D);
             gn.Visible = true;
             Obj.Nodes.Add(gn);

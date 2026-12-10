@@ -5,7 +5,7 @@ using System.Text;
 using System.IO;
 using GameLibrary;
 using GameLibrary.IO;
-using SharpDX;
+using SlimDX;
 
 namespace GenomeWorldEditor.Code.GenomeTypes
 {

@@ -9,8 +9,8 @@ using System.Windows.Forms;
 using GameLibrary;
 using GameLibrary.Objekte;
 using GameLibrary.IO;
-using SharpDX;
-using SharpDX.Direct3D11;
+using SlimDX;
+using SlimDX.Direct3D11;
 using GenomeWorldEditor.Code;
 using GenomeWorldEditor.Code.Loader;
 using GenomeWorldEditor.Code.Renderer;
@@ -47,7 +47,7 @@ namespace GenomeWorldEditor
 
             PortalRoomManager.T();
 
-            Camera c = new Camera(null, new Vector3(0), new Vector3(0, 0, 100), (float)(Math.PI / 2.0), this);
+            Camera c = new Camera(null, new Vector3(0), new Vector3(0, 0, 100), MathHelper.PiOver2, this);
             ManagedWorld.NodeLibrary.Camera = c;
             SystemLog.Append(LogImportance.System, "Second settings were loaded and rendering was started.");
             
@@ -134,7 +134,7 @@ namespace GenomeWorldEditor
             if (e.Control)
             {
                 Vector2 V = Vector2.Zero;
-                float f = (float)Math.PI / 10;
+                float f = MathHelper.Pi / 10;
                 if (e.KeyCode == Keys.NumPad8)
                     V = new Vector2(0, f);
                 if (e.KeyCode == Keys.NumPad2)

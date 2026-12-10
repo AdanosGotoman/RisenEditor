@@ -12,7 +12,7 @@ using GenomeWorldEditor.Code.Renderer;
 using GenomeWorldEditor.Code.GenomeTypes;
 using GameLibrary;
 using GameLibrary.IO;
-using SharpDX;
+using SlimDX;
 
 namespace GenomeWorldEditor.UI
 {
@@ -77,7 +77,7 @@ namespace GenomeWorldEditor.UI
                 E.GUID.Value = Guid.NewGuid();
                 E.SetRotation_ST(Quaternion.Identity);
                 E.SetPosition_ST(Vector3.Zero);
-                bTObjArray<SharpDX.Vector3> Points = E[0].Properties["Point"].Object as bTObjArray<SharpDX.Vector3>;
+                bTObjArray<SlimDX.Vector3> Points = E[0].Properties["Point"].Object as bTObjArray<SlimDX.Vector3>;
                 Points.Clear();
                 float mR = 0.0f;
                 for (int i = 0; i < z_maxcounter; i++)
@@ -129,7 +129,7 @@ namespace GenomeWorldEditor.UI
                 E.GUID.Value = Guid.NewGuid();
                 E.SetRotation_ST(Quaternion.Identity);
                 E.SetPosition_ST(Vector3.Zero);
-                bTObjArray<SharpDX.Vector3> Points = E[0].Properties["Point"].Object as bTObjArray<SharpDX.Vector3>;
+                bTObjArray<SlimDX.Vector3> Points = E[0].Properties["Point"].Object as bTObjArray<SlimDX.Vector3>;
                 bTObjArray<float> Radii = E[0].Properties["Radius"].Object as bTObjArray<float>;
                 Points.Clear();
                 Radii.Clear();

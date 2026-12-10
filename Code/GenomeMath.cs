@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using SharpDX;
+using SlimDX;
 using GameLibrary;
 using GameLibrary.Objekte;
 using GenomeWorldEditor.Code;
@@ -25,8 +25,8 @@ namespace GenomeWorldEditor.Code
 
             if (Assembly.GetEntryAssembly().GetType(shortName) != null)
                 return Assembly.GetEntryAssembly().GetType(shortName);
-            if (Assembly.GetAssembly(typeof(Vector3)).GetType("SharpDX." + shortName) != null)
-                return Assembly.GetAssembly(typeof(Vector3)).GetType("SharpDX." + shortName);
+            if (Assembly.GetAssembly(typeof(Vector3)).GetType("SlimDX." + shortName) != null)
+                return Assembly.GetAssembly(typeof(Vector3)).GetType("SlimDX." + shortName);
             if (Assembly.GetAssembly(typeof(System.Int32)).GetType("System." + shortName) != null)
                 return Assembly.GetAssembly(typeof(System.Int32)).GetType("System." + shortName);
             switch (shortName)
@@ -392,7 +392,7 @@ namespace GenomeWorldEditor.Code
             NodeLibrary nl = ManagedWorld.NodeLibrary;
             ManagedWorld.NodeLibrary = new NodeLibrary(DA.Device);
             nl.Dispose();
-            ManagedWorld.NodeLibrary.Camera = new Camera(null, Vector3.Zero, new Vector3(0, 0, 100), (float)(Math.PI / 2.0), DA);
+            ManagedWorld.NodeLibrary.Camera = new Camera(null, Vector3.Zero, new Vector3(0, 0, 100), MathHelper.PiOver2, DA);
             ManagedWorld.NodeLibrary.Camera.PanSpeed = PanSpeed;
         }
 
@@ -1024,13 +1024,13 @@ namespace GenomeWorldEditor.Code
             }/*
             if (v_Vertices.Count == 0) return;
 
-            MeshBuffer MB = new MeshBuffer(v_Vertices.ToArray(), v_Vertices[0], Form1.TD, SharpDX.Direct3D11.PrimitiveTopology.LineList);
+            MeshBuffer MB = new MeshBuffer(v_Vertices.ToArray(), v_Vertices[0], Form1.TD, SlimDX.Direct3D11.PrimitiveTopology.LineList);
             MeshPart mb = new MeshPart(MB, new Material("", true, Form1.TD), Form1.TD); mb.Material.DiffuseTexture = ShaderResourceTexture.WhiteTexture;
 
-            MeshBuffer MB2 = new MeshBuffer(v_Vertices2.ToArray(), v_Vertices2[0], Form1.TD, SharpDX.Direct3D11.PrimitiveTopology.LineList);
+            MeshBuffer MB2 = new MeshBuffer(v_Vertices2.ToArray(), v_Vertices2[0], Form1.TD, SlimDX.Direct3D11.PrimitiveTopology.LineList);
             MeshPart mb2 = new MeshPart(MB2, new Material("", true, Form1.TD), Form1.TD); mb2.Material.DiffuseTexture = ShaderResourceTexture.RedTexture;
 
-            Mesh M = new Mesh(new BoundingBox(), SharpDX.Direct3D11.CullMode.None, mb, mb2);
+            Mesh M = new Mesh(new BoundingBox(), SlimDX.Direct3D11.CullMode.None, mb, mb2);
             GraphicNode gn = new GraphicNode("", M, Form1.TD);
             gn.Tag = new ILrentObject.ObjectTagger(null);
             a_StaticNodes.Add(gn);*/

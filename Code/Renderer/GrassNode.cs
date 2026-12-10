@@ -4,8 +4,8 @@ using System.Linq;
 using System.Text;
 using GameLibrary;
 using GameLibrary.Objekte;
-using SharpDX;
-using SharpDX.Direct3D11;
+using SlimDX;
+using SlimDX.Direct3D11;
 
 namespace GenomeWorldEditor.Code.Renderer
 {
@@ -72,12 +72,12 @@ namespace GenomeWorldEditor.Code.Renderer
         VertexBufferBinding vb;
         private static InputElement[] ies = new InputElement[]
                                          {
-                                            new InputElement("POSITION", 0, SharpDX.DXGI.Format.R32G32B32A32_Float, 0, 0),
-                                            new InputElement("TEXCOORD", 0, SharpDX.DXGI.Format.R32G32_Float, 16, 0),
-                                            new InputElement("NORMAL", 0, SharpDX.DXGI.Format.R32G32B32_Float, 24, 0),
-                                            new InputElement("TANGENT", 0, SharpDX.DXGI.Format.R32G32B32_Float, 36, 0),
-                                            new InputElement("TEXCOORD", 1, SharpDX.DXGI.Format.R32G32B32_Float, 0, 1, InputClassification.PerInstanceData, 1),
-                                            new InputElement("TEXCOORD", 2, SharpDX.DXGI.Format.R32G32B32A32_Float, 12, 1, InputClassification.PerInstanceData, 1),
+                                            new InputElement("POSITION", 0, SlimDX.DXGI.Format.R32G32B32A32_Float, 0, 0),
+                                            new InputElement("TEXCOORD", 0, SlimDX.DXGI.Format.R32G32_Float, 16, 0),
+                                            new InputElement("NORMAL", 0, SlimDX.DXGI.Format.R32G32B32_Float, 24, 0),
+                                            new InputElement("TANGENT", 0, SlimDX.DXGI.Format.R32G32B32_Float, 36, 0),
+                                            new InputElement("TEXCOORD", 1, SlimDX.DXGI.Format.R32G32B32_Float, 0, 1, InputClassification.PerInstanceData, 1),
+                                            new InputElement("TEXCOORD", 2, SlimDX.DXGI.Format.R32G32B32A32_Float, 12, 1, InputClassification.PerInstanceData, 1),
                                          };
         static InputLayout il;
 
@@ -102,9 +102,9 @@ namespace GenomeWorldEditor.Code.Renderer
             }
             this.BoundingBox = abs;
             DataStream ds = new DataStream(bs.ToArray(), true, true);
-            sBuffer = new ShaderResourceBuffer(ds, SharpDX.Direct3D11.BindFlags.VertexBuffer, SharpDX.Direct3D11.CpuAccessFlags.None, SharpDX.Direct3D11.ResourceUsage.Default, SharpDX.Direct3D11.ResourceOptionFlags.None, stride, D);
+            sBuffer = new ShaderResourceBuffer(ds, SlimDX.Direct3D11.BindFlags.VertexBuffer, SlimDX.Direct3D11.CpuAccessFlags.None, SlimDX.Direct3D11.ResourceUsage.Default, SlimDX.Direct3D11.ResourceOptionFlags.None, stride, D);
             ds.Dispose();
-            vb = new SharpDX.Direct3D11.VertexBufferBinding(sBuffer.Buffer, sBuffer.Description.StructureByteStride, 0);
+            vb = new SlimDX.Direct3D11.VertexBufferBinding(sBuffer.Buffer, sBuffer.Description.StructureByteStride, 0);
             qTST = new GraphicNode("", null, D); qTST.BoundingBox = this.BoundingBox; qTST.ParentNode = this;
         }
 

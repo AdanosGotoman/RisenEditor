@@ -5,7 +5,7 @@ using System.Text;
 using System.Drawing;
 using GameLibrary;
 using GameLibrary.Rendering;
-using SharpDX;
+using SlimDX;
 using System.Windows.Forms;
 
 namespace GenomeWorldEditor.Code.Renderer

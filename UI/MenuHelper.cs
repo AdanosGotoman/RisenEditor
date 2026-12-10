@@ -7,7 +7,7 @@ using System.Windows.Forms;
 using GameLibrary;
 using GameLibrary.Objekte;
 using GameLibrary.IO;
-using SharpDX;
+using SlimDX;
 using GenomeWorldEditor.UI;
 using System.Threading;
 using System.Drawing;
@@ -529,13 +529,13 @@ namespace GenomeWorldEditor
                             if (gn == null) continue;
                             // place a copy at world matrix if available
                             var node = gn.Clone();
-                            var mat = new SharpDX.Matrix(
+                            var mat = new SlimDX.Matrix(
                                 mr.WorldMatrix[0], mr.WorldMatrix[1], mr.WorldMatrix[2], mr.WorldMatrix[3],
                                 mr.WorldMatrix[4], mr.WorldMatrix[5], mr.WorldMatrix[6], mr.WorldMatrix[7],
                                 mr.WorldMatrix[8], mr.WorldMatrix[9], mr.WorldMatrix[10], mr.WorldMatrix[11],
                                 mr.WorldMatrix[12], mr.WorldMatrix[13], mr.WorldMatrix[14], mr.WorldMatrix[15]);
-                            node.Orientation_LOCAL = SharpDX.Quaternion.RotationMatrix(mat);
-                            node.Position_LOCAL = new SharpDX.Vector3(mat.M41, mat.M42, mat.M43);
+                            node.Orientation_LOCAL = SlimDX.Quaternion.RotationMatrix(mat);
+                            node.Position_LOCAL = new SlimDX.Vector3(mat.M41, mat.M42, mat.M43);
                             node.SetDirty();
                             loaded++;
                         }

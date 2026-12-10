@@ -5,7 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.Text;
 using GameLibrary.Objekte;
-using SharpDX;
+using SlimDX;
 using GameLibrary.IO;
 using GameLibrary;
 using System.Threading;

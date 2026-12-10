@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using GenomeWorldEditorWin32Interop;
+using RisenEditorWin32Interop;
 using System.IO;
-using SharpDX;
+using SlimDX;
 using GenomeWorldEditor.Code.Loader;
 using GameLibrary.IO;
 using System.Text.RegularExpressions;
@@ -123,7 +123,7 @@ namespace GenomeWorldEditor.Code
 
             //string ABC = File.ReadAllText(a_File);
             //foreach(string s in E)
-            //    ABC = ABC.Replace(s, GenomeWorldEditorWin32Interop.MeshConverter.MapFilename(s));
+            //    ABC = ABC.Replace(s, RisenEditorWin32Interop.MeshConverter.MapFilename(s));
             //File.WriteAllText(a_File, ABC);
 
             return materials.ToArray();
@@ -181,7 +181,7 @@ namespace GenomeWorldEditor.Code
                         continue;
                     if (m.Name.EndsWith("._xmat"))
                         break;
-                    EFile e = FileManager.CreateNewPhysicalFile(FileManager.NewFileType.Material, GenomeWorldEditorWin32Interop.MeshConverter.MapFilename(m.Name, objn) + "._xmat", false);
+                    EFile e = FileManager.CreateNewPhysicalFile(FileManager.NewFileType.Material, RisenEditorWin32Interop.MeshConverter.MapFilename(m.Name, objn) + "._xmat", false);
                     if (e.IsOpenable)
                         continue;
                     XmatWrapper m2 = null;

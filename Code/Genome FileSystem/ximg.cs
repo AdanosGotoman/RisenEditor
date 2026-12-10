@@ -100,7 +100,7 @@ namespace GenomeWorldEditor.Code
             Prop.Properties.addProperty("PixelFormat", "bTPropertyContainer<enum eCGfxShared::eEColorFormat>", eCImageResource2_eCGfxShared_eEColorFormat.eEColorFormat_DXT1);
             System.IO.MemoryStream M = new System.IO.MemoryStream(T.Width * T.Height);
             M.Position = 0;
-            SharpDX.Result r = SharpDX.Direct3D11.Texture2D.ToStream(T.Device.Context, T.Texture, SharpDX.Direct3D11.ImageFileFormat.Dds, M);
+            SlimDX.Result r = SlimDX.Direct3D11.Texture2D.ToStream(T.Device.Context, T.Texture, SlimDX.Direct3D11.ImageFileFormat.Dds, M);
             long l = M.Position;
             M.Position = 0;
             tgaData = M.ReadBytes((int)l);

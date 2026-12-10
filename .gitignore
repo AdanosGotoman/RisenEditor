@@ -37,6 +37,8 @@ Scenes/
 Build/
 *.ppm
 *.dll
+!deps/*.dll
+!deps/*.exe
 *.esm
 *.bin
 *.lib

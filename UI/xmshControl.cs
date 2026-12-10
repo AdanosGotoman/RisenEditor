@@ -77,7 +77,7 @@ namespace GenomeWorldEditor.UI
             if (dr == DialogResult.OK)
             {
                 RegistryManager.Index[vK] = A.FileName;
-                LevelMeshConverter.Convert(P.Device, A.FileName, new SharpDX.Vector3((float)numericUpDown1.Value), null, m_pRoot);
+                LevelMeshConverter.Convert(P.Device, A.FileName, new SlimDX.Vector3((float)numericUpDown1.Value), null, m_pRoot);
             }
         }
 
@@ -100,7 +100,7 @@ namespace GenomeWorldEditor.UI
             P.OnBufferClick = (e, p, n) =>
             {
                 EFile[] n2 = e2.Node.Tag as EFile[];
-                newEntityControl.addXMSH(n2[0].Path, n2[1].Path, P.Device, p, SharpDX.Quaternion.Identity, P.CurrFile);
+                newEntityControl.addXMSH(n2[0].Path, n2[1].Path, P.Device, p, SlimDX.Quaternion.Identity, P.CurrFile);
                 if((Control.ModifierKeys & Keys.Control) != Keys.Control)
                     P.OnBufferClick = null;
                 return true;
@@ -142,8 +142,8 @@ namespace GenomeWorldEditor.UI
             bool b = FileManager.NotifyOnPhysicalWatch;
             FileManager.NotifyOnPhysicalWatch = false;
             System.IO.FileInfo f0 = new System.IO.FileInfo((string)F);
-            SharpDX.Design.Vector3Converter VC = new SharpDX.Design.Vector3Converter();
-            SharpDX.Design.QuaternionConverter QC = new SharpDX.Design.QuaternionConverter();
+            SlimDX.Design.Vector3Converter VC = new SlimDX.Design.Vector3Converter();
+            SlimDX.Design.QuaternionConverter QC = new SlimDX.Design.QuaternionConverter();
             string[] T = System.IO.File.ReadAllLines((string)F, Encoding.ASCII);
             int l = 0;
             List<ILrentObject> objs = new List<ILrentObject>();
@@ -152,9 +152,9 @@ namespace GenomeWorldEditor.UI
                 if (T[l++].StartsWith("<Model>"))
                 {
                     string n = T[l++];
-                    SharpDX.Vector3 t = (SharpDX.Vector3)VC.ConvertFrom(T[l++]), t2 = new SharpDX.Vector3(-t.Z, t.Y, t.X) * v_Scale;
-                    SharpDX.Quaternion o = (SharpDX.Quaternion)QC.ConvertFrom(T[l++]), o2 = new SharpDX.Quaternion(-o.Z, o.Y, o.X, o.W);
-                    SharpDX.Vector3 s = (SharpDX.Vector3)VC.ConvertFrom(T[l++]);
+                    SlimDX.Vector3 t = (SlimDX.Vector3)VC.ConvertFrom(T[l++]), t2 = new SlimDX.Vector3(-t.Z, t.Y, t.X) * v_Scale;
+                    SlimDX.Quaternion o = (SlimDX.Quaternion)QC.ConvertFrom(T[l++]), o2 = new SlimDX.Quaternion(-o.Z, o.Y, o.X, o.W);
+                    SlimDX.Vector3 s = (SlimDX.Vector3)VC.ConvertFrom(T[l++]);
                     string p = T[l++], x = p.ToLower().Replace(".obj", "._xmsh"), c = p.ToLower().Replace(".obj", "_COL._xcom"), pf = System.IO.Path.Combine(f0.DirectoryName, p);
                     LevelMeshConverter.Convert(P.Device, pf, v_Scale * s, null, null);
                     ILrentObject O = newEntityControl.addXMSH(x, c, P.Device, t2, o, P.CurrFile, false);

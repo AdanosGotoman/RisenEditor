@@ -7,9 +7,9 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using GameLibrary;
-using SharpDX;
-using SharpDX.Direct3D11;
-using SharpDX.DXGI;
+using SlimDX;
+using SlimDX.Direct3D11;
+using SlimDX.DXGI;
 using GameLibrary.Rendering;
 using GenomeWorldEditor.Code;
 using GenomeWorldEditor.Code.Loader;
@@ -62,7 +62,7 @@ namespace GenomeWorldEditor.UI
 
             Device.Content.DisposeElement(BackBuffer.Texture);
             this.BackBuffer.Dispose();
-            this.SwapChain.ResizeBuffers(0, Width, Height, this.BackBuffer.Format, SharpDX.DXGI.SwapChainFlags.None);
+            this.SwapChain.ResizeBuffers(0, Width, Height, this.BackBuffer.Format, SlimDX.DXGI.SwapChainFlags.None);
             Texture2D t = Texture2D.FromSwapChain<Texture2D>(this.SwapChain, 0);
             RenderTargetView rtv = Device.Content.CreateTargetView(t);
             Texture2DDescription de = t.Description;

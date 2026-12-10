@@ -8,10 +8,10 @@ using System.Text;
 using System.Windows.Forms;
 using GameLibrary;
 using GameLibrary.Objekte;
-using SharpDX;
-using SharpDX.Direct3D11;
+using SlimDX;
+using SlimDX.Direct3D11;
 using System.IO;
-using SharpDX.DXGI;
+using SlimDX.DXGI;
 using GameLibrary.Rendering;
 
 namespace GenomeWorldEditor.UI
@@ -71,7 +71,7 @@ namespace GenomeWorldEditor.UI
                 }
                 GN = value;
                 if (cam == null)
-                    cam = new _3d_Person_Cam(new Node(), 3, (float)(Math.PI / 2.0), this);
+                    cam = new _3d_Person_Cam(new Node(), 3, MathHelper.PiOver2, this);
                 listView1.Items.Clear();
                 //System.Windows.Forms.ImageList il = new ImageList();
                 //this.listView1.SmallImageList = il;
@@ -91,7 +91,7 @@ namespace GenomeWorldEditor.UI
                         S = mp.Material.NormalTexture;
                     }
                     //Stream stream = new MemoryStream();
-                    //SharpDX.Direct3D11.Texture2D.ToStream(S.Device.Context, S.Texture, ImageFileFormat.Dds, stream);
+                    //SlimDX.Direct3D11.Texture2D.ToStream(S.Device.Context, S.Texture, ImageFileFormat.Dds, stream);
                     //Bitmap q = new Bitmap(stream);
                     //int index = il.Images.Count;
                     //il.Images.Add(q.GetThumbnailImage(100, 100, null, IntPtr.Zero), Color.Transparent);
@@ -118,7 +118,7 @@ namespace GenomeWorldEditor.UI
             GNode.Visible = false;
             GNode.Rotate(RotationAngle.X_Axis, -90);
             //GNode.Rotate(RotationAngle.Z_Axis, 90);
-            cam = new _3d_Person_Cam(GN, 3, (float)(Math.PI / 2.0), this);
+            cam = new _3d_Person_Cam(GN, 3, MathHelper.PiOver2, this);
         }
 
         private Vector3 GetNewStartPosition()

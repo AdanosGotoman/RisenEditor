@@ -6,9 +6,9 @@ using System.Threading;
 using GameLibrary;
 using GameLibrary.Rendering;
 using GameLibrary.Objekte;
-using SharpDX;
-using SharpDX.D3DCompiler;
-using SharpDX.Direct3D11;
+using SlimDX;
+using SlimDX.D3DCompiler;
+using SlimDX.Direct3D11;
 
 namespace GenomeWorldEditor.Code.Renderer
 {
@@ -111,9 +111,9 @@ namespace GenomeWorldEditor.Code.Renderer
         VertexShader VS;
         PixelShader PS;
         InputLayout IL;
-        SharpDX.Direct3D11.Buffer cBuf;
+        SlimDX.Direct3D11.Buffer cBuf;
         DataStream dS;
-        SharpDX.Direct3D11.Buffer cBuf2;
+        SlimDX.Direct3D11.Buffer cBuf2;
         DataStream dS2;
         Matrix M;
         Form1 P;
@@ -136,7 +136,7 @@ namespace GenomeWorldEditor.Code.Renderer
                 SizeInBytes = 2 * 64,
                 BindFlags = BindFlags.ConstantBuffer
             };
-            cBuf = new SharpDX.Direct3D11.Buffer(Device.HadrwareDevice(), desc);
+            cBuf = new SlimDX.Direct3D11.Buffer(Device.HadrwareDevice(), desc);
             dS = new DataStream(2 * 64, true, true);
 
             BufferDescription desc2 = new BufferDescription
@@ -145,7 +145,7 @@ namespace GenomeWorldEditor.Code.Renderer
                 SizeInBytes = 64,
                 BindFlags = BindFlags.ConstantBuffer
             };
-            cBuf2 = new SharpDX.Direct3D11.Buffer(Device.HadrwareDevice(), desc2);
+            cBuf2 = new SlimDX.Direct3D11.Buffer(Device.HadrwareDevice(), desc2);
             dS2 = new DataStream(64, true, true);
         }
 

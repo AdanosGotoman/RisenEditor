@@ -12,8 +12,8 @@ using System.Drawing;
 using System.Windows.Forms;
 using GameLibrary.Objekte;
 using GameLibrary.IO;
-using SharpDX;
-using SharpDX.Direct3D11;
+using SlimDX;
+using SlimDX.Direct3D11;
 using GenomeWorldEditor.Code.Loader;
 using GenomeWorldEditor.Code.GenomeTypes;
 
@@ -31,7 +31,7 @@ namespace GenomeWorldEditor
             GameLibrary.Objekte.SpotLight.ShowNodes = false;
             GraphicNode.FASTCPY = true;
             SystemLog.Initialize();
-            FeatureLevel fLevel = SharpDX.Direct3D11.Device.GetSupportedFeatureLevel(new SharpDX.DXGI.Factory().GetAdapter(0));
+            FeatureLevel fLevel = SlimDX.Direct3D11.Device.GetSupportedFeatureLevel(new SlimDX.DXGI.Factory().GetAdapter(0));
             if (fLevel == FeatureLevel.Level_9_1 || fLevel == FeatureLevel.Level_9_2 || fLevel == FeatureLevel.Level_9_3)
             {
                 MessageBox.Show("Sorry but DirectX 9 is no longer supported.");
@@ -39,11 +39,11 @@ namespace GenomeWorldEditor
                 throw new Exception();
             }
             base.FeatureLevel = fLevel;
-            ManagedSettings.ShaderCompileFlags = SharpDX.D3DCompiler.ShaderFlags.OptimizationLevel3;
+            ManagedSettings.ShaderCompileFlags = SlimDX.D3DCompiler.ShaderFlags.OptimizationLevel3;
             base.Flags = DeviceCreationFlags.None;
 #if (DEBUG)
             base.Flags = DeviceCreationFlags.Debug;
-            ManagedSettings.ShaderCompileFlags = SharpDX.D3DCompiler.ShaderFlags.Debug | SharpDX.D3DCompiler.ShaderFlags.SkipOptimization;
+            ManagedSettings.ShaderCompileFlags = SlimDX.D3DCompiler.ShaderFlags.Debug | SlimDX.D3DCompiler.ShaderFlags.SkipOptimization;
 #endif
         }
 

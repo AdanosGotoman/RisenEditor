@@ -8,7 +8,7 @@ using GameLibrary.IO;
 using GenomeWorldEditor.Code;
 using GenomeWorldEditor.Code.GenomeTypes;
 using System.IO;
-using SharpDX;
+using SlimDX;
 
 namespace GenomeWorldEditor.Code.Loader
 {

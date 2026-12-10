@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using GameLibrary.IO;
-using SharpDX;
+using SlimDX;
 using GameLibrary;
 using System.ComponentModel;
 using System.Collections.Specialized;

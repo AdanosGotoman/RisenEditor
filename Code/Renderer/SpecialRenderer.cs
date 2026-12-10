@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using GameLibrary;
-using SharpDX;
+using SlimDX;
 using System.Drawing;
 using GameLibrary.Rendering;
 using GameLibrary.Objekte;
-using SharpDX.Direct3D11;
+using SlimDX.Direct3D11;
 
 namespace GenomeWorldEditor.Code.Renderer
 {

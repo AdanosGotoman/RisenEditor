@@ -7,7 +7,7 @@ using GameLibrary.IO;
 using GameLibrary.Objekte;
 using System.IO;
 using System.ComponentModel;
-using SharpDX;
+using SlimDX;
 using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -53,7 +53,7 @@ namespace GenomeWorldEditor.Code
             API_Device D = a_App.Device;
 
             e_MatEffect = new EffectWrapper("matCombiner.fx", D);
-            r_MatTarget = new RenderTarget(2048, 2048, 1, SharpDX.Direct3D11.BindFlags.RenderTarget, SharpDX.DXGI.Format.B8G8R8A8_UNorm, 1, SharpDX.Direct3D11.ResourceOptionFlags.None, D);
+            r_MatTarget = new RenderTarget(2048, 2048, 1, SlimDX.Direct3D11.BindFlags.RenderTarget, SlimDX.DXGI.Format.B8G8R8A8_UNorm, 1, SlimDX.Direct3D11.ResourceOptionFlags.None, D);
 
             D.Content.FileHandleCreator = getHandle;
             D.Content.RegisterMaterialLoader(new XmatLoader());

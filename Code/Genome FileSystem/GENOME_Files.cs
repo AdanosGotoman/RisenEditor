@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using SharpDX;
+using SlimDX;
 using GameLibrary;
 using GameLibrary.IO;
 using System.IO;
