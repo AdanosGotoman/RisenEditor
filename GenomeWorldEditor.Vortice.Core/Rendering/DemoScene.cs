@@ -5,7 +5,7 @@ namespace GenomeWorldEditor.Dx11.Rendering;
 /// <summary>Provides the sample scene, its controls and the renderer used by each starter.</summary>
 public sealed class DemoScene
 {
-    private readonly SceneLayer[] layers = [LineRenderer.Registration, CubeRenderer.Registration, LoadedMeshRenderer.Registration, TextOverlay.Registration];
+    private readonly SceneLayer[] layers = [LineRenderer.Registration, CubeRenderer.Registration, LoadedMeshRenderer.Registration, GizmoRenderer.Registration, TextOverlay.Registration];
     private readonly SceneState sceneState;
 
     public DemoScene()

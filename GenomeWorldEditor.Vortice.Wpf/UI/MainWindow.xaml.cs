@@ -37,7 +37,16 @@ public partial class MainWindow : Window
         renderer = scene.CreateRenderer(waitForVBlank: false);
         DrawCommands.ItemsSource = drawTarget.Commands;
         frameTimer.Tick += RenderFrame;
-        this.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.F) MeshViewport.FocusSelected(_camera); };
+        this.KeyDown += (_, e) => {
+            if (e.Key == System.Windows.Input.Key.F) MeshViewport.FocusSelected(_camera);
+            float step = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0 ? 10f : 1f;
+            if (e.Key == System.Windows.Input.Key.Left) MeshViewport.MoveSelected(new System.Numerics.Vector3(-step,0,0));
+            if (e.Key == System.Windows.Input.Key.Right) MeshViewport.MoveSelected(new System.Numerics.Vector3(step,0,0));
+            if (e.Key == System.Windows.Input.Key.Up) MeshViewport.MoveSelected(new System.Numerics.Vector3(0,0,-step));
+            if (e.Key == System.Windows.Input.Key.Down) MeshViewport.MoveSelected(new System.Numerics.Vector3(0,0,step));
+            if (e.Key == System.Windows.Input.Key.PageUp) MeshViewport.MoveSelected(new System.Numerics.Vector3(0,step,0));
+            if (e.Key == System.Windows.Input.Key.PageDown) MeshViewport.MoveSelected(new System.Numerics.Vector3(0,-step,0));
+        };
 
         LeftViewport.MouseWheel += Viewport_MouseWheel;
         RightViewport.MouseWheel += Viewport_MouseWheel;

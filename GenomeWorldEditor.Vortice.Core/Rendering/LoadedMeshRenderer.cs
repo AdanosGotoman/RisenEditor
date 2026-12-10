@@ -90,6 +90,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         cam.Target = it.WorldCenter;
         cam.Distance = Math.Max(2f, it.WorldRadius * 3f);
     }
+    public static void MoveSelected(Vector3 delta)
+    {
+        LoadedScene? s; lock(_lock) s = _activeScene;
+        if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
+        var it = s.Items[s.SelectedIndex];
+        it.Transform = Matrix4x4.CreateTranslation(delta) * it.Transform;
+        it.WorldCenter += delta;
+    }
     public static int Pick(float sx, float sy, float width, float height, CameraSettings cam)
     {
         LoadedScene? s; lock(_lock) s = _activeScene;
