@@ -7,6 +7,7 @@ internal sealed class PakStore
     public sealed class PakItem
     {
         public string PakPath = "";
+        public string[] VolumePaths = Array.Empty<string>();
         public G3PakArchive Archive = null!;
     }
 
@@ -15,9 +16,29 @@ internal sealed class PakStore
 
     public void Add(string path)
     {
-        // Parse directory structure once; payloads are read on demand by range.
-        var arch = G3PakArchive.Read(path);
-        _paks.Add(new PakItem { PakPath = path, Archive = arch });
+        string[] vols = ResolveVolumes(path);
+        var arch = G3PakArchive.Read(vols[0]);
+        _paks.Add(new PakItem { PakPath = path, VolumePaths = vols, Archive = arch });
+    }
+
+    private static string[] ResolveVolumes(string path)
+    {
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        string dir = Path.GetDirectoryName(path) ?? ".";
+        string name = Path.GetFileName(path);
+        // .p00/.p01...
+        if (ext.Length == 4 && ext.StartsWith(".p") && char.IsDigit(ext[2]) && char.IsDigit(ext[3]))
+        {
+            string baseName = name.Substring(0, name.Length - 4);
+            var list = new List<string>();
+            for (int i = 0; i < 100; i++)
+            {
+                string p = Path.Combine(dir, baseName + ".p" + i.ToString("00"));
+                if (File.Exists(p)) list.Add(p); else if (i > 0) break;
+            }
+            if (list.Count > 0) return list.ToArray();
+        }
+        return new[] { path };
     }
 
     public (PakItem pak, G3PakArchive.Entry entry)? Find(string? name)
@@ -42,6 +63,9 @@ internal sealed class PakStore
     {
         var found = Find(name);
         if (found == null) return null;
-        return found.Value.pak.Archive.ReadEntry(found.Value.entry, found.Value.pak.PakPath);
+        var pak = found.Value.pak;
+        if (pak.VolumePaths.Length > 1)
+            return pak.Archive.ReadEntry(found.Value.entry, pak.VolumePaths);
+        return pak.Archive.ReadEntry(found.Value.entry, pak.PakPath);
     }
 }

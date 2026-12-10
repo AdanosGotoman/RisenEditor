@@ -67,7 +67,7 @@ public partial class PakBrowserWindow : Window
         {
             try
             {
-                byte[] data = r.Pak.Archive.ReadEntry(r.Entry, r.Pak.PakPath);
+                byte[] data = r.Pak.VolumePaths.Length > 1 ? r.Pak.Archive.ReadEntry(r.Entry, r.Pak.VolumePaths) : r.Pak.Archive.ReadEntry(r.Entry, r.Pak.PakPath);
                 string outPath = Path.Combine(dlg.FolderName, r.Name.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
                 File.WriteAllBytes(outPath, data);
@@ -85,7 +85,7 @@ public partial class PakBrowserWindow : Window
         try
         {
             string ext = Path.GetExtension(r.Name).ToLowerInvariant();
-            byte[] data = r.Pak.Archive.ReadEntry(r.Entry, r.Pak.PakPath);
+            byte[] data = r.Pak.VolumePaths.Length > 1 ? r.Pak.Archive.ReadEntry(r.Entry, r.Pak.VolumePaths) : r.Pak.Archive.ReadEntry(r.Entry, r.Pak.PakPath);
             XmshData mesh = (ext == ".xact" || ext == "._xmac") ? ToXmshData(XactGeometryParser.Parse(data, r.Name)) : XmshParser.Parse(data);
             var loaded = BuildLoadedMesh(mesh);
             // bind textures from PAK
@@ -107,13 +107,29 @@ public partial class PakBrowserWindow : Window
         if (r == null) return;
         try
         {
-            byte[] data = r.Pak.Archive.ReadEntry(r.Entry, r.Pak.PakPath);
+            byte[] data = r.Pak.VolumePaths.Length > 1 ? r.Pak.Archive.ReadEntry(r.Entry, r.Pak.VolumePaths) : r.Pak.Archive.ReadEntry(r.Entry, r.Pak.PakPath);
             string ext = Path.GetExtension(r.Name).ToLowerInvariant();
             byte[] payload = (ext == ".ximg" || ext == "._ximg") ? XimgParser.Parse(data).Payload : data;
             MeshViewport.SetTextureDds(payload);
             StatusText.Text = $"Texture sent to viewport: {r.Name}";
         }
         catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "Texture open error"); }
+    }
+
+    private void OpenWorld_Click(object sender, RoutedEventArgs e)
+    {
+        var r = Selected();
+        if (r == null) return;
+        try
+        {
+            byte[] data = r.Pak.VolumePaths.Length > 1 ? r.Pak.Archive.ReadEntry(r.Entry, r.Pak.VolumePaths) : r.Pak.Archive.ReadEntry(r.Entry, r.Pak.PakPath);
+            var w = new WorldIndexWindow { Owner = this.Owner ?? this, Paks = _store };
+            int added = w.LoadFromBytes(r.Name, data);
+            w.RefreshGridPublic();
+            w.Show();
+            StatusText.Text = $"World loaded: {r.Name} (+{added} instances)";
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "World open error"); }
     }
 
     private static XmshData ToXmshData(XactMeshData act)

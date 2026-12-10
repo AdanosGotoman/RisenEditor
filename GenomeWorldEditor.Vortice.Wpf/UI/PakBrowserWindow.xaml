@@ -14,6 +14,7 @@
             <Button Margin="0,0,8,0" Padding="10,4" Content="Extract selected..." Click="Extract_Click"/>
             <Button Margin="0,0,8,0" Padding="10,4" Content="Open mesh in viewport" Click="OpenMesh_Click"/>
             <Button Margin="0,0,8,0" Padding="10,4" Content="Open texture in viewport" Click="OpenTexture_Click"/>
+            <Button Margin="0,0,8,0" Padding="10,4" Content="Open world in index" Click="OpenWorld_Click"/>
         </StackPanel>
         <DockPanel Grid.Row="1" Margin="0,0,0,6">
             <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="0,0,8,0"/>

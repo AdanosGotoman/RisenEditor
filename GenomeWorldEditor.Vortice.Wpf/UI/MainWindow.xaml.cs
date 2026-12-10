@@ -43,6 +43,17 @@ public partial class MainWindow : Window
         RightViewport.MouseUp += Viewport_MouseUp;
         LeftViewport.MouseMove += Viewport_MouseMove;
         RightViewport.MouseMove += Viewport_MouseMove;
+
+        var cm = new ContextMenu();
+        var focus = new MenuItem { Header = "Focus / Reset Camera" };
+        focus.Click += (_, _) => { _camera.Target = System.Numerics.Vector3.Zero; _camera.Distance = 25f; _camera.Yaw = 0.6f; _camera.Pitch = 0.4f; };
+        var reset = new MenuItem { Header = "Reset Camera Distance" };
+        reset.Click += (_, _) => { _camera.Distance = 25f; };
+        var status = new MenuItem { Header = "Viewport Status" };
+        status.Click += (_, _) => MessageBox.Show(this, $"Target={_camera.Target}\nDistance={_camera.Distance}\nYaw={_camera.Yaw}\nPitch={_camera.Pitch}", "Viewport");
+        cm.Items.Add(focus); cm.Items.Add(reset); cm.Items.Add(status);
+        LeftViewport.ContextMenu = cm;
+        RightViewport.ContextMenu = cm;
     }
 
     protected override void OnContentRendered(EventArgs e)

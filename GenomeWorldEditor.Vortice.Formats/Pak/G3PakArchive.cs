@@ -142,6 +142,14 @@ namespace GenomeWorldEditor.Dx11.Formats.Pak
                 return ReadEntry(e, fs);
         }
 
+        public byte[] ReadEntry(Entry e, string[] archivePaths)
+        {
+            if (archivePaths == null || archivePaths.Length == 0) throw new ArgumentException("archivePaths");
+            if (archivePaths.Length == 1) return ReadEntry(e, archivePaths[0]);
+            using (var ms = new MultiFileStream(archivePaths))
+                return ReadEntry(e, ms);
+        }
+
         private static byte[] DecodeEntry(Entry e, byte[] src)
         {
             if (e.Compression == 0) return src;

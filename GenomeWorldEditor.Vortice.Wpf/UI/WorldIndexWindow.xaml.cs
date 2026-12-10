@@ -45,31 +45,44 @@ public partial class WorldIndexWindow : Window
         StatusText.Text = "Cleared.";
     }
 
-    private int LoadOne(string path)
+    public int LoadFromBytes(string name, byte[] data)
     {
-        string ext = Path.GetExtension(path).ToLowerInvariant();
-        byte[] data = File.ReadAllBytes(path);
+        string ext = Path.GetExtension(name).ToLowerInvariant();
         int before = _index.Instances.Count;
         if (ext == ".node")
         {
             NodeFile nf = NodeFile.Read(data);
-            foreach (var m in nf.MeshRefs) _index.Add(new WorldIndex.Inst(path, m.MeshFileName, m.WorldMatrix, false, m.EntityName, Path.GetFileName(path)));
-            foreach (var s in nf.SptRefs) _index.Add(new WorldIndex.Inst(path, s.SptFileName, s.WorldMatrix, false, true, s.EntityName, Path.GetFileName(path), ""));
+            foreach (var m in nf.MeshRefs) _index.Add(new WorldIndex.Inst(name, m.MeshFileName, m.WorldMatrix, false, m.EntityName, Path.GetFileName(name)));
+            foreach (var s in nf.SptRefs) _index.Add(new WorldIndex.Inst(name, s.SptFileName, s.WorldMatrix, false, true, s.EntityName, Path.GetFileName(name), ""));
         }
         else if (ext == ".lrentdat")
         {
-            WorldFile wf = WorldFile.Open(data, path);
-            foreach (var ent in wf.Ents) { if (!string.IsNullOrEmpty(ent.Mesh)) _index.Add(new WorldIndex.Inst(path, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(path))); }
+            WorldFile wf = WorldFile.Open(data, name);
+            foreach (var ent in wf.Ents) { if (!string.IsNullOrEmpty(ent.Mesh)) _index.Add(new WorldIndex.Inst(name, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(name))); }
         }
         else if (ext == ".secdat" || ext == ".sec")
+        {
+            SecDat sec = SecDat.Read(data);
+            // for secdat from pak we can't resolve siblings by disk path; load node/lrent by name via PAK in future
+        }
+        else throw new NotSupportedException("Unsupported extension: " + ext);
+        return _index.Instances.Count - before;
+    }
+
+    private int LoadOne(string path)
+    {
+        byte[] data = File.ReadAllBytes(path);
+        int added = LoadFromBytes(path, data);
+        // if secdat, also try resolve siblings on disk
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext == ".secdat" || ext == ".sec")
         {
             SecDat sec = SecDat.Read(data);
             string baseDir = Path.GetDirectoryName(path) ?? "";
             foreach (string nf in sec.NodeFiles) { string p = ResolveNear(baseDir, nf); if (p != null) LoadOne(p); }
             foreach (string lf in sec.LrentdatFiles) { string p = ResolveNear(baseDir, lf); if (p != null) LoadOne(p); }
         }
-        else throw new NotSupportedException("Unsupported extension: " + ext);
-        return _index.Instances.Count - before;
+        return added;
     }
 
     private static string? ResolveNear(string baseDir, string name)
@@ -138,6 +151,8 @@ public partial class WorldIndexWindow : Window
         }
         if (has) { scene.Center = (min + max) * 0.5f; var ext = max - min; scene.Radius = Math.Max(ext.X, Math.Max(ext.Y, ext.Z)) * 0.5f; if (scene.Radius < 0.0001f) scene.Radius = 1f; }
     }
+
+    public void RefreshGridPublic() => RefreshGrid();
 
     private void RefreshGrid()
     {

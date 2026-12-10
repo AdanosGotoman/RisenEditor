@@ -9,6 +9,7 @@ internal sealed class WpfResourceResolver
 {
     private readonly List<string> _roots = new();
     private readonly Dictionary<string, string> _fileIndex = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, byte[]?> _texCache = new(StringComparer.OrdinalIgnoreCase);
     public PakStore? Paks { get; set; }
 
     public void AddRoot(string path)
@@ -76,19 +77,28 @@ internal sealed class WpfResourceResolver
     private byte[]? TryLoadTextureByName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
+        string key = Path.GetFileName(name.Replace('\\','/'));
+        if (_texCache.TryGetValue(key, out var cached)) return cached;
+        byte[]? result = null;
         string? texPath = ResolveByName(name);
         if (texPath != null)
         {
             string texExt = Path.GetExtension(texPath).ToLowerInvariant();
-            if (texExt == ".ximg" || texExt == "._ximg") { try { return XimgParser.Parse(texPath).Payload; } catch { return null; } }
-            if (texExt == ".dds") { try { return File.ReadAllBytes(texPath); } catch { return null; } }
+            if (texExt == ".ximg" || texExt == "._ximg") { try { result = XimgParser.Parse(texPath).Payload; } catch { result = null; } }
+            else if (texExt == ".dds") { try { result = File.ReadAllBytes(texPath); } catch { result = null; } }
         }
-        byte[]? data = Paks?.ReadByName(name);
-        if (data == null) return null;
-        string ext = Path.GetExtension(name).ToLowerInvariant();
-        if (ext == ".ximg" || ext == "._ximg") { try { return XimgParser.Parse(data).Payload; } catch { return null; } }
-        if (ext == ".dds") return data;
-        return null;
+        if (result == null)
+        {
+            byte[]? data = Paks?.ReadByName(name);
+            if (data != null)
+            {
+                string ext = Path.GetExtension(name).ToLowerInvariant();
+                if (ext == ".ximg" || ext == "._ximg") { try { result = XimgParser.Parse(data).Payload; } catch { result = null; } }
+                else if (ext == ".dds") result = data;
+            }
+        }
+        _texCache[key] = result;
+        return result;
     }
 
     public LoadedMeshData? LoadMeshByName(string? meshName)
