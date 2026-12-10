@@ -1,6 +1,7 @@
 using System.Numerics;
 using GenomeWorldEditor.Dx11.Geometry;
 using GenomeWorldEditor.Dx11.Interfaces;
+using GenomeWorldEditor.Dx11.TextureLoading;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -11,6 +12,7 @@ namespace GenomeWorldEditor.Dx11.Rendering;
 public static class MeshViewport
 {
     public static void SetMesh(LoadedMeshData? data) => LoadedMeshRenderer.SetMesh(data);
+    public static void SetTextureDds(byte[]? ddsBytes) => LoadedMeshRenderer.SetTextureDds(ddsBytes);
 }
 
 public sealed class LoadedMeshData
@@ -33,19 +35,24 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         [new DrawCommand(Cmd, "Draw loaded mesh")], device => new LoadedMeshRenderer(device));
 
     private static LoadedMeshData? _pending;
+    private static byte[]? _pendingDds;
     private static readonly object _lock = new();
 
     public static void SetMesh(LoadedMeshData? data)
     {
         lock (_lock) _pending = data;
     }
+    public static void SetTextureDds(byte[]? ddsBytes)
+    {
+        lock (_lock) _pendingDds = ddsBytes;
+    }
 
     private readonly ID3D11Device1 _device;
     private readonly ShaderPipeline _pipeline = null!;
     private readonly MatrixBuffer _transform = null!;
     private readonly ID3D11SamplerState _sampler = null!;
-    private readonly ID3D11Texture2D _tex = null!;
-    private readonly ID3D11ShaderResourceView _srv = null!;
+    private ID3D11Texture2D _tex = null!;
+    private ID3D11ShaderResourceView _srv = null!;
     private readonly List<GpuSub> _gpu = new();
     private LoadedMeshData? _current;
 
@@ -71,8 +78,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         if (!visibility.IsVisible(Cmd)) return;
         LoadedMeshData? pending;
-        lock (_lock) { pending = _pending; _pending = null; }
+        byte[]? pendingDds;
+        lock (_lock) { pending = _pending; _pending = null; pendingDds = _pendingDds; _pendingDds = null; }
         if (pending != null) Upload(pending);
+        if (pendingDds != null) UploadTexture(pendingDds);
 
         if (_gpu.Count == 0) return;
 
@@ -114,6 +123,23 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
             g.IndexCount = (uint)sm.Indices.Length;
             _gpu.Add(g);
+        }
+    }
+
+    private void UploadTexture(byte[] ddsBytes)
+    {
+        try
+        {
+            var newTex = DdsTextureLoader.LoadTexture(_device, ddsBytes);
+            var newSrv = _device.CreateShaderResourceView(newTex);
+            _srv?.Dispose();
+            _tex?.Dispose();
+            _tex = newTex;
+            _srv = newSrv;
+        }
+        catch
+        {
+            // keep previous texture on failure
         }
     }
 

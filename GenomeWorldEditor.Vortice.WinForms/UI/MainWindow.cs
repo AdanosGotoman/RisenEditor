@@ -246,6 +246,8 @@ public partial class MainWindow : Form
                 var img = XimgParser.Parse(path);
                 sb.AppendLine($"XIMG dataOffset={img.DataOffset} dataLength={img.DataLength}");
                 sb.AppendLine($"Payload bytes={img.Payload.Length}");
+                MeshViewport.SetTextureDds(img.Payload);
+                sb.AppendLine("Texture sent to viewport (DDS payload).");
             }
             else if (ext == ".xshmat" || ext == "._xmat" || ext == ".xmat")
             {
