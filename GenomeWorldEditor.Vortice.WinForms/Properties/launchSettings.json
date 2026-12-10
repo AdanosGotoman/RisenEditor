@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "GenomeWorldEditor.Dx11.WinForms": {
+      "commandName": "Project",
+      "nativeDebugging": true
+    }
+  }
+}
