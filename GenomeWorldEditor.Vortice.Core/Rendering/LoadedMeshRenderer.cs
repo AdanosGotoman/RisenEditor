@@ -76,6 +76,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private ID3D11ShaderResourceView _srv = null!;
     private readonly List<GpuSub> _gpu = new();
     private readonly List<GpuItem> _sceneGpu = new();
+    private readonly Dictionary<int, (ID3D11Texture2D tex, ID3D11ShaderResourceView srv)> _srvCache = new();
     private LoadedMeshData? _current;
     private LoadedScene? _currentScene;
 
@@ -168,7 +169,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             g.IndexCount = (uint)sm.Indices.Length;
             if (sm.TextureDds != null && sm.TextureDds.Length > 0)
             {
-                try { g.Tex = DdsTextureLoader.LoadTexture(_device, sm.TextureDds); g.Srv = _device.CreateShaderResourceView(g.Tex); } catch { g.Srv = null; g.Tex?.Dispose(); g.Tex = null; }
+                g.Srv = GetOrCreateSrv(sm.TextureDds);
             }
             _gpu.Add(g);
         }
@@ -185,12 +186,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             var gi = new GpuItem { Transform = item.Transform };
             if (item.TextureDds != null && item.TextureDds.Length > 0)
             {
-                try
-                {
-                    gi.Tex = DdsTextureLoader.LoadTexture(_device, item.TextureDds);
-                    gi.Srv = _device.CreateShaderResourceView(gi.Tex);
-                }
-                catch { gi.Srv = null; gi.Tex?.Dispose(); gi.Tex = null; }
+                gi.Srv = GetOrCreateSrv(item.TextureDds);
             }
             for (int s = 0; s < item.Mesh.SubMeshes.Length; s++)
             {
@@ -202,7 +198,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 g.IndexCount = (uint)sm.Indices.Length;
                 if (sm.TextureDds != null && sm.TextureDds.Length > 0)
                 {
-                    try { g.Tex = DdsTextureLoader.LoadTexture(_device, sm.TextureDds); g.Srv = _device.CreateShaderResourceView(g.Tex); } catch { g.Srv = null; g.Tex?.Dispose(); g.Tex = null; }
+                    g.Srv = GetOrCreateSrv(sm.TextureDds);
                 }
                 gi.Subs.Add(g);
             }
@@ -211,18 +207,24 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         }
     }
 
-    private void UploadTexture(byte[] ddsBytes)
+    private ID3D11ShaderResourceView? GetOrCreateSrv(byte[] ddsBytes)
     {
+        int key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ddsBytes);
+        if (_srvCache.TryGetValue(key, out var cached)) return cached.srv;
         try
         {
-            var newTex = DdsTextureLoader.LoadTexture(_device, ddsBytes);
-            var newSrv = _device.CreateShaderResourceView(newTex);
-            _srv?.Dispose();
-            _tex?.Dispose();
-            _tex = newTex;
-            _srv = newSrv;
+            var tex = DdsTextureLoader.LoadTexture(_device, ddsBytes);
+            var srv = _device.CreateShaderResourceView(tex);
+            _srvCache[key] = (tex, srv);
+            return srv;
         }
-        catch { }
+        catch { return null; }
+    }
+
+    private void UploadTexture(byte[] ddsBytes)
+    {
+        var srv = GetOrCreateSrv(ddsBytes);
+        if (srv != null) { _srv = srv; }
     }
 
     private void ClearGpu()
@@ -254,6 +256,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     {
         ClearGpu();
         ClearScene();
+        foreach (var kv in _srvCache.Values) { kv.srv.Dispose(); kv.tex.Dispose(); }
+        _srvCache.Clear();
         _srv?.Dispose();
         _tex?.Dispose();
         _sampler?.Dispose();
@@ -266,21 +270,18 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public ID3D11Buffer VB = null!;
         public ID3D11Buffer IB = null!;
         public uint IndexCount;
-        public ID3D11Texture2D? Tex;
-        public ID3D11ShaderResourceView? Srv;
-        public void Dispose() { IB?.Dispose(); VB?.Dispose(); Srv?.Dispose(); Tex?.Dispose(); }
+        public ID3D11ShaderResourceView? Srv; // may be cached (not owned)
+        public void Dispose() { IB?.Dispose(); VB?.Dispose(); }
     }
     private sealed class GpuItem : IDisposable
     {
         public Matrix4x4 Transform = Matrix4x4.Identity;
         public readonly List<GpuSub> Subs = new List<GpuSub>();
-        public ID3D11Texture2D? Tex;
-        public ID3D11ShaderResourceView? Srv;
+        public ID3D11ShaderResourceView? Srv; // cached, not owned
         public void Dispose()
         {
             for (int i = 0; i < Subs.Count; i++) Subs[i].Dispose();
             Subs.Clear();
-            Srv?.Dispose(); Tex?.Dispose();
         }
     }
 }

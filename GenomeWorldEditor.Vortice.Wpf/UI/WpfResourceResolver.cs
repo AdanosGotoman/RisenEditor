@@ -10,6 +10,7 @@ internal sealed class WpfResourceResolver
     private readonly List<string> _roots = new();
     private readonly Dictionary<string, string> _fileIndex = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, byte[]?> _texCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (PakStore.PakItem pak, G3PakArchive.Entry entry)> _pakIndex = new(StringComparer.OrdinalIgnoreCase);
     public PakStore? Paks { get; set; }
 
     public void AddRoot(string path)
@@ -22,6 +23,7 @@ internal sealed class WpfResourceResolver
     public void IndexRoots()
     {
         _fileIndex.Clear();
+        _pakIndex.Clear();
         foreach (var root in _roots)
         {
             if (!Directory.Exists(root)) continue;
@@ -29,6 +31,18 @@ internal sealed class WpfResourceResolver
             {
                 string name = Path.GetFileName(file);
                 if (!_fileIndex.ContainsKey(name)) _fileIndex[name] = file;
+            }
+        }
+        if (Paks != null)
+        {
+            foreach (var pak in Paks.Paks)
+            {
+                foreach (var e in pak.Archive.Entries)
+                {
+                    string leaf = Path.GetFileName((e.Name ?? "").Replace('\\','/'));
+                    if (leaf.Length == 0) continue;
+                    if (!_pakIndex.ContainsKey(leaf)) _pakIndex[leaf] = (pak, e);
+                }
             }
         }
     }
@@ -59,7 +73,7 @@ internal sealed class WpfResourceResolver
                 XshmatData? mat = null;
                 string? matPath = ResolveByName(mn);
                 if (matPath != null) mat = XshmatParser.Parse(matPath);
-                else { byte[]? matBytes = Paks?.ReadByName(mn); if (matBytes != null) mat = XshmatParser.Parse(matBytes); }
+                else { byte[]? matBytes = ReadBytesByName(mn); if (matBytes != null) mat = XshmatParser.Parse(matBytes); }
                 if (mat == null) continue;
                 foreach (var hint in mat.TextureHints)
                 {
@@ -89,7 +103,7 @@ internal sealed class WpfResourceResolver
         }
         if (result == null)
         {
-            byte[]? data = Paks?.ReadByName(name);
+            byte[]? data = ReadBytesByName(name);
             if (data != null)
             {
                 string ext = Path.GetExtension(name).ToLowerInvariant();
@@ -105,11 +119,25 @@ internal sealed class WpfResourceResolver
     {
         string? path = ResolveByName(meshName);
         if (path != null) return LoadMeshFromPath(path);
-        byte[]? data = Paks?.ReadByName(meshName);
+        byte[]? data = ReadBytesByName(meshName);
         if (data == null) return null;
         string ext = Path.GetExtension(meshName ?? "").ToLowerInvariant();
         XmshData mesh = (ext == ".xact" || ext == "._xmac") ? ToXmshData(XactGeometryParser.Parse(data, meshName ?? "")) : XmshParser.Parse(data);
         return BuildMesh(mesh, meshName ?? "");
+    }
+
+    public byte[]? ReadBytesByName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        string? path = ResolveByName(name);
+        if (path != null) { try { return File.ReadAllBytes(path); } catch { } }
+        string leaf = Path.GetFileName(name.Replace('\\','/'));
+        if (_pakIndex.TryGetValue(leaf, out var found))
+        {
+            if (found.pak.VolumePaths.Length > 1) return found.pak.Archive.ReadEntry(found.entry, found.pak.VolumePaths);
+            return found.pak.Archive.ReadEntry(found.entry, found.pak.PakPath);
+        }
+        return Paks?.ReadByName(name);
     }
 
     public LoadedMeshData? LoadMeshFromPath(string path)
