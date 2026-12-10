@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly IRenderer renderer;
     private readonly DispatcherTimer frameTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
     private bool initialized;
+    private readonly PakStore _paks = new();
 
     public MainWindow()
     {
@@ -75,11 +76,12 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            var pak = G3PakArchive.Read(File.ReadAllBytes(dlg.FileName));
+            _paks.Add(dlg.FileName);
+            var pak = _paks.Paks[_paks.Paks.Count - 1].Archive;
             var sb = new StringBuilder();
             sb.AppendLine($"File: {dlg.FileName}");
             sb.AppendLine($"Entries: {pak.Entries.Count}");
-            int show = Math.Min(pak.Entries.Count, 500);
+            int show = Math.Min(pak.Entries.Count, 200);
             for (int i = 0; i < show; i++) { var en = pak.Entries[i]; sb.AppendLine($"{en.Name}  size={en.Size}  packed={en.PackedSize}  comp={en.Compression}"); }
             if (pak.Entries.Count > show) sb.AppendLine($"... ({pak.Entries.Count - show} more)");
             ShowTextWindow("PAK: " + Path.GetFileName(dlg.FileName), sb.ToString());
@@ -178,7 +180,7 @@ public partial class MainWindow : Window
 
     private void WorldIndex_Click(object sender, RoutedEventArgs e)
     {
-        var w = new WorldIndexWindow { Owner = this };
+        var w = new WorldIndexWindow { Owner = this, Paks = _paks };
         w.Show();
     }
 
@@ -231,12 +233,12 @@ public partial class MainWindow : Window
         return data;
     }
 
-    private static void TryAutoBindTexture(string meshPath, XmshData mesh)
+    private void TryAutoBindTexture(string meshPath, XmshData mesh)
     {
         try
         {
             string? dir = Path.GetDirectoryName(meshPath); if (dir == null) return;
-            var resolver = new WpfResourceResolver(); resolver.AddRoot(dir);
+            var resolver = new WpfResourceResolver { Paks = _paks }; resolver.AddRoot(dir);
             var parent = Directory.GetParent(dir); if (parent != null) resolver.AddRoot(parent.FullName);
             resolver.IndexRoots();
             foreach (var sm in mesh.SubMeshes) { var tex = resolver.TryLoadTextureDdsForMaterial(sm.MaterialName); if (tex != null && tex.Length > 0) { MeshViewport.SetTextureDds(tex); return; } }

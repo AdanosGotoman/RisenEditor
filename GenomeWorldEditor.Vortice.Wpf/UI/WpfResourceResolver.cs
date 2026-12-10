@@ -9,6 +9,7 @@ internal sealed class WpfResourceResolver
 {
     private readonly List<string> _roots = new();
     private readonly Dictionary<string, string> _fileIndex = new(StringComparer.OrdinalIgnoreCase);
+    public PakStore? Paks { get; set; }
 
     public void AddRoot(string path)
     {
@@ -49,59 +50,68 @@ internal sealed class WpfResourceResolver
     {
         if (string.IsNullOrWhiteSpace(materialName)) return null;
         string matLeaf = Path.GetFileName(materialName.Replace('\\', '/'));
-        // try ._xmat / .xshmat
         string[] matNames = { matLeaf, Path.ChangeExtension(matLeaf, "._xmat"), Path.ChangeExtension(matLeaf, ".xshmat"), matLeaf + "._xmat" };
         foreach (var mn in matNames.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            string? matPath = ResolveByName(mn);
-            if (matPath == null) continue;
             try
             {
-                var mat = XshmatParser.Parse(matPath);
+                XshmatData? mat = null;
+                string? matPath = ResolveByName(mn);
+                if (matPath != null) mat = XshmatParser.Parse(matPath);
+                else { byte[]? matBytes = Paks?.ReadByName(mn); if (matBytes != null) mat = XshmatParser.Parse(matBytes); }
+                if (mat == null) continue;
                 foreach (var hint in mat.TextureHints)
                 {
-                    string? texPath = ResolveByName(hint);
-                    if (texPath == null) texPath = ResolveByName(Path.ChangeExtension(Path.GetFileName(hint), ".ximg"));
-                    if (texPath == null) continue;
-                    string texExt = Path.GetExtension(texPath).ToLowerInvariant();
-                    if (texExt == ".ximg" || texExt == "._ximg")
-                    {
-                        var img = XimgParser.Parse(texPath);
-                        if (img.Payload.Length > 0) return img.Payload;
-                    }
-                    else if (texExt == ".dds")
-                    {
-                        return File.ReadAllBytes(texPath);
-                    }
+                    var tex = TryLoadTextureByName(hint);
+                    if (tex != null && tex.Length > 0) return tex;
+                    tex = TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(hint), ".ximg"));
+                    if (tex != null && tex.Length > 0) return tex;
                 }
             }
             catch { }
         }
-        // direct texture name fallback
-        string? direct = ResolveByName(Path.ChangeExtension(matLeaf, ".ximg")) ?? ResolveByName(Path.ChangeExtension(matLeaf, "._ximg"));
-        if (direct != null)
+        return TryLoadTextureByName(Path.ChangeExtension(matLeaf, ".ximg")) ?? TryLoadTextureByName(Path.ChangeExtension(matLeaf, "._ximg"));
+    }
+
+    private byte[]? TryLoadTextureByName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        string? texPath = ResolveByName(name);
+        if (texPath != null)
         {
-            try { return XimgParser.Parse(direct).Payload; } catch { }
+            string texExt = Path.GetExtension(texPath).ToLowerInvariant();
+            if (texExt == ".ximg" || texExt == "._ximg") { try { return XimgParser.Parse(texPath).Payload; } catch { return null; } }
+            if (texExt == ".dds") { try { return File.ReadAllBytes(texPath); } catch { return null; } }
         }
+        byte[]? data = Paks?.ReadByName(name);
+        if (data == null) return null;
+        string ext = Path.GetExtension(name).ToLowerInvariant();
+        if (ext == ".ximg" || ext == "._ximg") { try { return XimgParser.Parse(data).Payload; } catch { return null; } }
+        if (ext == ".dds") return data;
         return null;
     }
 
     public LoadedMeshData? LoadMeshByName(string? meshName)
     {
         string? path = ResolveByName(meshName);
-        if (path == null) return null;
-        return LoadMeshFromPath(path);
+        if (path != null) return LoadMeshFromPath(path);
+        byte[]? data = Paks?.ReadByName(meshName);
+        if (data == null) return null;
+        string ext = Path.GetExtension(meshName ?? "").ToLowerInvariant();
+        XmshData mesh = (ext == ".xact" || ext == "._xmac") ? ToXmshData(XactGeometryParser.Parse(data, meshName ?? "")) : XmshParser.Parse(data);
+        return BuildMesh(mesh, meshName ?? "");
     }
 
     public LoadedMeshData? LoadMeshFromPath(string path)
     {
         string ext = Path.GetExtension(path).ToLowerInvariant();
-        XmshData mesh;
-        if (ext == ".xact" || ext == "._xmac")
-            mesh = ToXmshData(XactGeometryParser.Parse(path));
-        else
-            mesh = XmshParser.Parse(path);
-        var data = new LoadedMeshData { SourceName = path };
+        XmshData mesh = (ext == ".xact" || ext == "._xmac") ? ToXmshData(XactGeometryParser.Parse(path)) : XmshParser.Parse(path);
+        return BuildMesh(mesh, path);
+    }
+
+    private static LoadedMeshData BuildMesh(XmshData mesh, string sourceName)
+    {
+        var data = new LoadedMeshData { SourceName = sourceName };
         var subs = new List<LoadedMeshData.Sub>(mesh.SubMeshes.Count);
         var min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
         var max = new Vector3(float.MinValue, float.MinValue, float.MinValue);

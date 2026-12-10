@@ -12,6 +12,7 @@ public partial class WorldIndexWindow : Window
 {
     private readonly WorldIndex _index = new();
     private readonly WpfResourceResolver _resolver = new();
+    public PakStore? Paks { get => _resolver.Paks; set => _resolver.Paks = value; }
 
     public WorldIndexWindow() { InitializeComponent(); }
 
