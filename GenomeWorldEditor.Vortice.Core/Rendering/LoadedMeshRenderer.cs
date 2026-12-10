@@ -28,6 +28,8 @@ public sealed class LoadedMeshData
         public uint[] Indices = Array.Empty<uint>();
         public string MaterialName = string.Empty;
         public byte[]? TextureDds;
+        public bool Alpha;
+        public bool AlphaBlend;
     }
     public Sub[] SubMeshes = Array.Empty<Sub>();
     public Vector3 Center;
@@ -113,6 +115,22 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     public static Vector3 AxisVector(int axis) => axis switch { 0 => Vector3.UnitX, 1 => Vector3.UnitY, 2 => Vector3.UnitZ, _ => Vector3.Zero };
 
+    public static float AxisDragAmount(int axis, float mouseDx, float mouseDy, float width, float height, CameraSettings cam)
+    {
+        LoadedScene? s; lock(_lock) s = _activeScene;
+        if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return 0;
+        var it = s.Items[s.SelectedIndex];
+        var p0 = Project(it.WorldCenter, width, height, cam);
+        var p1 = Project(it.WorldCenter + AxisVector(axis), width, height, cam);
+        if (p0 == null || p1 == null) return 0;
+        Vector2 axis2 = p1.Value - p0.Value;
+        if (axis2.LengthSquared() < 0.0001f) return 0;
+        axis2 = Vector2.Normalize(axis2);
+        float pixels = Vector2.Dot(new Vector2(mouseDx, mouseDy), axis2);
+        // convert pixels to world-ish using distance
+        return pixels * cam.Distance * 0.002f;
+    }
+
     public static Vector2? ProjectWorld(Vector3 world, float width, float height, CameraSettings cam) => Project(world, width, height, cam);
 
     private static Vector2? Project(Vector3 world, float width, float height, CameraSettings cam)
@@ -179,6 +197,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly ShaderPipeline _pipeline = null!;
     private readonly MatrixBuffer _transform = null!;
     private readonly ID3D11SamplerState _sampler = null!;
+    private readonly ID3D11BlendState _alphaBlend = null!;
     private ID3D11Texture2D _tex = null!;
     private ID3D11ShaderResourceView _srv = null!;
     private readonly List<GpuSub> _gpu = new();
@@ -195,6 +214,19 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             _pipeline = ShaderPipeline.Create(device, "Cube.hlsl", VertexPositionNormalTexture.InputElements);
             _transform = new MatrixBuffer(device);
             _sampler = device.CreateSamplerState(SamplerDescription.PointWrap);
+            var bd = new BlendDescription();
+            bd.RenderTarget[0] = new RenderTargetBlendDescription
+            {
+                BlendEnable = true,
+                SourceBlend = Blend.SourceAlpha,
+                DestinationBlend = Blend.InverseSourceAlpha,
+                BlendOperation = BlendOperation.Add,
+                SourceBlendAlpha = Blend.One,
+                DestinationBlendAlpha = Blend.InverseSourceAlpha,
+                BlendOperationAlpha = BlendOperation.Add,
+                RenderTargetWriteMask = ColorWriteEnable.All
+            };
+            _alphaBlend = device.CreateBlendState(bd);
             _tex = CreateCheckerboard(device);
             _srv = device.CreateShaderResourceView(_tex);
         }
@@ -233,6 +265,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 for (int j = 0; j < gi.Subs.Count; j++)
                 {
                     var g = gi.Subs[j];
+                    frame.Context.OMSetBlendState(g.Alpha ? _alphaBlend : null);
                     frame.Context.PSSetShaderResource(0, g.Srv ?? gi.Srv ?? _srv);
                     frame.Context.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
                     frame.Context.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
@@ -254,6 +287,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         for (int i = 0; i < _gpu.Count; i++)
         {
             var g = _gpu[i];
+            frame.Context.OMSetBlendState(g.Alpha ? _alphaBlend : null);
             frame.Context.PSSetShaderResource(0, g.Srv ?? _srv);
             frame.Context.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
             frame.Context.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
@@ -274,9 +308,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
             g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
             g.IndexCount = (uint)sm.Indices.Length;
+            g.Alpha = sm.AlphaBlend || sm.Alpha;
             if (sm.TextureDds != null && sm.TextureDds.Length > 0)
             {
                 g.Srv = GetOrCreateSrv(sm.TextureDds);
+                if (!g.Alpha) g.Alpha = DdsTextureLoader.HasAlpha(sm.TextureDds);
             }
             _gpu.Add(g);
         }
@@ -303,9 +339,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
                 g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
                 g.IndexCount = (uint)sm.Indices.Length;
+                g.Alpha = sm.AlphaBlend;
                 if (sm.TextureDds != null && sm.TextureDds.Length > 0)
                 {
                     g.Srv = GetOrCreateSrv(sm.TextureDds);
+                    if (!g.Alpha) g.Alpha = DdsTextureLoader.HasAlpha(sm.TextureDds);
                 }
                 gi.Subs.Add(g);
             }
@@ -367,6 +405,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _srvCache.Clear();
         _srv?.Dispose();
         _tex?.Dispose();
+        _alphaBlend?.Dispose();
         _sampler?.Dispose();
         _transform?.Dispose();
         _pipeline?.Dispose();
@@ -378,6 +417,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public ID3D11Buffer IB = null!;
         public uint IndexCount;
         public ID3D11ShaderResourceView? Srv; // may be cached (not owned)
+        public bool Alpha;
         public void Dispose() { IB?.Dispose(); VB?.Dispose(); }
     }
     private sealed class GpuItem : IDisposable

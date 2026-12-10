@@ -146,4 +146,26 @@ public static class DdsTextureLoader
 
     private static uint MakeFourCC(string s) => (uint)s[0] | ((uint)s[1] << 8) | ((uint)s[2] << 16) | ((uint)s[3] << 24);
     private static uint ReadU32(byte[] d, int o) => BitConverter.ToUInt32(d, o);
+
+    public static bool HasAlpha(byte[] dds)
+    {
+        if (dds == null || dds.Length < 128) return false;
+        if (ReadU32(dds, 0) != 0x20534444) return false;
+        uint pfFlags = ReadU32(dds, 80);
+        uint fourCC = ReadU32(dds, 84);
+        uint aMask = ReadU32(dds, 104);
+        const uint DDPF_ALPHAPIXELS = 0x1;
+        const uint DDPF_FOURCC = 0x4;
+        if ((pfFlags & DDPF_ALPHAPIXELS) != 0 && aMask != 0) return true;
+        if ((pfFlags & DDPF_FOURCC) != 0)
+        {
+            if (fourCC == MakeFourCC("DXT2") || fourCC == MakeFourCC("DXT3") || fourCC == MakeFourCC("DXT4") || fourCC == MakeFourCC("DXT5")) return true;
+            if (fourCC == MakeFourCC("DX10") && dds.Length >= 148)
+            {
+                uint dxgi = ReadU32(dds, 128);
+                return dxgi == (uint)Format.BC2_UNorm || dxgi == (uint)Format.BC3_UNorm || dxgi == (uint)Format.BC7_UNorm || dxgi == (uint)Format.B8G8R8A8_UNorm || dxgi == (uint)Format.R8G8B8A8_UNorm;
+            }
+        }
+        return false;
+    }
 }

@@ -115,7 +115,7 @@ public partial class WorldIndexWindow : Window
         var scene = new LoadedScene();
         int loaded = 0, missing = 0;
         var meshCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
-        var texCache = new Dictionary<string, byte[]?>(StringComparer.OrdinalIgnoreCase);
+        var texCache = new Dictionary<string, WpfResourceResolver.MaterialTexInfo?>(StringComparer.OrdinalIgnoreCase);
         int max = Math.Min(_index.Instances.Count, 500);
         for (int i = 0; i < max; i++)
         {
@@ -129,12 +129,12 @@ public partial class WorldIndexWindow : Window
             for (int si = 0; si < mesh.SubMeshes.Length; si++)
             {
                 var src = mesh.SubMeshes[si];
-                byte[]? tex = null;
+                WpfResourceResolver.MaterialTexInfo? matInfo = null;
                 if (!string.IsNullOrWhiteSpace(src.MaterialName))
                 {
-                    if (!texCache.TryGetValue(src.MaterialName, out tex)) { try { tex = _resolver.TryLoadTextureDdsForMaterial(src.MaterialName); } catch { tex = null; } texCache[src.MaterialName] = tex; }
+                    if (!texCache.TryGetValue(src.MaterialName, out matInfo)) { try { matInfo = _resolver.TryLoadMaterialTextures(src.MaterialName); } catch { matInfo = null; } texCache[src.MaterialName] = matInfo; }
                 }
-                subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, TextureDds = tex };
+                subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, TextureDds = matInfo?.DiffuseDds, AlphaBlend = matInfo?.HasAlpha ?? false };
             }
             meshCopy.SubMeshes = subs;
             Matrix4x4 transform = Matrix4x4.Identity;

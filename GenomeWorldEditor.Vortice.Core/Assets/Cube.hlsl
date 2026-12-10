@@ -26,5 +26,15 @@ PSInput VSMain(in VSInput input) {
 }
 
 float4 PSMain(in PSInput input) : SV_TARGET{
-    return Texture.Sample(TextureSampler, input.Texcoord);
+    float4 tex = Texture.Sample(TextureSampler, input.Texcoord);
+    // alpha test baseline (materials with alpha will also use blend state from CPU)
+    if (tex.a < 0.05f) discard;
+    float3 n = normalize(input.Normal);
+    float3 lightDir = normalize(float3(0.4f, 1.0f, 0.3f));
+    float ndl = saturate(dot(n, lightDir));
+    float3 viewDir = normalize(float3(0.2f, 0.5f, 1.0f));
+    float3 h = normalize(lightDir + viewDir);
+    float spec = pow(saturate(dot(n, h)), 24.0f) * 0.25f;
+    float3 color = tex.rgb * (0.25f + ndl * 0.75f) + spec.xxx;
+    return float4(color, tex.a);
 }
