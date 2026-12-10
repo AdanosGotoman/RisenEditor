@@ -1,0 +1,253 @@
+using GenomeWorldEditor.Dx11.Formats.Mesh;
+using GenomeWorldEditor.Dx11.Formats.Pak;
+using GenomeWorldEditor.Dx11.Formats.World;
+using GenomeWorldEditor.Dx11.Geometry;
+using GenomeWorldEditor.Dx11.Interfaces;
+using GenomeWorldEditor.Dx11.Rendering;
+using Microsoft.Win32;
+using System.IO;
+using System.Numerics;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+
+namespace GenomeWorldEditor.Dx11.Wpf.UI;
+
+public partial class MainWindow : Window
+{
+    private readonly IDrawTarget drawTarget;
+    private readonly IRenderer renderer;
+    private readonly DispatcherTimer frameTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
+    private bool initialized;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        var scene = new DemoScene();
+        drawTarget = scene.DrawTarget;
+        renderer = scene.CreateRenderer(waitForVBlank: false);
+        DrawCommands.ItemsSource = drawTarget.Commands;
+        frameTimer.Tick += RenderFrame;
+    }
+
+    protected override void OnContentRendered(EventArgs e)
+    {
+        base.OnContentRendered(e);
+        if (initialized) return;
+        try
+        {
+            var info = renderer.OnInit(LeftViewport, RightViewport);
+            DeviceInfo.Text = $"Device: {info.AdapterName}  |  Feature level: {info.FeatureLevel}  |  Resolution: {info.Resolution}";
+            initialized = true;
+            frameTimer.Start();
+        }
+        catch
+        {
+            renderer.Dispose();
+            throw;
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        frameTimer.Stop();
+        frameTimer.Tick -= RenderFrame;
+        renderer.Dispose();
+        LeftViewport.Dispose();
+        RightViewport.Dispose();
+        base.OnClosed(e);
+    }
+
+    private void RenderFrame(object? sender, EventArgs e)
+    {
+        if (WindowState != WindowState.Minimized) renderer.OnRender();
+    }
+
+    private void DrawCommand_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string command }) drawTarget.SetDrawObject(command);
+    }
+
+    private void OpenPak_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "G3 PAK (*.pak;*.p00;*.p01;*.p02;*.p03;*.mod)|*.pak;*.p00;*.p01;*.p02;*.p03;*.mod|All files (*.*)|*.*", Title = "Open G3V0 PAK" };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            var pak = G3PakArchive.Read(File.ReadAllBytes(dlg.FileName));
+            var sb = new StringBuilder();
+            sb.AppendLine($"File: {dlg.FileName}");
+            sb.AppendLine($"Entries: {pak.Entries.Count}");
+            int show = Math.Min(pak.Entries.Count, 500);
+            for (int i = 0; i < show; i++) { var en = pak.Entries[i]; sb.AppendLine($"{en.Name}  size={en.Size}  packed={en.PackedSize}  comp={en.Compression}"); }
+            if (pak.Entries.Count > show) sb.AppendLine($"... ({pak.Entries.Count - show} more)");
+            ShowTextWindow("PAK: " + Path.GetFileName(dlg.FileName), sb.ToString());
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "PAK open error"); }
+    }
+
+    private void OpenWorld_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "World files (*.node;*.secdat;*.lrentdat)|*.node;*.secdat;*.lrentdat|All files (*.*)|*.*", Title = "Open world file" };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            string path = dlg.FileName;
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            byte[] data = File.ReadAllBytes(path);
+            var sb = new StringBuilder();
+            sb.AppendLine($"File: {path}");
+            if (ext == ".node")
+            {
+                NodeFile node = NodeFile.Read(data);
+                sb.AppendLine($"MeshRefs: {node.MeshRefs.Count}");
+                sb.AppendLine($"SptRefs: {node.SptRefs.Count}");
+            }
+            else if (ext == ".secdat")
+            {
+                SecDat sec = SecDat.Read(data);
+                sb.AppendLine($"Version: {sec.Version}");
+                sb.AppendLine($"NodeFiles: {sec.NodeFiles.Count}");
+                sb.AppendLine($"LrentdatFiles: {sec.LrentdatFiles.Count}");
+            }
+            else sb.AppendLine($"Bytes: {data.Length}");
+            ShowTextWindow("World: " + Path.GetFileName(path), sb.ToString());
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "World open error"); }
+    }
+
+    private void OpenMesh_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Genome mesh (*.xcmsh;*.xskn;*.xmsh;*.xact;*._xmac)|*.xcmsh;*.xskn;*.xmsh;*.xact;*._xmac|All files (*.*)|*.*", Title = "Open mesh" };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
+            XmshData mesh = (ext == ".xact" || ext == "._xmac") ? ToXmshData(XactGeometryParser.Parse(dlg.FileName)) : XmshParser.Parse(dlg.FileName);
+            var sb = new StringBuilder();
+            sb.AppendLine($"File: {dlg.FileName}");
+            sb.AppendLine($"SubMeshes: {mesh.SubMeshes.Count}");
+            foreach (var sm in mesh.SubMeshes) sb.AppendLine($"- mat={sm.MaterialName} verts={sm.Positions.Count/3} indices={sm.Indices.Count}");
+            MeshViewport.SetMesh(BuildLoadedMesh(mesh));
+            TryAutoBindTexture(dlg.FileName, mesh);
+            MessageBox.Show(this, sb.ToString(), "Mesh loaded");
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "Mesh open error"); }
+    }
+
+    private void OpenAsset_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Genome assets (*.ximg;*._ximg;*.xshmat;*._xmat;*.xmot;*._xmot;*.xact;*._xact)|*.ximg;*._ximg;*.xshmat;*._xmat;*.xmot;*._xmot;*.xact;*._xact|All files (*.*)|*.*", Title = "Open asset" };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            string path = dlg.FileName;
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            var sb = new StringBuilder();
+            sb.AppendLine($"File: {path}");
+            if (ext == ".ximg" || ext == "._ximg")
+            {
+                var img = XimgParser.Parse(path);
+                sb.AppendLine($"Payload bytes={img.Payload.Length}");
+                MeshViewport.SetTextureDds(img.Payload);
+                sb.AppendLine("Texture sent to viewport.");
+            }
+            else if (ext == ".xshmat" || ext == "._xmat")
+            {
+                var mat = XshmatParser.Parse(path);
+                sb.AppendLine($"Magic={mat.Magic} Prop={mat.PropLength} Data={mat.DataLength}");
+                foreach (var h in mat.TextureHints.Take(40)) sb.AppendLine("  " + h);
+            }
+            else if (ext == ".xmot" || ext == "._xmot")
+            {
+                var mot = XmotParser.Parse(path);
+                sb.AppendLine($"MotionClass={mot.MotionClass} Joints={mot.Joints.Count}");
+                foreach (var j in mot.Joints.Take(60)) sb.AppendLine($"  {j.Name} p={j.ParentKeys.Count} c={j.ChildKeys.Count}");
+            }
+            else if (ext == ".xact" || ext == "._xact")
+            {
+                var act = XactParser.Parse(path);
+                sb.AppendLine($"Magic={act.Magic}");
+                foreach (var m in act.MeshHints.Take(40)) sb.AppendLine("  mesh: " + m);
+            }
+            ShowTextWindow("Asset: " + Path.GetFileName(path), sb.ToString());
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "Asset open error"); }
+    }
+
+    private void WorldIndex_Click(object sender, RoutedEventArgs e)
+    {
+        var w = new WorldIndexWindow { Owner = this };
+        w.Show();
+    }
+
+    private static XmshData ToXmshData(XactMeshData act)
+    {
+        var mesh = new XmshData();
+        foreach (var s in act.SubMeshes)
+        {
+            var sm = new XmshData.SubMesh();
+            sm.MaterialName = s.MaterialName; sm.Positions.AddRange(s.Positions); sm.Uvws.AddRange(s.Uvws); sm.Indices.AddRange(s.Indices);
+            mesh.SubMeshes.Add(sm);
+        }
+        return mesh;
+    }
+
+    private static LoadedMeshData BuildLoadedMesh(XmshData mesh)
+    {
+        var data = new LoadedMeshData();
+        var subs = new List<LoadedMeshData.Sub>(mesh.SubMeshes.Count);
+        var min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+        var max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+        bool hasPos = false;
+        foreach (var sm in mesh.SubMeshes)
+        {
+            int vcount = sm.Positions.Count / 3;
+            if (vcount == 0 || sm.Indices.Count == 0) continue;
+            var verts = new VertexPositionNormalTexture[vcount];
+            for (int i = 0; i < vcount; i++)
+            {
+                int o = i * 3;
+                var p = new Vector3(sm.Positions[o], sm.Positions[o + 1], sm.Positions[o + 2]);
+                var uv = i * 3 < sm.Uvws.Count ? new Vector2(sm.Uvws[i * 3], sm.Uvws[i * 3 + 1]) : Vector2.Zero;
+                verts[i] = new VertexPositionNormalTexture(p, Vector3.UnitY, uv);
+                min = Vector3.Min(min, p); max = Vector3.Max(max, p); hasPos = true;
+            }
+            var normals = new Vector3[vcount];
+            for (int i = 0; i + 2 < sm.Indices.Count; i += 3)
+            {
+                int ia = (int)sm.Indices[i]; int ib = (int)sm.Indices[i + 1]; int ic = (int)sm.Indices[i + 2];
+                if ((uint)ia >= (uint)vcount || (uint)ib >= (uint)vcount || (uint)ic >= (uint)vcount) continue;
+                Vector3 a = verts[ia].Position; Vector3 b = verts[ib].Position; Vector3 c = verts[ic].Position;
+                Vector3 n = Vector3.Cross(b - a, c - a); float len = n.Length(); if (len > 1e-8f) n /= len; else n = Vector3.UnitY;
+                normals[ia] += n; normals[ib] += n; normals[ic] += n;
+            }
+            for (int i = 0; i < vcount; i++) { var n = normals[i]; float len = n.Length(); n = len > 1e-8f ? n / len : Vector3.UnitY; verts[i] = new VertexPositionNormalTexture(verts[i].Position, n, verts[i].TextureCoordinate); }
+            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName });
+        }
+        data.SubMeshes = subs.ToArray();
+        if (hasPos) { data.Center = (min + max) * 0.5f; var extv = max - min; data.Radius = Math.Max(extv.X, Math.Max(extv.Y, extv.Z)) * 0.5f; if (data.Radius < 0.0001f) data.Radius = 1f; }
+        return data;
+    }
+
+    private static void TryAutoBindTexture(string meshPath, XmshData mesh)
+    {
+        try
+        {
+            string? dir = Path.GetDirectoryName(meshPath); if (dir == null) return;
+            var resolver = new WpfResourceResolver(); resolver.AddRoot(dir);
+            var parent = Directory.GetParent(dir); if (parent != null) resolver.AddRoot(parent.FullName);
+            resolver.IndexRoots();
+            foreach (var sm in mesh.SubMeshes) { var tex = resolver.TryLoadTextureDdsForMaterial(sm.MaterialName); if (tex != null && tex.Length > 0) { MeshViewport.SetTextureDds(tex); return; } }
+        }
+        catch { }
+    }
+
+    private static void ShowTextWindow(string title, string text)
+    {
+        var w = new Window { Title = title, Width = 1000, Height = 700, Owner = Application.Current?.MainWindow };
+        w.Content = new TextBox { Text = text, IsReadOnly = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, FontFamily = new System.Windows.Media.FontFamily("Consolas"), TextWrapping = TextWrapping.NoWrap, Margin = new Thickness(8) };
+        w.Show();
+    }
+}

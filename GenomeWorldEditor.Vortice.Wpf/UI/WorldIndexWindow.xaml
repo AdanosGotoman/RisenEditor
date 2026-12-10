@@ -1,0 +1,32 @@
+<Window x:Class="GenomeWorldEditor.Dx11.Wpf.UI.WorldIndexWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="World Index (Vortice / WPF)" Width="1300" Height="800">
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <Button Margin="0,0,8,0" Padding="10,4" Content="Open world files..." Click="OpenFiles_Click"/>
+            <Button Margin="0,0,8,0" Padding="10,4" Content="Add assets folder..." Click="AddAssets_Click"/>
+            <Button Margin="0,0,8,0" Padding="10,4" Content="Build Scene (viewport)" Click="BuildScene_Click"/>
+            <Button Margin="0,0,8,0" Padding="10,4" Content="Clear" Click="Clear_Click"/>
+        </StackPanel>
+        <TextBlock x:Name="StatusText" Grid.Row="1" Margin="0,0,0,6" Text="Ready"/>
+        <DataGrid x:Name="Grid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="#" Binding="{Binding Idx}" Width="50"/>
+                <DataGridTextColumn Header="Entity" Binding="{Binding EntityName}" Width="240"/>
+                <DataGridTextColumn Header="Mesh/Ref" Binding="{Binding Ref}" Width="320"/>
+                <DataGridTextColumn Header="File" Binding="{Binding FileUri}" Width="260"/>
+                <DataGridTextColumn Header="Sector" Binding="{Binding SecName}" Width="140"/>
+                <DataGridTextColumn Header="X" Binding="{Binding X}" Width="70"/>
+                <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="70"/>
+                <DataGridTextColumn Header="Z" Binding="{Binding Z}" Width="70"/>
+                <DataGridCheckBoxColumn Header="Actor" Binding="{Binding Actor}" Width="60"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</Window>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>GenomeWorldEditor.Dx11.Wpf</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GenomeWorldEditor.Vortice.Core\GenomeWorldEditor.Vortice.Core.csproj" />
+    <ProjectReference Include="..\GenomeWorldEditor.Vortice.Formats\GenomeWorldEditor.Vortice.Formats.csproj" />
+  </ItemGroup>
+
+</Project>

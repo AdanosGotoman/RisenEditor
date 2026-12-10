@@ -1,0 +1,62 @@
+<Window x:Class="GenomeWorldEditor.Dx11.Wpf.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:interop="clr-namespace:GenomeWorldEditor.Dx11.Wpf.Interop"
+        Title="Direct3D 11 Examples — WPF"
+        Background="#F3F3F3"
+        Width="1200"
+        Height="650"
+        MinWidth="420"
+        MinHeight="280"
+        UseLayoutRounding="True">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <Button Margin="0,0,8,0" Padding="10,4" Content="Open PAK..." Click="OpenPak_Click" />
+            <Button Margin="0,0,8,0" Padding="10,4" Content="Open World..." Click="OpenWorld_Click" />
+            <Button Margin="0,0,8,0" Padding="10,4" Content="World Index..." Click="WorldIndex_Click" />
+            <Button Margin="0,0,8,0" Padding="10,4" Content="Open XMSH..." Click="OpenMesh_Click" />
+            <Button Margin="0,0,8,0" Padding="10,4" Content="Open Asset..." Click="OpenAsset_Click" />
+            <TextBlock VerticalAlignment="Center" Text="Formats: PAK / world / xcmsh / ximg / xshmat / xmot / xact" />
+        </StackPanel>
+
+        <ItemsControl x:Name="DrawCommands" Grid.Row="1">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Margin="0,0,8,6"
+                            Padding="12,4"
+                            Content="{Binding Label}"
+                            Tag="{Binding Name}"
+                            Click="DrawCommand_Click" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock x:Name="DeviceInfo"
+                   Grid.Row="1"
+                   Margin="0,2,0,10"
+                   TextWrapping="Wrap" />
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <interop:WpfSwapChainHost x:Name="LeftViewport" StretchSwapChain="True" />
+            <interop:WpfSwapChainHost x:Name="RightViewport" Grid.Column="2" />
+        </Grid>
+    </Grid>
+</Window>
