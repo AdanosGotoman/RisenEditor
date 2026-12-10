@@ -70,11 +70,14 @@ public partial class MainWindow : Form
         };
         var openPak = new Button { AutoSize = true, Text = "Open PAK..." };
         var openWorld = new Button { AutoSize = true, Text = "Open World..." };
+        var worldIndex = new Button { AutoSize = true, Text = "World Index..." };
         var status = new Label { AutoSize = true, Text = "Formats: G3V0 PAK / .node .secdat .lrentdat", Padding = new Padding(8, 8, 0, 0) };
         openPak.Click += (_, _) => OpenPakDialog();
         openWorld.Click += (_, _) => OpenWorldDialog();
+        worldIndex.Click += (_, _) => new WorldIndexForm().Show(this);
         tools.Controls.Add(openPak);
         tools.Controls.Add(openWorld);
+        tools.Controls.Add(worldIndex);
         tools.Controls.Add(status);
 
         var toolbar = new DrawToolbar(drawTarget.SetDrawObject);
