@@ -19,11 +19,12 @@
 
         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
             <Button Margin="0,0,8,0" Padding="10,4" Content="Open PAK..." Click="OpenPak_Click" />
+            <Button Margin="0,0,8,0" Padding="10,4" Content="PAK Browser..." Click="PakBrowser_Click" />
             <Button Margin="0,0,8,0" Padding="10,4" Content="Open World..." Click="OpenWorld_Click" />
             <Button Margin="0,0,8,0" Padding="10,4" Content="World Index..." Click="WorldIndex_Click" />
             <Button Margin="0,0,8,0" Padding="10,4" Content="Open XMSH..." Click="OpenMesh_Click" />
             <Button Margin="0,0,8,0" Padding="10,4" Content="Open Asset..." Click="OpenAsset_Click" />
-            <TextBlock VerticalAlignment="Center" Text="Formats: PAK / world / xcmsh / ximg / xshmat / xmot / xact" />
+            <TextBlock VerticalAlignment="Center" Text="MMB=orbit Shift+MMB=pan Wheel=zoom" />
         </StackPanel>
 
         <ItemsControl x:Name="DrawCommands" Grid.Row="1">

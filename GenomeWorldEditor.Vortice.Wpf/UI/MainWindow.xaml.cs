@@ -37,16 +37,12 @@ public partial class MainWindow : Window
 
         LeftViewport.MouseWheel += Viewport_MouseWheel;
         RightViewport.MouseWheel += Viewport_MouseWheel;
-        LeftViewport.MouseLeftButtonDown += Viewport_MouseDown;
-        RightViewport.MouseLeftButtonDown += Viewport_MouseDown;
-        LeftViewport.MouseLeftButtonUp += Viewport_MouseUp;
-        RightViewport.MouseLeftButtonUp += Viewport_MouseUp;
+        LeftViewport.MouseDown += Viewport_MouseDown;
+        RightViewport.MouseDown += Viewport_MouseDown;
+        LeftViewport.MouseUp += Viewport_MouseUp;
+        RightViewport.MouseUp += Viewport_MouseUp;
         LeftViewport.MouseMove += Viewport_MouseMove;
         RightViewport.MouseMove += Viewport_MouseMove;
-        LeftViewport.MouseRightButtonDown += Viewport_MouseDown;
-        RightViewport.MouseRightButtonDown += Viewport_MouseDown;
-        LeftViewport.MouseRightButtonUp += Viewport_MouseUp;
-        RightViewport.MouseRightButtonUp += Viewport_MouseUp;
     }
 
     protected override void OnContentRendered(EventArgs e)
@@ -89,23 +85,32 @@ public partial class MainWindow : Window
 
     private void Viewport_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        _mouseDown = true;
-        _lastMouse = e.GetPosition(this);
-        ((System.Windows.UIElement)sender).CaptureMouse();
+        if (e.ChangedButton == System.Windows.Input.MouseButton.Middle)
+        {
+            _mouseDown = true;
+            _lastMouse = e.GetPosition(this);
+            ((System.Windows.UIElement)sender).CaptureMouse();
+            e.Handled = true;
+        }
+        // RMB reserved for context menu in future
     }
     private void Viewport_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        _mouseDown = false;
-        ((System.Windows.UIElement)sender).ReleaseMouseCapture();
+        if (e.ChangedButton == System.Windows.Input.MouseButton.Middle)
+        {
+            _mouseDown = false;
+            ((System.Windows.UIElement)sender).ReleaseMouseCapture();
+            e.Handled = true;
+        }
     }
     private void Viewport_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (!_mouseDown) return;
+        if (!_mouseDown || e.MiddleButton != System.Windows.Input.MouseButtonState.Pressed) return;
         var p = e.GetPosition(this);
         var dx = (float)(p.X - _lastMouse.X);
         var dy = (float)(p.Y - _lastMouse.Y);
         _lastMouse = p;
-        if (e.RightButton == System.Windows.Input.MouseButtonState.Pressed)
+        if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0)
             _camera.Pan(dx, dy);
         else
             _camera.Orbit(dx * 0.01f, dy * 0.01f);
@@ -222,6 +227,12 @@ public partial class MainWindow : Window
             ShowTextWindow("Asset: " + Path.GetFileName(path), sb.ToString());
         }
         catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "Asset open error"); }
+    }
+
+    private void PakBrowser_Click(object sender, RoutedEventArgs e)
+    {
+        var w = new PakBrowserWindow(_paks) { Owner = this };
+        w.Show();
     }
 
     private void WorldIndex_Click(object sender, RoutedEventArgs e)
