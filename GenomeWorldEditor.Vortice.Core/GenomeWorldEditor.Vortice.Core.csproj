@@ -11,17 +11,10 @@
   <ItemGroup>
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Textures\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="Vortice.Direct3D11"><HintPath>..\libs\vortice\Vortice.Direct3D11.dll</HintPath><Private>True</Private></Reference>
-    <Reference Include="Vortice.DXGI"><HintPath>..\libs\vortice\Vortice.DXGI.dll</HintPath><Private>True</Private></Reference>
-    <Reference Include="Vortice.D3DCompiler"><HintPath>..\libs\vortice\Vortice.D3DCompiler.dll</HintPath><Private>True</Private></Reference>
-    <Reference Include="Vortice.Direct2D1"><HintPath>..\libs\vortice\Vortice.Direct2D1.dll</HintPath><Private>True</Private></Reference>
-    <Reference Include="Vortice.DirectX"><HintPath>..\libs\vortice\Vortice.DirectX.dll</HintPath><Private>True</Private></Reference>
-    <Reference Include="Vortice.Mathematics"><HintPath>..\libs\vortice\Vortice.Mathematics.dll</HintPath><Private>True</Private></Reference>
-    <Reference Include="SharpGen.Runtime"><HintPath>..\libs\vortice\SharpGen.Runtime.dll</HintPath><Private>True</Private></Reference>
-    <Reference Include="SharpGen.Runtime.COM"><HintPath>..\libs\vortice\SharpGen.Runtime.COM.dll</HintPath><Private>True</Private></Reference>
+    <PackageReference Include="Vortice.D3DCompiler" Version="3.8.3" />
+    <PackageReference Include="Vortice.Direct2D1" Version="3.8.3" />
+    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
+    <PackageReference Include="Vortice.Mathematics" Version="2.1.0" />
   </ItemGroup>
 
 </Project>
