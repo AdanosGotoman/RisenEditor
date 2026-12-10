@@ -1,5 +1,7 @@
 using System.Text;
+using System.Numerics;
 using GenomeWorldEditor.Dx11.Formats.World;
+using GenomeWorldEditor.Dx11.Rendering;
 
 namespace GenomeWorldEditor.Dx11.WinForms.UI;
 
@@ -8,21 +10,27 @@ public sealed class WorldIndexForm : Form
     private readonly DataGridView _grid = new() { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, AutoGenerateColumns = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect };
     private readonly Label _status = new() { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(6) };
     private readonly WorldIndex _index = new();
-    private readonly List<WorldIndex.Inst> _view = new();
+    private readonly ResourceResolver _resolver = new();
 
     public WorldIndexForm()
     {
         Text = "World Index (Vortice)";
-        Width = 1200;
+        Width = 1300;
         Height = 800;
         StartPosition = FormStartPosition.CenterParent;
 
         var tools = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(6) };
-        var open = new Button { Text = "Open .sec/.secdat/.node/.lrentdat...", AutoSize = true };
+        var open = new Button { Text = "Open world files...", AutoSize = true };
+        var addRoot = new Button { Text = "Add assets folder...", AutoSize = true };
+        var buildScene = new Button { Text = "Build Scene (viewport)", AutoSize = true };
         var clear = new Button { Text = "Clear", AutoSize = true };
         open.Click += (_, _) => OpenFiles();
+        addRoot.Click += (_, _) => AddAssetsRoot();
+        buildScene.Click += (_, _) => BuildScene();
         clear.Click += (_, _) => { _index.Instances.Clear(); _index.Cells.Clear(); RefreshGrid(); };
         tools.Controls.Add(open);
+        tools.Controls.Add(addRoot);
+        tools.Controls.Add(buildScene);
         tools.Controls.Add(clear);
 
         _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "#", DataPropertyName = "Idx", Width = 50 });
@@ -38,6 +46,16 @@ public sealed class WorldIndexForm : Form
         Controls.Add(_grid);
         Controls.Add(_status);
         Controls.Add(tools);
+    }
+
+    private void AddAssetsRoot()
+    {
+        using var dlg = new FolderBrowserDialog { Description = "Select folder with extracted meshes/materials/textures" };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+        _resolver.AddRoot(dlg.SelectedPath);
+        _status.Text = "Indexing assets folder...";
+        _resolver.IndexRoots();
+        _status.Text = $"Assets indexed. Instances: {_index.Instances.Count}";
     }
 
     private void OpenFiles()
@@ -121,19 +139,98 @@ public sealed class WorldIndexForm : Form
         if (File.Exists(p)) return p;
         p = Path.Combine(baseDir, n);
         if (File.Exists(p)) return p;
-        // common case: secdat references names without extension quirks
         return null;
+    }
+
+    private void BuildScene()
+    {
+        if (_index.Instances.Count == 0)
+        {
+            MessageBox.Show(this, "No world instances loaded.", "Build Scene", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        _status.Text = "Building scene...";
+        var scene = new LoadedScene();
+        int loaded = 0, missing = 0;
+        var meshCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
+        var texCache = new Dictionary<string, byte[]?>(StringComparer.OrdinalIgnoreCase);
+
+        int max = Math.Min(_index.Instances.Count, 500); // safety cap
+        for (int i = 0; i < max; i++)
+        {
+            var inst = _index.Instances[i];
+            string key = inst.Ref ?? "";
+            if (!meshCache.TryGetValue(key, out var mesh))
+            {
+                try { mesh = _resolver.LoadMeshByName(inst.Ref); }
+                catch { mesh = null; }
+                meshCache[key] = mesh;
+            }
+            if (mesh == null) { missing++; continue; }
+
+            byte[]? tex = null;
+            string matName = mesh.SubMeshes.Length > 0 ? mesh.SubMeshes[0].MaterialName : "";
+            if (!string.IsNullOrWhiteSpace(matName))
+            {
+                if (!texCache.TryGetValue(matName, out tex))
+                {
+                    try { tex = _resolver.TryLoadTextureDdsForMaterial(matName); } catch { tex = null; }
+                    texCache[matName] = tex;
+                }
+            }
+
+            Matrix4x4 transform = Matrix4x4.Identity;
+            if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
+                transform = MatrixFromRowMajor(inst.WorldMatrix);
+
+            scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = transform, TextureDds = tex });
+            loaded++;
+        }
+
+        ComputeSceneBounds(scene);
+        MeshViewport.SetScene(scene);
+        _status.Text = $"Scene built: {loaded} meshes, {missing} missing, cap {max}/{_index.Instances.Count}.";
+    }
+
+    private static Matrix4x4 MatrixFromRowMajor(float[] m)
+    {
+        // WorldMatrix in our data is stored as 16 floats (row-major like original code used).
+        return new Matrix4x4(
+            m[0], m[1], m[2], m[3],
+            m[4], m[5], m[6], m[7],
+            m[8], m[9], m[10], m[11],
+            m[12], m[13], m[14], m[15]);
+    }
+
+    private static void ComputeSceneBounds(LoadedScene scene)
+    {
+        var min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+        var max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+        bool has = false;
+        for (int i = 0; i < scene.Items.Count; i++)
+        {
+            var it = scene.Items[i];
+            Vector3 c = Vector3.Transform(it.Mesh.Center, it.Transform);
+            float r = it.Mesh.Radius;
+            var lo = c - new Vector3(r);
+            var hi = c + new Vector3(r);
+            min = Vector3.Min(min, lo); max = Vector3.Max(max, hi); has = true;
+        }
+        if (has)
+        {
+            scene.Center = (min + max) * 0.5f;
+            Vector3 ext = max - min;
+            scene.Radius = Math.Max(ext.X, Math.Max(ext.Y, ext.Z)) * 0.5f;
+            if (scene.Radius < 0.0001f) scene.Radius = 1f;
+        }
     }
 
     private void RefreshGrid()
     {
-        _view.Clear();
-        _view.AddRange(_index.Instances);
-        // simple projection for grid
-        var rows = new List<Row>(_view.Count);
-        for (int i = 0; i < _view.Count; i++)
+        var rows = new List<Row>(_index.Instances.Count);
+        for (int i = 0; i < _index.Instances.Count; i++)
         {
-            var it = _view[i];
+            var it = _index.Instances[i];
             rows.Add(new Row
             {
                 Idx = i,

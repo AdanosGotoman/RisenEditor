@@ -330,6 +330,7 @@ public partial class MainWindow : Form
             sb.AppendLine($"Total: verts={totalVerts} indices={totalIdx}");
             // Load into viewport
             MeshViewport.SetMesh(BuildLoadedMesh(mesh));
+            TryAutoBindTexture(dlg.FileName, mesh);
 
             var res = MessageBox.Show(this, sb.ToString() + Environment.NewLine + "Export OBJ?", "Mesh loaded", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (res == DialogResult.Yes)
@@ -413,7 +414,7 @@ public partial class MainWindow : Form
                 verts[i] = new VertexPositionNormalTexture(verts[i].Position, n, verts[i].TextureCoordinate);
             }
 
-            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray() });
+            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray(), MaterialName = sm.MaterialName });
         }
 
         data.SubMeshes = subs.ToArray();
@@ -425,6 +426,28 @@ public partial class MainWindow : Form
             if (data.Radius < 0.0001f) data.Radius = 1f;
         }
         return data;
+    }
+
+    private static void TryAutoBindTexture(string meshPath, XmshData mesh)
+    {
+        try
+        {
+            string? dir = Path.GetDirectoryName(meshPath);
+            if (dir == null) return;
+            var resolver = new ResourceResolver();
+            resolver.AddRoot(dir);
+            // also add parent dir
+            var parent = Directory.GetParent(dir);
+            if (parent != null) resolver.AddRoot(parent.FullName);
+            resolver.IndexRoots();
+            for (int i = 0; i < mesh.SubMeshes.Count; i++)
+            {
+                var mat = mesh.SubMeshes[i].MaterialName;
+                var tex = resolver.TryLoadTextureDdsForMaterial(mat);
+                if (tex != null && tex.Length > 0) { MeshViewport.SetTextureDds(tex); return; }
+            }
+        }
+        catch { }
     }
 
     private static void ShowTextWindow(string title, string text)
