@@ -23,6 +23,7 @@ public sealed class LoadedMeshData
         public VertexPositionNormalTexture[] Vertices = Array.Empty<VertexPositionNormalTexture>();
         public uint[] Indices = Array.Empty<uint>();
         public string MaterialName = string.Empty;
+        public byte[]? TextureDds;
     }
     public Sub[] SubMeshes = Array.Empty<Sub>();
     public Vector3 Center;
@@ -121,10 +122,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 var gi = _sceneGpu[i];
                 Matrix4x4 world = gi.Transform * baseWorld;
                 _transform.Write(frame.Context, world * frame.Camera.CubeViewProjection(frame.Aspect));
-                frame.Context.PSSetShaderResource(0, gi.Srv ?? _srv);
                 for (int j = 0; j < gi.Subs.Count; j++)
                 {
                     var g = gi.Subs[j];
+                    frame.Context.PSSetShaderResource(0, g.Srv ?? gi.Srv ?? _srv);
                     frame.Context.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
                     frame.Context.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
                     frame.Context.DrawIndexed(g.IndexCount, 0, 0);
@@ -142,10 +143,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         }
         worldSingle = worldSingle * Matrix4x4.CreateRotationY(frame.Time * 0.5f);
         _transform.Write(frame.Context, worldSingle * frame.Camera.CubeViewProjection(frame.Aspect));
-        frame.Context.PSSetShaderResource(0, _srv);
         for (int i = 0; i < _gpu.Count; i++)
         {
             var g = _gpu[i];
+            frame.Context.PSSetShaderResource(0, g.Srv ?? _srv);
             frame.Context.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
             frame.Context.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
             frame.Context.DrawIndexed(g.IndexCount, 0, 0);
@@ -165,6 +166,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
             g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
             g.IndexCount = (uint)sm.Indices.Length;
+            if (sm.TextureDds != null && sm.TextureDds.Length > 0)
+            {
+                try { g.Tex = DdsTextureLoader.LoadTexture(_device, sm.TextureDds); g.Srv = _device.CreateShaderResourceView(g.Tex); } catch { g.Srv = null; g.Tex?.Dispose(); g.Tex = null; }
+            }
             _gpu.Add(g);
         }
     }
@@ -195,6 +200,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 g.VB = _device.CreateBuffer(sm.Vertices, BindFlags.VertexBuffer);
                 g.IB = _device.CreateBuffer(sm.Indices, BindFlags.IndexBuffer);
                 g.IndexCount = (uint)sm.Indices.Length;
+                if (sm.TextureDds != null && sm.TextureDds.Length > 0)
+                {
+                    try { g.Tex = DdsTextureLoader.LoadTexture(_device, sm.TextureDds); g.Srv = _device.CreateShaderResourceView(g.Tex); } catch { g.Srv = null; g.Tex?.Dispose(); g.Tex = null; }
+                }
                 gi.Subs.Add(g);
             }
             if (gi.Subs.Count > 0) _sceneGpu.Add(gi);
@@ -257,7 +266,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public ID3D11Buffer VB = null!;
         public ID3D11Buffer IB = null!;
         public uint IndexCount;
-        public void Dispose() { IB?.Dispose(); VB?.Dispose(); }
+        public ID3D11Texture2D? Tex;
+        public ID3D11ShaderResourceView? Srv;
+        public void Dispose() { IB?.Dispose(); VB?.Dispose(); Srv?.Dispose(); Tex?.Dispose(); }
     }
     private sealed class GpuItem : IDisposable
     {

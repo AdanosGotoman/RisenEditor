@@ -96,16 +96,27 @@ public partial class WorldIndexWindow : Window
             string key = inst.Ref ?? "";
             if (!meshCache.TryGetValue(key, out var mesh)) { try { mesh = _resolver.LoadMeshByName(inst.Ref); } catch { mesh = null; } meshCache[key] = mesh; }
             if (mesh == null) { missing++; continue; }
-            byte[]? tex = null;
-            string matName = mesh.SubMeshes.Length > 0 ? mesh.SubMeshes[0].MaterialName : "";
-            if (!string.IsNullOrWhiteSpace(matName)) { if (!texCache.TryGetValue(matName, out tex)) { try { tex = _resolver.TryLoadTextureDdsForMaterial(matName); } catch { tex = null; } texCache[matName] = tex; } }
+            // clone mesh subs list so per-instance texture binding doesn't mutate cache badly
+            var meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius };
+            var subs = new LoadedMeshData.Sub[mesh.SubMeshes.Length];
+            for (int si = 0; si < mesh.SubMeshes.Length; si++)
+            {
+                var src = mesh.SubMeshes[si];
+                byte[]? tex = null;
+                if (!string.IsNullOrWhiteSpace(src.MaterialName))
+                {
+                    if (!texCache.TryGetValue(src.MaterialName, out tex)) { try { tex = _resolver.TryLoadTextureDdsForMaterial(src.MaterialName); } catch { tex = null; } texCache[src.MaterialName] = tex; }
+                }
+                subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, TextureDds = tex };
+            }
+            meshCopy.SubMeshes = subs;
             Matrix4x4 transform = Matrix4x4.Identity;
             if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
             {
                 var m = inst.WorldMatrix;
                 transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
             }
-            scene.Items.Add(new LoadedScene.Item { Mesh = mesh, Transform = transform, TextureDds = tex });
+            scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform });
             loaded++;
         }
         ComputeSceneBounds(scene);

@@ -18,18 +18,35 @@ public partial class MainWindow : Window
 {
     private readonly IDrawTarget drawTarget;
     private readonly IRenderer renderer;
+    private readonly CameraSettings _camera;
     private readonly DispatcherTimer frameTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
     private bool initialized;
     private readonly PakStore _paks = new();
+    private System.Windows.Point _lastMouse;
+    private bool _mouseDown;
 
     public MainWindow()
     {
         InitializeComponent();
         var scene = new DemoScene();
+        _camera = scene.Camera;
         drawTarget = scene.DrawTarget;
         renderer = scene.CreateRenderer(waitForVBlank: false);
         DrawCommands.ItemsSource = drawTarget.Commands;
         frameTimer.Tick += RenderFrame;
+
+        LeftViewport.MouseWheel += Viewport_MouseWheel;
+        RightViewport.MouseWheel += Viewport_MouseWheel;
+        LeftViewport.MouseLeftButtonDown += Viewport_MouseDown;
+        RightViewport.MouseLeftButtonDown += Viewport_MouseDown;
+        LeftViewport.MouseLeftButtonUp += Viewport_MouseUp;
+        RightViewport.MouseLeftButtonUp += Viewport_MouseUp;
+        LeftViewport.MouseMove += Viewport_MouseMove;
+        RightViewport.MouseMove += Viewport_MouseMove;
+        LeftViewport.MouseRightButtonDown += Viewport_MouseDown;
+        RightViewport.MouseRightButtonDown += Viewport_MouseDown;
+        LeftViewport.MouseRightButtonUp += Viewport_MouseUp;
+        RightViewport.MouseRightButtonUp += Viewport_MouseUp;
     }
 
     protected override void OnContentRendered(EventArgs e)
@@ -68,6 +85,34 @@ public partial class MainWindow : Window
     private void DrawCommand_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string command }) drawTarget.SetDrawObject(command);
+    }
+
+    private void Viewport_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        _mouseDown = true;
+        _lastMouse = e.GetPosition(this);
+        ((System.Windows.UIElement)sender).CaptureMouse();
+    }
+    private void Viewport_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        _mouseDown = false;
+        ((System.Windows.UIElement)sender).ReleaseMouseCapture();
+    }
+    private void Viewport_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_mouseDown) return;
+        var p = e.GetPosition(this);
+        var dx = (float)(p.X - _lastMouse.X);
+        var dy = (float)(p.Y - _lastMouse.Y);
+        _lastMouse = p;
+        if (e.RightButton == System.Windows.Input.MouseButtonState.Pressed)
+            _camera.Pan(dx, dy);
+        else
+            _camera.Orbit(dx * 0.01f, dy * 0.01f);
+    }
+    private void Viewport_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        _camera.Zoom(e.Delta);
     }
 
     private void OpenPak_Click(object sender, RoutedEventArgs e)
@@ -131,8 +176,9 @@ public partial class MainWindow : Window
             sb.AppendLine($"File: {dlg.FileName}");
             sb.AppendLine($"SubMeshes: {mesh.SubMeshes.Count}");
             foreach (var sm in mesh.SubMeshes) sb.AppendLine($"- mat={sm.MaterialName} verts={sm.Positions.Count/3} indices={sm.Indices.Count}");
-            MeshViewport.SetMesh(BuildLoadedMesh(mesh));
-            TryAutoBindTexture(dlg.FileName, mesh);
+            var loaded = BuildLoadedMesh(mesh);
+            BindTextures(dlg.FileName, loaded);
+            MeshViewport.SetMesh(loaded);
             MessageBox.Show(this, sb.ToString(), "Mesh loaded");
         }
         catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "Mesh open error"); }
@@ -233,15 +279,19 @@ public partial class MainWindow : Window
         return data;
     }
 
-    private void TryAutoBindTexture(string meshPath, XmshData mesh)
+    private void BindTextures(string meshPath, LoadedMeshData mesh)
     {
         try
         {
-            string? dir = Path.GetDirectoryName(meshPath); if (dir == null) return;
-            var resolver = new WpfResourceResolver { Paks = _paks }; resolver.AddRoot(dir);
-            var parent = Directory.GetParent(dir); if (parent != null) resolver.AddRoot(parent.FullName);
+            string? dir = Path.GetDirectoryName(meshPath);
+            var resolver = new WpfResourceResolver { Paks = _paks };
+            if (dir != null) { resolver.AddRoot(dir); var parent = Directory.GetParent(dir); if (parent != null) resolver.AddRoot(parent.FullName); }
             resolver.IndexRoots();
-            foreach (var sm in mesh.SubMeshes) { var tex = resolver.TryLoadTextureDdsForMaterial(sm.MaterialName); if (tex != null && tex.Length > 0) { MeshViewport.SetTextureDds(tex); return; } }
+            foreach (var sm in mesh.SubMeshes)
+            {
+                var tex = resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                if (tex != null && tex.Length > 0) sm.TextureDds = tex;
+            }
         }
         catch { }
     }
