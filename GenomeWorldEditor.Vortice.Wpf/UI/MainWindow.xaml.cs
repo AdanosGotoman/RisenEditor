@@ -179,9 +179,23 @@ public partial class MainWindow : Window
                     if (_dragAxis >= 0)
                     {
                         var axis = MeshViewport.AxisVector(_dragAxis);
-                        // simple screen-space to axis: use dominant mouse direction
-                        float amount = (Math.Abs(dx) > Math.Abs(dy) ? dx : -dy) * s;
-                        MeshViewport.MoveSelected(axis * amount);
+                        var scene2 = MeshViewport.CurrentScene;
+                        if (scene2 != null && scene2.SelectedIndex >= 0 && sender is FrameworkElement vp2)
+                        {
+                            var it = scene2.Items[scene2.SelectedIndex];
+                            var p0 = MeshViewport.ProjectWorld(it.WorldCenter, (float)vp2.ActualWidth, (float)vp2.ActualHeight, _camera);
+                            var p1 = MeshViewport.ProjectWorld(it.WorldCenter + axis, (float)vp2.ActualWidth, (float)vp2.ActualHeight, _camera);
+                            if (p0 != null && p1 != null)
+                            {
+                                var scr = p1.Value - p0.Value;
+                                if (scr.LengthSquared() > 0.0001f)
+                                {
+                                    scr = System.Numerics.Vector2.Normalize(scr);
+                                    float amount = (dx * scr.X + (-dy) * scr.Y) * s; // screen y inverted
+                                    MeshViewport.MoveSelected(axis * amount);
+                                }
+                            }
+                        }
                     }
                     else
                     {

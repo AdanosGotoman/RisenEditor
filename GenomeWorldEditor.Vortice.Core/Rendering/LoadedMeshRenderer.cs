@@ -113,6 +113,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     public static Vector3 AxisVector(int axis) => axis switch { 0 => Vector3.UnitX, 1 => Vector3.UnitY, 2 => Vector3.UnitZ, _ => Vector3.Zero };
 
+    public static Vector2? ProjectWorld(Vector3 world, float width, float height, CameraSettings cam) => Project(world, width, height, cam);
+
     private static Vector2? Project(Vector3 world, float width, float height, CameraSettings cam)
     {
         float aspect = width / height;
