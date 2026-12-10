@@ -15,6 +15,7 @@ cbuffer params : register(b0) {
 };
 
 Texture2D<float4> Texture: register(t0); 
+Texture2D<float4> SpecTexture: register(t1);
 SamplerState TextureSampler: register(s0);
 
 PSInput VSMain(in VSInput input) {
@@ -27,14 +28,14 @@ PSInput VSMain(in VSInput input) {
 
 float4 PSMain(in PSInput input) : SV_TARGET{
     float4 tex = Texture.Sample(TextureSampler, input.Texcoord);
-    // alpha test baseline (materials with alpha will also use blend state from CPU)
     if (tex.a < 0.05f) discard;
     float3 n = normalize(input.Normal);
     float3 lightDir = normalize(float3(0.4f, 1.0f, 0.3f));
     float ndl = saturate(dot(n, lightDir));
     float3 viewDir = normalize(float3(0.2f, 0.5f, 1.0f));
     float3 h = normalize(lightDir + viewDir);
-    float spec = pow(saturate(dot(n, h)), 24.0f) * 0.25f;
-    float3 color = tex.rgb * (0.25f + ndl * 0.75f) + spec.xxx;
+    float specMap = SpecTexture.Sample(TextureSampler, input.Texcoord).r;
+    float spec = pow(saturate(dot(n, h)), 24.0f) * (0.15f + specMap * 0.85f);
+    float3 color = tex.rgb * (0.25f + ndl * 0.75f) + spec.xxx * 0.4f;
     return float4(color, tex.a);
 }

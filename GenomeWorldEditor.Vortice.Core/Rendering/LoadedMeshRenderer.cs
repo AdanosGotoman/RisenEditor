@@ -28,6 +28,8 @@ public sealed class LoadedMeshData
         public uint[] Indices = Array.Empty<uint>();
         public string MaterialName = string.Empty;
         public byte[]? TextureDds;
+        public byte[]? SpecularDds;
+        public byte[]? NormalDds;
         public bool Alpha;
         public bool AlphaBlend;
     }
@@ -200,6 +202,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly ID3D11BlendState _alphaBlend = null!;
     private ID3D11Texture2D _tex = null!;
     private ID3D11ShaderResourceView _srv = null!;
+    private ID3D11Texture2D _whiteTex = null!;
+    private ID3D11ShaderResourceView _whiteSrv = null!;
     private readonly List<GpuSub> _gpu = new();
     private readonly List<GpuItem> _sceneGpu = new();
     private readonly Dictionary<int, (ID3D11Texture2D tex, ID3D11ShaderResourceView srv)> _srvCache = new();
@@ -229,6 +233,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             _alphaBlend = device.CreateBlendState(bd);
             _tex = CreateCheckerboard(device);
             _srv = device.CreateShaderResourceView(_tex);
+            _whiteTex = CreateSolid(device, new Color(0xFFFFFFFF));
+            _whiteSrv = device.CreateShaderResourceView(_whiteTex);
         }
         catch
         {
@@ -267,11 +273,13 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     var g = gi.Subs[j];
                     frame.Context.OMSetBlendState(g.Alpha ? _alphaBlend : null);
                     frame.Context.PSSetShaderResource(0, g.Srv ?? gi.Srv ?? _srv);
+                    frame.Context.PSSetShaderResource(1, g.SpecSrv ?? _whiteSrv);
                     frame.Context.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
                     frame.Context.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
                     frame.Context.DrawIndexed(g.IndexCount, 0, 0);
                 }
             }
+            frame.Context.OMSetBlendState(null);
             return;
         }
 
@@ -289,10 +297,12 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             var g = _gpu[i];
             frame.Context.OMSetBlendState(g.Alpha ? _alphaBlend : null);
             frame.Context.PSSetShaderResource(0, g.Srv ?? _srv);
+            frame.Context.PSSetShaderResource(1, g.SpecSrv ?? _whiteSrv);
             frame.Context.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
             frame.Context.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
             frame.Context.DrawIndexed(g.IndexCount, 0, 0);
         }
+        frame.Context.OMSetBlendState(null);
     }
 
     private void Upload(LoadedMeshData data)
@@ -314,6 +324,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 g.Srv = GetOrCreateSrv(sm.TextureDds);
                 if (!g.Alpha) g.Alpha = DdsTextureLoader.HasAlpha(sm.TextureDds);
             }
+            if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
             _gpu.Add(g);
         }
     }
@@ -345,6 +356,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     g.Srv = GetOrCreateSrv(sm.TextureDds);
                     if (!g.Alpha) g.Alpha = DdsTextureLoader.HasAlpha(sm.TextureDds);
                 }
+                if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
                 gi.Subs.Add(g);
             }
             if (gi.Subs.Count > 0) _sceneGpu.Add(gi);
@@ -396,6 +408,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         };
         return device.CreateTexture2D(pixels, Format.R8G8B8A8_UNorm, 4, 4);
     }
+    private static ID3D11Texture2D CreateSolid(ID3D11Device1 device, Color c)
+    {
+        ReadOnlySpan<Color> pixels = stackalloc Color[4] { c, c, c, c };
+        return device.CreateTexture2D(pixels, Format.R8G8B8A8_UNorm, 2, 2);
+    }
 
     public void Dispose()
     {
@@ -403,6 +420,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         ClearScene();
         foreach (var kv in _srvCache.Values) { kv.srv.Dispose(); kv.tex.Dispose(); }
         _srvCache.Clear();
+        _whiteSrv?.Dispose();
+        _whiteTex?.Dispose();
         _srv?.Dispose();
         _tex?.Dispose();
         _alphaBlend?.Dispose();
@@ -417,6 +436,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         public ID3D11Buffer IB = null!;
         public uint IndexCount;
         public ID3D11ShaderResourceView? Srv; // may be cached (not owned)
+        public ID3D11ShaderResourceView? SpecSrv; // cached
         public bool Alpha;
         public void Dispose() { IB?.Dispose(); VB?.Dispose(); }
     }
