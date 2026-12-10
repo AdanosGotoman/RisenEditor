@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private System.Windows.Point _mouseDownPos;
     private bool _lmbDown;
     private bool _dragged;
+    private int _dragAxis = -1;
 
     public MainWindow()
     {
@@ -121,7 +122,13 @@ public partial class MainWindow : Window
         {
             _lmbDown = true;
             _dragged = false;
+            _dragAxis = -1;
             _mouseDownPos = e.GetPosition((IInputElement)sender);
+            if (sender is FrameworkElement vp)
+            {
+                var p = e.GetPosition(vp);
+                _dragAxis = MeshViewport.PickGizmoAxis((float)p.X, (float)p.Y, (float)vp.ActualWidth, (float)vp.ActualHeight, _camera);
+            }
         }
         // RMB reserved for context menu in future
     }
@@ -155,7 +162,7 @@ public partial class MainWindow : Window
                 _camera.Orbit(dx * 0.01f, dy * 0.01f);
             return;
         }
-        // LMB drag: move selected object (simple gizmo baseline, XZ plane)
+        // LMB drag: gizmo axis drag or XZ move
         if (_lmbDown && e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
         {
             var scene = MeshViewport.CurrentScene;
@@ -169,7 +176,17 @@ public partial class MainWindow : Window
                     _dragged = true;
                     _mouseDownPos = p;
                     float s = _camera.Distance * 0.002f;
-                    MeshViewport.MoveSelected(new System.Numerics.Vector3(dx * s, 0, dy * s));
+                    if (_dragAxis >= 0)
+                    {
+                        var axis = MeshViewport.AxisVector(_dragAxis);
+                        // simple screen-space to axis: use dominant mouse direction
+                        float amount = (Math.Abs(dx) > Math.Abs(dy) ? dx : -dy) * s;
+                        MeshViewport.MoveSelected(axis * amount);
+                    }
+                    else
+                    {
+                        MeshViewport.MoveSelected(new System.Numerics.Vector3(dx * s, 0, dy * s));
+                    }
                 }
             }
         }

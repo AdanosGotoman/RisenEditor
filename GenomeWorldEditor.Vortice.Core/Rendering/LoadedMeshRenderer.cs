@@ -90,6 +90,48 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         cam.Target = it.WorldCenter;
         cam.Distance = Math.Max(2f, it.WorldRadius * 3f);
     }
+
+    public static int PickGizmoAxis(float sx, float sy, float width, float height, CameraSettings cam)
+    {
+        LoadedScene? s; lock(_lock) s = _activeScene;
+        if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return -1;
+        var it = s.Items[s.SelectedIndex];
+        float size = Math.Max(0.5f, it.WorldRadius * 0.3f);
+        Vector3 c = it.WorldCenter;
+        Vector3[] dirs = { new Vector3(1,0,0), new Vector3(0,1,0), new Vector3(0,0,1) };
+        int best = -1; float bestDist = 12f; // pixels
+        for (int i=0;i<3;i++)
+        {
+            var p0 = Project(c, width, height, cam);
+            var p1 = Project(c + dirs[i]*size, width, height, cam);
+            if (p0 == null || p1 == null) continue;
+            float d = DistanceToSegment(new Vector2(sx,sy), p0.Value, p1.Value);
+            if (d < bestDist) { bestDist = d; best = i; }
+        }
+        return best; // 0=X,1=Y,2=Z
+    }
+
+    public static Vector3 AxisVector(int axis) => axis switch { 0 => Vector3.UnitX, 1 => Vector3.UnitY, 2 => Vector3.UnitZ, _ => Vector3.Zero };
+
+    private static Vector2? Project(Vector3 world, float width, float height, CameraSettings cam)
+    {
+        float aspect = width / height;
+        var proj = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 4, aspect, 0.1f, 100000f);
+        var view = Matrix4x4.CreateLookAt(cam.GetEye(), cam.Target, new Vector3(cam.UpX, cam.UpY, cam.UpZ));
+        var clip = Vector4.Transform(new Vector4(world, 1f), view * proj);
+        if (clip.W == 0) return null;
+        var ndc = new Vector3(clip.X/clip.W, clip.Y/clip.W, clip.Z/clip.W);
+        return new Vector2((ndc.X + 1f) * 0.5f * width, (1f - ndc.Y) * 0.5f * height);
+    }
+
+    private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float t = ab.LengthSquared();
+        t = t <= 0 ? 0 : Math.Clamp(Vector2.Dot(p-a, ab) / t, 0, 1);
+        Vector2 proj = a + ab * t;
+        return (p - proj).Length();
+    }
     public static void MoveSelected(Vector3 delta)
     {
         LoadedScene? s; lock(_lock) s = _activeScene;
