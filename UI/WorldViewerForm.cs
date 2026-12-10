@@ -231,7 +231,7 @@ namespace GenomeWorldEditor.UI
         {
             if (!_index.IndexedFiles.Add(path)) return;
             byte[] data = File.ReadAllBytes(path);
-            List<LrentdatExtractor.EntityRef> refs = LrentdatExtractor.Extract(data);
+            List<LrentdatExtractor.EntityRef> refs = LrentdatExtractor.ExtractRefs(data);
             foreach (LrentdatExtractor.EntityRef r in refs)
             {
                 if (!string.IsNullOrEmpty(r.MeshFile)) _index.Add(new WorldIndex.Inst(path, r.MeshFile, r.WorldMatrix, false, r.EntityName, Path.GetFileName(path)));

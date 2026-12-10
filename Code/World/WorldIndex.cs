@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace GenomeWorldEditor.Code.World
@@ -28,6 +29,9 @@ public sealed class WorldIndex
         public float Cx, Cy, Cz;
         public bool HasPos;
 
+        public Inst(string fileUri, string refName, float[] wm, bool actor, string entityName, string secName)
+            : this(fileUri, refName, wm, actor, false, entityName, secName, "") { }
+
         public Inst(string fileUri, string refName, float[] wm, bool actor, bool speedtree, string entityName, string secName, string guid)
         {
             FileUri = fileUri;
@@ -41,11 +45,14 @@ public sealed class WorldIndex
             if (wm != null && wm.Length >= 16) { Cx = wm[12]; Cy = wm[13]; Cz = wm[14]; HasPos = true; }
         }
 
-        public long CellKey() => WorldIndex.CellKey(Cx, Cy);
+        public long CellKey() { return WorldIndex.CellKey(Cx, Cy); }
     }
 
     private readonly Dictionary<long, List<Inst>> _cells = new Dictionary<long, List<Inst>>();
     private readonly HashSet<string> _indexedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    public readonly List<Inst> Instances = new List<Inst>();
+    public Dictionary<long, List<Inst>> Cells { get { return _cells; } }
+    public HashSet<string> IndexedFiles { get { return _indexedFiles; } }
     public int TotalInst;
     public float MinX = float.MaxValue, MinY = float.MaxValue, MinZ = float.MaxValue;
     public float MaxX = -float.MaxValue, MaxY = -float.MaxValue, MaxZ = -float.MaxValue;
@@ -96,6 +103,7 @@ public sealed class WorldIndex
         {
             _cells.Clear();
             _indexedFiles.Clear();
+            Instances.Clear();
             TotalInst = 0;
             MinX = MinY = MinZ = float.MaxValue;
             MaxX = MaxY = MaxZ = -float.MaxValue;

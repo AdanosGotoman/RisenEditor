@@ -491,11 +491,13 @@ namespace GenomeWorldEditor
                     foreach (string n in sec.NodeFiles)
                     {
                         EFile f = FileManager.GetFile(n);
+                        if (!f.IsOpenable) f = FileManager.GetFile(System.IO.Path.GetFileName(n));
                         if (f.IsOpenable) files.Add(f);
                     }
                     foreach (string n in sec.LrentdatFiles)
                     {
                         EFile f = FileManager.GetFile(n);
+                        if (!f.IsOpenable) f = FileManager.GetFile(System.IO.Path.GetFileName(n));
                         if (f.IsOpenable) files.Add(f);
                     }
                     if (files.Count > 0)
@@ -503,7 +505,45 @@ namespace GenomeWorldEditor
                     else
                         System.Windows.Forms.MessageBox.Show(this, "SecDat opened but no loadable node/lrent files found in FileManager: " + path);
                 }
-                else if (ext == ".node" || ext == ".lrentdat" || ext == ".lrent")
+                else if (ext == ".node")
+                {
+                    // Try native lrent loader first (some node files are loadable by existing pipeline), else load mesh refs.
+                    EFile f = FileManager.GetFile(path);
+                    if (!f.IsOpenable) f = FileManager.GetFile(System.IO.Path.GetFileName(path));
+                    if (f.IsOpenable)
+                    {
+                        try { loadLrents(f); return; } catch { }
+                    }
+                    byte[] data = System.IO.File.ReadAllBytes(path);
+                    Code.World.NodeFile nf = Code.World.NodeFile.Read(data);
+                    int loaded = 0;
+                    foreach (Code.World.NodeFile.MeshRef mr in nf.MeshRefs)
+                    {
+                        string name = mr.MeshFileName;
+                        EFile mf = FileManager.GetFile(name);
+                        if (!mf.IsOpenable) mf = FileManager.GetFile(System.IO.Path.GetFileName(name));
+                        if (!mf.IsOpenable) continue;
+                        try
+                        {
+                            var gn = ManagedWorld.NodeLibrary.Node(mf.Name);
+                            if (gn == null) continue;
+                            // place a copy at world matrix if available
+                            var node = gn.Clone();
+                            var mat = new SharpDX.Matrix(
+                                mr.WorldMatrix[0], mr.WorldMatrix[1], mr.WorldMatrix[2], mr.WorldMatrix[3],
+                                mr.WorldMatrix[4], mr.WorldMatrix[5], mr.WorldMatrix[6], mr.WorldMatrix[7],
+                                mr.WorldMatrix[8], mr.WorldMatrix[9], mr.WorldMatrix[10], mr.WorldMatrix[11],
+                                mr.WorldMatrix[12], mr.WorldMatrix[13], mr.WorldMatrix[14], mr.WorldMatrix[15]);
+                            node.Orientation_LOCAL = SharpDX.Quaternion.RotationMatrix(mat);
+                            node.Position_LOCAL = new SharpDX.Vector3(mat.M41, mat.M42, mat.M43);
+                            node.SetDirty();
+                            loaded++;
+                        }
+                        catch { }
+                    }
+                    System.Windows.Forms.MessageBox.Show(this, "Node loaded (mesh refs): " + nf.MeshRefs.Count + ", placed: " + loaded);
+                }
+                else if (ext == ".lrentdat" || ext == ".lrent")
                 {
                     EFile f = FileManager.GetFile(path);
                     if (!f.IsOpenable) f = FileManager.GetFile(System.IO.Path.GetFileName(path));
