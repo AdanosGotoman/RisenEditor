@@ -7,7 +7,6 @@ internal sealed class PakStore
     public sealed class PakItem
     {
         public string PakPath = "";
-        public byte[] Data = Array.Empty<byte>();
         public G3PakArchive Archive = null!;
     }
 
@@ -16,9 +15,9 @@ internal sealed class PakStore
 
     public void Add(string path)
     {
-        byte[] data = System.IO.File.ReadAllBytes(path);
-        var arch = G3PakArchive.Read(data);
-        _paks.Add(new PakItem { PakPath = path, Data = data, Archive = arch });
+        // Parse directory structure once; payloads are read on demand by range.
+        var arch = G3PakArchive.Read(path);
+        _paks.Add(new PakItem { PakPath = path, Archive = arch });
     }
 
     public (PakItem pak, G3PakArchive.Entry entry)? Find(string? name)
@@ -43,6 +42,6 @@ internal sealed class PakStore
     {
         var found = Find(name);
         if (found == null) return null;
-        return found.Value.pak.Archive.ReadEntry(found.Value.entry, found.Value.pak.Data);
+        return found.Value.pak.Archive.ReadEntry(found.Value.entry, found.Value.pak.PakPath);
     }
 }

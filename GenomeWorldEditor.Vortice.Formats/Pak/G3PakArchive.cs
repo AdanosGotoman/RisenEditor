@@ -26,14 +26,57 @@ namespace GenomeWorldEditor.Dx11.Formats.Pak
         public readonly List<Entry> Entries = new List<Entry>();
         public readonly List<string> Log = new List<string>();
 
-        public static G3PakArchive Read(string path)
-        {
-            return Read(File.ReadAllBytes(path), null);
-        }
-
         public static G3PakArchive Read(byte[] data)
         {
             return Read(data, null);
+        }
+
+        public static G3PakArchive Read(string path)
+        {
+            using (var fs = File.OpenRead(path))
+                return Read(fs, null);
+        }
+
+        public static G3PakArchive Read(Stream stream, List<string> log)
+        {
+            // Read header first (0x60 bytes is enough for G3V0 offsets)
+            int headerLen = (int)Math.Min(stream.Length, 0x60);
+            stream.Seek(0, SeekOrigin.Begin);
+            byte[] header = ReadExactly(stream, headerLen);
+            ValidateHeader(header, log ?? new List<string>());
+
+            ulong dirOff = BitConverter.ToUInt64(header, 32);
+            ulong dirEnd = BitConverter.ToUInt64(header, 48);
+            long end = (long)Math.Max(dirEnd, 0x60);
+            if (end > stream.Length) end = stream.Length;
+            byte[] buf = new byte[end];
+            Buffer.BlockCopy(header, 0, buf, 0, header.Length);
+            if (end > header.Length)
+            {
+                stream.Seek(header.Length, SeekOrigin.Begin);
+                ReadExactlyTo(stream, buf, header.Length, (int)(end - header.Length));
+            }
+            return Read(buf, log);
+        }
+
+        private static void ReadExactlyTo(Stream s, byte[] buf, int off, int len)
+        {
+            int nread = 0;
+            while (nread < len)
+            {
+                int n = s.Read(buf, off + nread, len - nread);
+                if (n <= 0) throw new EndOfStreamException("unexpected EOF in PAK");
+                nread += n;
+            }
+        }
+
+        private static void ValidateHeader(byte[] data, List<string> outLog)
+        {
+            if (data == null || data.Length < 48) throw new ArgumentException("truncated PAK header");
+            uint magic = BitConverter.ToUInt32(data, 0);
+            string magicText = Encoding.ASCII.GetString(data, 4, 4);
+            if (magic != 305419896u || magicText != "G3V0") throw new InvalidDataException("not a G3V0 PAK");
+            outLog.Add("magic=0x" + magic.ToString("X8") + " text='" + magicText + "'");
         }
 
         public static G3PakArchive Read(byte[] data, List<string> log)
@@ -79,15 +122,45 @@ namespace GenomeWorldEditor.Dx11.Formats.Pak
 
             byte[] src = new byte[(int)e.PackedSize];
             Buffer.BlockCopy(archiveData, (int)e.Offset, src, 0, src.Length);
+            return DecodeEntry(e, src);
+        }
 
-            if (e.Compression == 0)
-                return src;
-            if (e.Compression != 2)
-                throw new NotSupportedException("unknown compression " + e.Compression);
-            if (e.Size < 0 || e.Size > int.MaxValue)
-                throw new InvalidDataException("entry size too large");
+        public byte[] ReadEntry(Entry e, Stream stream)
+        {
+            if (e.Encryption != 0)
+                throw new NotSupportedException("encrypted PAK entry not supported: " + e.Name);
+            if (e.Offset < 0 || e.PackedSize < 0) throw new InvalidDataException("entry data out of range");
+            if (stream.CanSeek && e.Offset + e.PackedSize > stream.Length) throw new InvalidDataException("entry data out of range");
+            stream.Seek(e.Offset, SeekOrigin.Begin);
+            byte[] src = ReadExactly(stream, (int)e.PackedSize);
+            return DecodeEntry(e, src);
+        }
 
+        public byte[] ReadEntry(Entry e, string archivePath)
+        {
+            using (var fs = File.OpenRead(archivePath))
+                return ReadEntry(e, fs);
+        }
+
+        private static byte[] DecodeEntry(Entry e, byte[] src)
+        {
+            if (e.Compression == 0) return src;
+            if (e.Compression != 2) throw new NotSupportedException("unknown compression " + e.Compression);
+            if (e.Size < 0 || e.Size > int.MaxValue) throw new InvalidDataException("entry size too large");
             return InflateZlib(src, (int)e.Size);
+        }
+
+        private static byte[] ReadExactly(Stream s, int len)
+        {
+            byte[] buf = new byte[len];
+            int off = 0;
+            while (off < len)
+            {
+                int n = s.Read(buf, off, len - off);
+                if (n <= 0) throw new EndOfStreamException("unexpected EOF in PAK entry");
+                off += n;
+            }
+            return buf;
         }
 
         public Entry Find(string name)
