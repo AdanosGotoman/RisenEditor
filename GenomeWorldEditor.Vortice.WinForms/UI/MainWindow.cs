@@ -3,6 +3,8 @@ using GenomeWorldEditor.Dx11.Rendering;
 using GenomeWorldEditor.Dx11.Formats.Pak;
 using GenomeWorldEditor.Dx11.Formats.World;
 using GenomeWorldEditor.Dx11.Formats.Mesh;
+using GenomeWorldEditor.Dx11.Geometry;
+using System.Numerics;
 using System.Text;
 using Timer = System.Windows.Forms.Timer;
 
@@ -73,15 +75,18 @@ public partial class MainWindow : Form
         var openWorld = new Button { AutoSize = true, Text = "Open World..." };
         var worldIndex = new Button { AutoSize = true, Text = "World Index..." };
         var openMesh = new Button { AutoSize = true, Text = "Open XMSH..." };
-        var status = new Label { AutoSize = true, Text = "Formats: G3V0 PAK / .node .secdat .lrentdat / .xcmsh", Padding = new Padding(8, 8, 0, 0) };
+        var openAsset = new Button { AutoSize = true, Text = "Open Asset..." };
+        var status = new Label { AutoSize = true, Text = "Formats: PAK/world/xcmsh/ximg/xshmat/xmot/xact", Padding = new Padding(8, 8, 0, 0) };
         openPak.Click += (_, _) => OpenPakDialog();
         openWorld.Click += (_, _) => OpenWorldDialog();
         worldIndex.Click += (_, _) => new WorldIndexForm().Show(this);
         openMesh.Click += (_, _) => OpenMeshDialog();
+        openAsset.Click += (_, _) => OpenAssetDialog();
         tools.Controls.Add(openPak);
         tools.Controls.Add(openWorld);
         tools.Controls.Add(worldIndex);
         tools.Controls.Add(openMesh);
+        tools.Controls.Add(openAsset);
         tools.Controls.Add(status);
 
         var toolbar = new DrawToolbar(drawTarget.SetDrawObject);
@@ -221,6 +226,72 @@ public partial class MainWindow : Form
         }
     }
 
+    private void OpenAssetDialog()
+    {
+        using var dlg = new OpenFileDialog
+        {
+            Filter = "Genome assets (*.ximg;*._ximg;*.xshmat;*._xmat;*.xmot;*._xmot;*.xact;*._xact)|*.ximg;*._ximg;*.xshmat;*._xmat;*.xmot;*._xmot;*.xact;*._xact|All files (*.*)|*.*",
+            Title = "Open asset"
+        };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+        try
+        {
+            string path = dlg.FileName;
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            var sb = new StringBuilder();
+            sb.AppendLine($"File: {path}");
+            sb.AppendLine($"Size: {new FileInfo(path).Length}");
+            if (ext == ".ximg" || ext == "._ximg")
+            {
+                var img = XimgParser.Parse(path);
+                sb.AppendLine($"XIMG dataOffset={img.DataOffset} dataLength={img.DataLength}");
+                sb.AppendLine($"Payload bytes={img.Payload.Length}");
+            }
+            else if (ext == ".xshmat" || ext == "._xmat" || ext == ".xmat")
+            {
+                var mat = XshmatParser.Parse(path);
+                sb.AppendLine($"Magic={mat.Magic} ext={mat.FileExt}");
+                sb.AppendLine($"Prop: off={mat.PropOffset} len={mat.PropLength}");
+                sb.AppendLine($"Data: off={mat.DataOffset} len={mat.DataLength}");
+                sb.AppendLine($"FileTime={mat.FileTime}");
+                sb.AppendLine($"Texture hints: {mat.TextureHints.Count}");
+                for (int i = 0; i < Math.Min(mat.TextureHints.Count, 60); i++) sb.AppendLine("  " + mat.TextureHints[i]);
+            }
+            else if (ext == ".xmot" || ext == "._xmot")
+            {
+                var mot = XmotParser.Parse(path);
+                sb.AppendLine($"MotionClass={mot.MotionClass}");
+                sb.AppendLine($"Editor={mot.EditorName}");
+                sb.AppendLine($"WorkPath={mot.WorkPath}");
+                sb.AppendLine($"WorkDate={mot.WorkDate}");
+                sb.AppendLine($"Joints={mot.Joints.Count}");
+                for (int i = 0; i < Math.Min(mot.Joints.Count, 120); i++)
+                {
+                    var j = mot.Joints[i];
+                    sb.AppendLine($"[{i}] {j.Name} type={j.Type} parentKeys={j.ParentKeys.Count} childKeys={j.ChildKeys.Count} k03={j.Keys03.Count} k04={j.Keys04.Count}");
+                }
+            }
+            else if (ext == ".xact" || ext == "._xact")
+            {
+                var act = XactParser.Parse(path);
+                sb.AppendLine($"Magic={act.Magic}");
+                sb.AppendLine($"Mesh refs: {act.MeshHints.Count}");
+                for (int i = 0; i < Math.Min(act.MeshHints.Count, 80); i++) sb.AppendLine("  mesh: " + act.MeshHints[i]);
+                sb.AppendLine($"Material refs: {act.MaterialHints.Count}");
+                for (int i = 0; i < Math.Min(act.MaterialHints.Count, 80); i++) sb.AppendLine("  mat: " + act.MaterialHints[i]);
+            }
+            else
+            {
+                sb.AppendLine("Unsupported asset type.");
+            }
+            ShowTextWindow("Asset: " + Path.GetFileName(path), sb.ToString());
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.ToString(), "Asset open error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
     private void OpenMeshDialog()
     {
         using var dlg = new OpenFileDialog
@@ -245,6 +316,9 @@ public partial class MainWindow : Form
                 sb.AppendLine($"[{i}] mat={sm.MaterialName} verts={vc} uvs={sm.Uvws.Count / 3} indices={ic}");
             }
             sb.AppendLine($"Total: verts={totalVerts} indices={totalIdx}");
+            // Load into viewport
+            MeshViewport.SetMesh(BuildLoadedMesh(mesh));
+
             var res = MessageBox.Show(this, sb.ToString() + Environment.NewLine + "Export OBJ?", "XMSH loaded", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (res == DialogResult.Yes)
             {
@@ -260,6 +334,69 @@ public partial class MainWindow : Form
         {
             MessageBox.Show(this, ex.ToString(), "Mesh open error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    private static LoadedMeshData BuildLoadedMesh(XmshData mesh)
+    {
+        var data = new LoadedMeshData();
+        var subs = new List<LoadedMeshData.Sub>(mesh.SubMeshes.Count);
+        var min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+        var max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+        bool hasPos = false;
+
+        for (int si = 0; si < mesh.SubMeshes.Count; si++)
+        {
+            var sm = mesh.SubMeshes[si];
+            int vcount = sm.Positions.Count / 3;
+            if (vcount == 0 || sm.Indices.Count == 0) continue;
+            var verts = new VertexPositionNormalTexture[vcount];
+            for (int i = 0; i < vcount; i++)
+            {
+                int o = i * 3;
+                var p = new Vector3(sm.Positions[o], sm.Positions[o + 1], sm.Positions[o + 2]);
+                var uv = i * 3 < sm.Uvws.Count ? new Vector2(sm.Uvws[i * 3], sm.Uvws[i * 3 + 1]) : Vector2.Zero;
+                verts[i] = new VertexPositionNormalTexture(p, Vector3.UnitY, uv);
+                min = Vector3.Min(min, p);
+                max = Vector3.Max(max, p);
+                hasPos = true;
+            }
+
+            // compute flat normals
+            var normals = new Vector3[vcount];
+            for (int i = 0; i + 2 < sm.Indices.Count; i += 3)
+            {
+                int ia = (int)sm.Indices[i];
+                int ib = (int)sm.Indices[i + 1];
+                int ic = (int)sm.Indices[i + 2];
+                if ((uint)ia >= (uint)vcount || (uint)ib >= (uint)vcount || (uint)ic >= (uint)vcount) continue;
+                Vector3 a = verts[ia].Position;
+                Vector3 b = verts[ib].Position;
+                Vector3 c = verts[ic].Position;
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                float len = n.Length();
+                if (len > 1e-8f) n /= len; else n = Vector3.UnitY;
+                normals[ia] += n; normals[ib] += n; normals[ic] += n;
+            }
+            for (int i = 0; i < vcount; i++)
+            {
+                Vector3 n = normals[i];
+                float len = n.Length();
+                n = len > 1e-8f ? n / len : Vector3.UnitY;
+                verts[i] = new VertexPositionNormalTexture(verts[i].Position, n, verts[i].TextureCoordinate);
+            }
+
+            subs.Add(new LoadedMeshData.Sub { Vertices = verts, Indices = sm.Indices.ToArray() });
+        }
+
+        data.SubMeshes = subs.ToArray();
+        if (hasPos)
+        {
+            data.Center = (min + max) * 0.5f;
+            Vector3 ext = max - min;
+            data.Radius = Math.Max(ext.X, Math.Max(ext.Y, ext.Z)) * 0.5f;
+            if (data.Radius < 0.0001f) data.Radius = 1f;
+        }
+        return data;
     }
 
     private static void ShowTextWindow(string title, string text)
