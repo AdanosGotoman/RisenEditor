@@ -38,6 +38,7 @@ Build/
 *.ppm
 *.dll
 !deps/*.dll
+!libs/vortice/*.dll
 !deps/*.exe
 *.esm
 *.bin
