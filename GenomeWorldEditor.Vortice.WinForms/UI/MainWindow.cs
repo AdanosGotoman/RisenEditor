@@ -2,6 +2,7 @@ using GenomeWorldEditor.Dx11.Interfaces;
 using GenomeWorldEditor.Dx11.Rendering;
 using GenomeWorldEditor.Dx11.Formats.Pak;
 using GenomeWorldEditor.Dx11.Formats.World;
+using GenomeWorldEditor.Dx11.Formats.Mesh;
 using System.Text;
 using Timer = System.Windows.Forms.Timer;
 
@@ -71,13 +72,16 @@ public partial class MainWindow : Form
         var openPak = new Button { AutoSize = true, Text = "Open PAK..." };
         var openWorld = new Button { AutoSize = true, Text = "Open World..." };
         var worldIndex = new Button { AutoSize = true, Text = "World Index..." };
-        var status = new Label { AutoSize = true, Text = "Formats: G3V0 PAK / .node .secdat .lrentdat", Padding = new Padding(8, 8, 0, 0) };
+        var openMesh = new Button { AutoSize = true, Text = "Open XMSH..." };
+        var status = new Label { AutoSize = true, Text = "Formats: G3V0 PAK / .node .secdat .lrentdat / .xcmsh", Padding = new Padding(8, 8, 0, 0) };
         openPak.Click += (_, _) => OpenPakDialog();
         openWorld.Click += (_, _) => OpenWorldDialog();
         worldIndex.Click += (_, _) => new WorldIndexForm().Show(this);
+        openMesh.Click += (_, _) => OpenMeshDialog();
         tools.Controls.Add(openPak);
         tools.Controls.Add(openWorld);
         tools.Controls.Add(worldIndex);
+        tools.Controls.Add(openMesh);
         tools.Controls.Add(status);
 
         var toolbar = new DrawToolbar(drawTarget.SetDrawObject);
@@ -214,6 +218,47 @@ public partial class MainWindow : Form
         catch (Exception ex)
         {
             MessageBox.Show(this, ex.ToString(), "World open error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void OpenMeshDialog()
+    {
+        using var dlg = new OpenFileDialog
+        {
+            Filter = "Genome mesh (*.xcmsh;*.xskn;*.xmsh)|*.xcmsh;*.xskn;*.xmsh|All files (*.*)|*.*",
+            Title = "Open mesh"
+        };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+        try
+        {
+            XmshData mesh = XmshParser.Parse(dlg.FileName);
+            var sb = new StringBuilder();
+            sb.AppendLine($"File: {dlg.FileName}");
+            sb.AppendLine($"SubMeshes: {mesh.SubMeshes.Count}");
+            int totalVerts = 0, totalIdx = 0;
+            for (int i = 0; i < mesh.SubMeshes.Count; i++)
+            {
+                var sm = mesh.SubMeshes[i];
+                int vc = sm.Positions.Count / 3;
+                int ic = sm.Indices.Count;
+                totalVerts += vc; totalIdx += ic;
+                sb.AppendLine($"[{i}] mat={sm.MaterialName} verts={vc} uvs={sm.Uvws.Count / 3} indices={ic}");
+            }
+            sb.AppendLine($"Total: verts={totalVerts} indices={totalIdx}");
+            var res = MessageBox.Show(this, sb.ToString() + Environment.NewLine + "Export OBJ?", "XMSH loaded", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (res == DialogResult.Yes)
+            {
+                using var sfd = new SaveFileDialog { Filter = "OBJ (*.obj)|*.obj", FileName = Path.GetFileNameWithoutExtension(dlg.FileName) + ".obj" };
+                if (sfd.ShowDialog(this) == DialogResult.OK)
+                {
+                    XmshObjExporter.WriteObj(mesh, sfd.FileName);
+                    MessageBox.Show(this, "Exported: " + sfd.FileName, "OBJ export", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.ToString(), "Mesh open error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
