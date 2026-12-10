@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer frameTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
     private bool initialized;
     private readonly PakStore _paks = new();
+    private readonly WpfResourceResolver _resolver = new();
     private System.Windows.Point _lastMouse;
     private bool _mouseDown;
 
@@ -246,6 +247,16 @@ public partial class MainWindow : Window
         w.Show();
     }
 
+    private void AddDataFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { Title = "Select data folder (loose files)" };
+        if (dlg.ShowDialog(this) != true) return;
+        _resolver.Paks = _paks;
+        _resolver.AddRoot(dlg.FolderName);
+        _resolver.IndexRoots();
+        MessageBox.Show(this, "Data folder indexed: " + dlg.FolderName, "Data folder");
+    }
+
     private void WorldIndex_Click(object sender, RoutedEventArgs e)
     {
         var w = new WorldIndexWindow { Owner = this, Paks = _paks };
@@ -305,13 +316,13 @@ public partial class MainWindow : Window
     {
         try
         {
+            _resolver.Paks = _paks;
             string? dir = Path.GetDirectoryName(meshPath);
-            var resolver = new WpfResourceResolver { Paks = _paks };
-            if (dir != null) { resolver.AddRoot(dir); var parent = Directory.GetParent(dir); if (parent != null) resolver.AddRoot(parent.FullName); }
-            resolver.IndexRoots();
+            if (dir != null) { _resolver.AddRoot(dir); var parent = Directory.GetParent(dir); if (parent != null) _resolver.AddRoot(parent.FullName); }
+            _resolver.IndexRoots();
             foreach (var sm in mesh.SubMeshes)
             {
-                var tex = resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                var tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
                 if (tex != null && tex.Length > 0) sm.TextureDds = tex;
             }
         }

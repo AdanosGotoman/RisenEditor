@@ -13,6 +13,7 @@ public partial class WorldIndexWindow : Window
     private readonly WorldIndex _index = new();
     private readonly WpfResourceResolver _resolver = new();
     public PakStore? Paks { get => _resolver.Paks; set => _resolver.Paks = value; }
+    public void AddAssetsRoot(string path) { _resolver.AddRoot(path); _resolver.IndexRoots(); }
 
     public WorldIndexWindow() { InitializeComponent(); }
 
@@ -63,7 +64,20 @@ public partial class WorldIndexWindow : Window
         else if (ext == ".secdat" || ext == ".sec")
         {
             SecDat sec = SecDat.Read(data);
-            // for secdat from pak we can't resolve siblings by disk path; load node/lrent by name via PAK in future
+            // resolve siblings from PAK when available
+            if (Paks != null)
+            {
+                foreach (string nf in sec.NodeFiles)
+                {
+                    var b = Paks.ReadByName(nf);
+                    if (b != null) LoadFromBytes(nf, b);
+                }
+                foreach (string lf in sec.LrentdatFiles)
+                {
+                    var b = Paks.ReadByName(lf);
+                    if (b != null) LoadFromBytes(lf, b);
+                }
+            }
         }
         else throw new NotSupportedException("Unsupported extension: " + ext);
         return _index.Instances.Count - before;
