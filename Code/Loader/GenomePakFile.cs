@@ -167,6 +167,15 @@ namespace GenomeWorldEditor.Code.Loader
             _init(Container);
         }
 
+        internal GenomePakDirectory(string dirName, GenomePakFilePart p2, GenomePak container, List<GenomePakFilePart> kids)
+        {
+            base.name = dirName ?? string.Empty;
+            base.parent = p2;
+            base.Attributes = GenomePakAttributes.GenomePakAttribute_Directory | GenomePakAttributes.GenomePakAttribute_Packed;
+            children = kids ?? new List<GenomePakFilePart>();
+            _init(container);
+        }
+
         public override int CompressedSize
         {
             get { int r = 0; foreach (GenomePakFilePart q in children) r += q.CompressedSize; return r; }
@@ -204,6 +213,20 @@ namespace GenomeWorldEditor.Code.Loader
             uncompSize = bR.ReadInt32();
             m_Stream = null;
             _init(Container);
+        }
+
+        internal GenomePakFile(string fileName, GenomePakFilePart p, GenomePak container, long off, long packed, long size, uint compression)
+        {
+            base.name = fileName ?? string.Empty;
+            base.parent = p;
+            base.Attributes = GenomePakAttributes.GenomePakAttribute_Packed;
+            encrypt = GenomePakEncryption.GenomePakEncryption_None;
+            Compression = (GenomePakCompression)compression;
+            offset = off;
+            compSize = (int)packed;
+            uncompSize = (int)size;
+            m_Stream = null;
+            _init(container);
         }
 
         protected GenomePakFile() { }
@@ -398,6 +421,23 @@ namespace GenomeWorldEditor.Code.Loader
             rootFolderLoc = F.Path.Replace(FileManager.g_pGamepath, "").ToLower().Replace(".pak", "") + "\\";
             m_Stream = F.Open(FileAccess.Read);
             BinaryReader bReader = new BinaryReader(m_Stream);
+
+            // G3V0 detection (ported from android-pak): magic "G3V0" at offset 4.
+            m_Stream.Position = 0L;
+            byte[] hdr = new byte[8];
+            int hr = m_Stream.Read(hdr, 0, 8);
+            bool isG3V0 = hr >= 8 && hdr[4] == (byte)'G' && hdr[5] == (byte)'3' && hdr[6] == (byte)'V' && hdr[7] == (byte)'0';
+            if (isG3V0)
+            {
+                m_Stream.Position = 0L;
+                byte[] data = ReadAllBytesCompat(m_Stream);
+                G3PakArchive pak = G3PakArchive.Read(data);
+                root = BuildG3V0Root(pak);
+                if (files != null) IndexFiles(root, files, DoOverwrite);
+                m_Stream.Position = 0L;
+                return;
+            }
+
             m_Stream.Position = 24L;
             long DataOffset = m_Stream.ReadLong();
             long RootOffset = m_Stream.ReadLong();
@@ -406,9 +446,13 @@ namespace GenomeWorldEditor.Code.Loader
             root = new GenomePakDirectory(bReader, null, this);
             if (files == null)
                 return;
+            IndexFiles(root, files, DoOverwrite);
+        }
 
+        private static void IndexFiles(GenomePakDirectory rootDir, Dictionary<string, GenomePakFile> files, bool doOverwrite)
+        {
             Stack<GenomePakDirectory> dirs = new Stack<GenomePakDirectory>();
-            dirs.Push(root);
+            dirs.Push(rootDir);
             while (dirs.Count != 0)
             {
                 GenomePakDirectory cd = dirs.Pop();
@@ -422,12 +466,60 @@ namespace GenomeWorldEditor.Code.Loader
                     {
                         if (!files.ContainsKey(q.nameCAP))
                             files.Add(q.nameCAP, (GenomePakFile)q);
-                        else if (DoOverwrite)
+                        else if (doOverwrite)
                             files[q.nameCAP] = (GenomePakFile)q;
                         else throw new Exception();
                     }
                 }
             }
+        }
+
+        private GenomePakDirectory BuildG3V0Root(G3PakArchive pak)
+        {
+            GenomePakDirectory rootDir = new GenomePakDirectory(string.Empty, null, this, new List<GenomePakFilePart>());
+            Dictionary<string, GenomePakDirectory> dirs = new Dictionary<string, GenomePakDirectory>(StringComparer.OrdinalIgnoreCase);
+            dirs[string.Empty] = rootDir;
+            for (int i = 0; i < pak.Entries.Count; i++)
+            {
+                G3PakArchive.Entry e = pak.Entries[i];
+                string name = (e.Name ?? string.Empty).Replace('\\', '/');
+                int slash = name.LastIndexOf('/');
+                string dir = slash >= 0 ? name.Substring(0, slash) : string.Empty;
+                string leaf = slash >= 0 ? name.Substring(slash + 1) : name;
+                GenomePakDirectory parent = EnsureG3Dir(rootDir, dirs, dir);
+                GenomePakFile pf = new GenomePakFile(leaf, parent, this, e.Offset, e.PackedSize, e.Size, e.Compression);
+                parent.Children.Add(pf);
+            }
+            return rootDir;
+        }
+
+        private GenomePakDirectory EnsureG3Dir(GenomePakDirectory rootDir, Dictionary<string, GenomePakDirectory> dirs, string dir)
+        {
+            if (string.IsNullOrEmpty(dir)) return rootDir;
+            GenomePakDirectory existing;
+            if (dirs.TryGetValue(dir, out existing)) return existing;
+            int slash = dir.LastIndexOf('/');
+            string parentDir = slash >= 0 ? dir.Substring(0, slash) : string.Empty;
+            string leaf = slash >= 0 ? dir.Substring(slash + 1) : dir;
+            GenomePakDirectory parent = EnsureG3Dir(rootDir, dirs, parentDir);
+            GenomePakDirectory node = new GenomePakDirectory(leaf, parent, this, new List<GenomePakFilePart>());
+            parent.Children.Add(node);
+            dirs[dir] = node;
+            return node;
+        }
+
+        private static byte[] ReadAllBytesCompat(Stream s)
+        {
+            if (s is MemoryStream)
+            {
+                MemoryStream ms0 = (MemoryStream)s;
+                return ms0.ToArray();
+            }
+            MemoryStream ms = new MemoryStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = s.Read(buf, 0, buf.Length)) > 0) ms.Write(buf, 0, n);
+            return ms.ToArray();
         }
 
         public Stream OpenFile(RPakFile f, FileAccess fA)
