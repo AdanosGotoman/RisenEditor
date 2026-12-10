@@ -9,9 +9,13 @@ internal sealed class WpfResourceResolver
 {
     private readonly List<string> _roots = new();
     private readonly Dictionary<string, string> _fileIndex = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _fileIndexFull = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, byte[]?> _texCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (PakStore.PakItem pak, G3PakArchive.Entry entry)> _pakIndex = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (PakStore.PakItem pak, G3PakArchive.Entry entry)> _pakIndexFull = new(StringComparer.OrdinalIgnoreCase);
     public PakStore? Paks { get; set; }
+    public int IndexedDiskFiles => _fileIndex.Count;
+    public int IndexedPakEntries => _pakIndex.Count;
 
     public void AddRoot(string path)
     {
@@ -23,7 +27,9 @@ internal sealed class WpfResourceResolver
     public void IndexRoots()
     {
         _fileIndex.Clear();
+        _fileIndexFull.Clear();
         _pakIndex.Clear();
+        _pakIndexFull.Clear();
         foreach (var root in _roots)
         {
             if (!Directory.Exists(root)) continue;
@@ -31,6 +37,8 @@ internal sealed class WpfResourceResolver
             {
                 string name = Path.GetFileName(file);
                 if (!_fileIndex.ContainsKey(name)) _fileIndex[name] = file;
+                string rel = file.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Replace('\\','/');
+                if (!_fileIndexFull.ContainsKey(rel)) _fileIndexFull[rel] = file;
             }
         }
         if (Paks != null)
@@ -39,9 +47,11 @@ internal sealed class WpfResourceResolver
             {
                 foreach (var e in pak.Archive.Entries)
                 {
-                    string leaf = Path.GetFileName((e.Name ?? "").Replace('\\','/'));
+                    string full = (e.Name ?? "").Replace('\\','/').TrimStart('/');
+                    string leaf = Path.GetFileName(full);
                     if (leaf.Length == 0) continue;
-                    if (!_pakIndex.ContainsKey(leaf)) _pakIndex[leaf] = (pak, e);
+                    if (!_pakIndex.ContainsKey(leaf)) _pakIndex[leaf] = (pak, e); // disk has priority via ResolveByName
+                    if (full.Length > 0 && !_pakIndexFull.ContainsKey(full)) _pakIndexFull[full] = (pak, e);
                 }
             }
         }
@@ -50,9 +60,10 @@ internal sealed class WpfResourceResolver
     public string? ResolveByName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
-        string leaf = Path.GetFileName(name.Replace('\\', '/'));
+        string norm = name.Replace('\\', '/').TrimStart('/');
+        if (_fileIndexFull.TryGetValue(norm, out var pfull)) return pfull;
+        string leaf = Path.GetFileName(norm);
         if (_fileIndex.TryGetValue(leaf, out var p)) return p;
-        // try direct in roots
         foreach (var root in _roots)
         {
             string c = Path.Combine(root, leaf);
@@ -131,7 +142,13 @@ internal sealed class WpfResourceResolver
         if (string.IsNullOrWhiteSpace(name)) return null;
         string? path = ResolveByName(name);
         if (path != null) { try { return File.ReadAllBytes(path); } catch { } }
-        string leaf = Path.GetFileName(name.Replace('\\','/'));
+        string norm = name.Replace('\\','/').TrimStart('/');
+        string leaf = Path.GetFileName(norm);
+        if (_pakIndexFull.TryGetValue(norm, out var foundFull))
+        {
+            if (foundFull.pak.VolumePaths.Length > 1) return foundFull.pak.Archive.ReadEntry(foundFull.entry, foundFull.pak.VolumePaths);
+            return foundFull.pak.Archive.ReadEntry(foundFull.entry, foundFull.pak.PakPath);
+        }
         if (_pakIndex.TryGetValue(leaf, out var found))
         {
             if (found.pak.VolumePaths.Length > 1) return found.pak.Archive.ReadEntry(found.entry, found.pak.VolumePaths);

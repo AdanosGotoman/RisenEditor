@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private bool _mouseDown;
     private System.Windows.Point _mouseDownPos;
     private bool _lmbDown;
+    private bool _dragged;
 
     public MainWindow()
     {
@@ -119,6 +120,7 @@ public partial class MainWindow : Window
         if (e.ChangedButton == System.Windows.Input.MouseButton.Left)
         {
             _lmbDown = true;
+            _dragged = false;
             _mouseDownPos = e.GetPosition((IInputElement)sender);
         }
         // RMB reserved for context menu in future
@@ -135,21 +137,42 @@ public partial class MainWindow : Window
         {
             _lmbDown = false;
             var p = e.GetPosition((IInputElement)sender);
-            if (Math.Abs(p.X - _mouseDownPos.X) < 3 && Math.Abs(p.Y - _mouseDownPos.Y) < 3)
+            if (!_dragged && Math.Abs(p.X - _mouseDownPos.X) < 3 && Math.Abs(p.Y - _mouseDownPos.Y) < 3)
                 TryPick(sender as FrameworkElement, p);
         }
     }
     private void Viewport_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (!_mouseDown || e.MiddleButton != System.Windows.Input.MouseButtonState.Pressed) return;
-        var p = e.GetPosition(this);
-        var dx = (float)(p.X - _lastMouse.X);
-        var dy = (float)(p.Y - _lastMouse.Y);
-        _lastMouse = p;
-        if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0)
-            _camera.Pan(dx, dy);
-        else
-            _camera.Orbit(dx * 0.01f, dy * 0.01f);
+        if (_mouseDown && e.MiddleButton == System.Windows.Input.MouseButtonState.Pressed)
+        {
+            var p = e.GetPosition(this);
+            var dx = (float)(p.X - _lastMouse.X);
+            var dy = (float)(p.Y - _lastMouse.Y);
+            _lastMouse = p;
+            if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0)
+                _camera.Pan(dx, dy);
+            else
+                _camera.Orbit(dx * 0.01f, dy * 0.01f);
+            return;
+        }
+        // LMB drag: move selected object (simple gizmo baseline, XZ plane)
+        if (_lmbDown && e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
+        {
+            var scene = MeshViewport.CurrentScene;
+            if (scene != null && scene.SelectedIndex >= 0)
+            {
+                var p = e.GetPosition(this);
+                var dx = (float)(p.X - _mouseDownPos.X);
+                var dy = (float)(p.Y - _mouseDownPos.Y);
+                if (Math.Abs(dx) > 2 || Math.Abs(dy) > 2)
+                {
+                    _dragged = true;
+                    _mouseDownPos = p;
+                    float s = _camera.Distance * 0.002f;
+                    MeshViewport.MoveSelected(new System.Numerics.Vector3(dx * s, 0, dy * s));
+                }
+            }
+        }
     }
     private void Viewport_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {

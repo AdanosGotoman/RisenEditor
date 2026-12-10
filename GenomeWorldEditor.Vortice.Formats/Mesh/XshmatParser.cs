@@ -17,6 +17,10 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         public string FileExt = string.Empty;
         public readonly List<string> Strings = new List<string>();
         public readonly List<string> TextureHints = new List<string>();
+        public string DiffuseTexture = string.Empty;
+        public string NormalTexture = string.Empty;
+        public string SpecularTexture = string.Empty;
+        public bool HasAlphaHint;
     }
 
     public static class XshmatParser
@@ -52,11 +56,19 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             {
                 string s = res.Strings[i];
                 string low = s.ToLowerInvariant();
-                if (low.EndsWith(".ximg") || low.EndsWith("._ximg") || low.EndsWith(".dds") || low.EndsWith(".tga") || low.EndsWith(".png") || low.EndsWith(".jpg") || low.Contains("diff") || low.Contains("norm") || low.Contains("spec"))
+                bool isTex = low.EndsWith(".ximg") || low.EndsWith("._ximg") || low.EndsWith(".dds") || low.EndsWith(".tga") || low.EndsWith(".png") || low.EndsWith(".jpg");
+                bool looks = isTex || low.Contains("diff") || low.Contains("norm") || low.Contains("spec");
+                if (looks && seen.Add(s)) res.TextureHints.Add(s);
+                if (isTex)
                 {
-                    if (seen.Add(s)) res.TextureHints.Add(s);
+                    if (res.DiffuseTexture.Length == 0 && (low.Contains("diff") || low.Contains("albedo") || low.Contains("_d.") || low.Contains("_c."))) res.DiffuseTexture = s;
+                    if (res.NormalTexture.Length == 0 && (low.Contains("norm") || low.Contains("_n.") || low.Contains("nrm"))) res.NormalTexture = s;
+                    if (res.SpecularTexture.Length == 0 && (low.Contains("spec") || low.Contains("_s."))) res.SpecularTexture = s;
+                    if (low.Contains("alpha") || low.Contains("mask") || low.Contains("opacity")) res.HasAlphaHint = true;
                 }
+                if (low.Contains("alpha") || low.Contains("opacity") || low.Contains("blend")) res.HasAlphaHint = true;
             }
+            if (res.DiffuseTexture.Length == 0 && res.TextureHints.Count > 0) res.DiffuseTexture = res.TextureHints[0];
             return res;
         }
 
