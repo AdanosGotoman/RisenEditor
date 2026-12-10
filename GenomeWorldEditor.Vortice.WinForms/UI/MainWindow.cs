@@ -296,13 +296,23 @@ public partial class MainWindow : Form
     {
         using var dlg = new OpenFileDialog
         {
-            Filter = "Genome mesh (*.xcmsh;*.xskn;*.xmsh)|*.xcmsh;*.xskn;*.xmsh|All files (*.*)|*.*",
+            Filter = "Genome mesh (*.xcmsh;*.xskn;*.xmsh;*.xact;*._xmac)|*.xcmsh;*.xskn;*.xmsh;*.xact;*._xmac|All files (*.*)|*.*",
             Title = "Open mesh"
         };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
         try
         {
-            XmshData mesh = XmshParser.Parse(dlg.FileName);
+            string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
+            XmshData mesh;
+            if (ext == ".xact" || ext == "._xmac")
+            {
+                var act = XactGeometryParser.Parse(dlg.FileName);
+                mesh = ToXmshData(act);
+            }
+            else
+            {
+                mesh = XmshParser.Parse(dlg.FileName);
+            }
             var sb = new StringBuilder();
             sb.AppendLine($"File: {dlg.FileName}");
             sb.AppendLine($"SubMeshes: {mesh.SubMeshes.Count}");
@@ -319,7 +329,7 @@ public partial class MainWindow : Form
             // Load into viewport
             MeshViewport.SetMesh(BuildLoadedMesh(mesh));
 
-            var res = MessageBox.Show(this, sb.ToString() + Environment.NewLine + "Export OBJ?", "XMSH loaded", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            var res = MessageBox.Show(this, sb.ToString() + Environment.NewLine + "Export OBJ?", "Mesh loaded", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (res == DialogResult.Yes)
             {
                 using var sfd = new SaveFileDialog { Filter = "OBJ (*.obj)|*.obj", FileName = Path.GetFileNameWithoutExtension(dlg.FileName) + ".obj" };
@@ -334,6 +344,22 @@ public partial class MainWindow : Form
         {
             MessageBox.Show(this, ex.ToString(), "Mesh open error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    private static XmshData ToXmshData(XactMeshData act)
+    {
+        var mesh = new XmshData();
+        for (int i = 0; i < act.SubMeshes.Count; i++)
+        {
+            var s = act.SubMeshes[i];
+            var sm = new XmshData.SubMesh();
+            sm.MaterialName = s.MaterialName;
+            sm.Positions.AddRange(s.Positions);
+            sm.Uvws.AddRange(s.Uvws);
+            sm.Indices.AddRange(s.Indices);
+            mesh.SubMeshes.Add(sm);
+        }
+        return mesh;
     }
 
     private static LoadedMeshData BuildLoadedMesh(XmshData mesh)
