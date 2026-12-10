@@ -22,6 +22,7 @@
             <Button Margin="0,0,8,0" Padding="10,4" Content="PAK Browser..." Click="PakBrowser_Click" />
             <Button Margin="0,0,8,0" Padding="10,4" Content="Add Data Folder..." Click="AddDataFolder_Click" />
             <Button Margin="0,0,8,0" Padding="10,4" Content="VFS..." Click="Vfs_Click" />
+            <Button Margin="0,0,8,0" Padding="10,4" Content="VFS..." Click="Vfs_Click" />
             <Button Margin="0,0,8,0" Padding="10,4" Content="Open World..." Click="OpenWorld_Click" />
             <Button Margin="0,0,8,0" Padding="10,4" Content="World Index..." Click="WorldIndex_Click" />
             <Button Margin="0,0,8,0" Padding="10,4" Content="Open XMSH..." Click="OpenMesh_Click" />

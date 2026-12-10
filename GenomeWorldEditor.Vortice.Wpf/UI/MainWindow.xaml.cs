@@ -354,6 +354,12 @@ public partial class MainWindow : Window
 
     private void Vfs_Click(object sender, RoutedEventArgs e)
     {
+        var w = new VfsWindow(_resolver, _paks) { Owner = this };
+        w.Show();
+    }
+
+    private void Vfs_Click(object sender, RoutedEventArgs e)
+    {
         _resolver.Paks = _paks;
         _resolver.IndexRoots();
         new VfsWindow(_resolver) { Owner = this }.Show();
