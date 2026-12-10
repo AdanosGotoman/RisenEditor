@@ -14,6 +14,10 @@ public static class MeshViewport
     public static void SetMesh(LoadedMeshData? data) => LoadedMeshRenderer.SetMesh(data);
     public static void SetTextureDds(byte[]? ddsBytes) => LoadedMeshRenderer.SetTextureDds(ddsBytes);
     public static void SetScene(LoadedScene? scene) => LoadedMeshRenderer.SetScene(scene);
+    public static LoadedScene? CurrentScene => LoadedMeshRenderer.CurrentScene;
+    public static int Pick(float sx, float sy, float width, float height, CameraSettings cam) => LoadedMeshRenderer.Pick(sx, sy, width, height, cam);
+    public static void Select(int index) => LoadedMeshRenderer.Select(index);
+    public static void FocusSelected(CameraSettings cam) => LoadedMeshRenderer.FocusSelected(cam);
 }
 
 public sealed class LoadedMeshData
@@ -38,10 +42,14 @@ public sealed class LoadedScene
         public LoadedMeshData Mesh = new LoadedMeshData();
         public Matrix4x4 Transform = Matrix4x4.Identity;
         public byte[]? TextureDds;
+        public Vector3 WorldCenter;
+        public float WorldRadius = 1f;
+        public string Name = string.Empty;
     }
     public readonly List<Item> Items = new List<Item>();
     public Vector3 Center;
     public float Radius = 1f;
+    public int SelectedIndex = -1;
 }
 
 internal sealed class LoadedMeshRenderer : ISceneLayer
@@ -54,18 +62,65 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private static LoadedScene? _pendingScene;
     private static byte[]? _pendingDds;
     private static readonly object _lock = new();
+    private static LoadedScene? _activeScene;
+
+    public static LoadedScene? CurrentScene { get { lock(_lock) return _activeScene; } }
 
     public static void SetMesh(LoadedMeshData? data)
     {
-        lock (_lock) { _pendingMesh = data; _pendingScene = null; }
+        lock (_lock) { _pendingMesh = data; _pendingScene = null; _activeScene = null; }
     }
     public static void SetScene(LoadedScene? scene)
     {
-        lock (_lock) { _pendingScene = scene; _pendingMesh = null; }
+        lock (_lock) { _pendingScene = scene; _pendingMesh = null; _activeScene = scene; }
     }
     public static void SetTextureDds(byte[]? ddsBytes)
     {
         lock (_lock) _pendingDds = ddsBytes;
+    }
+    public static void Select(int index)
+    {
+        lock (_lock) { if (_activeScene != null) _activeScene.SelectedIndex = index; }
+    }
+    public static void FocusSelected(CameraSettings cam)
+    {
+        LoadedScene? s; lock(_lock) s = _activeScene;
+        if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
+        var it = s.Items[s.SelectedIndex];
+        cam.Target = it.WorldCenter;
+        cam.Distance = Math.Max(2f, it.WorldRadius * 3f);
+    }
+    public static int Pick(float sx, float sy, float width, float height, CameraSettings cam)
+    {
+        LoadedScene? s; lock(_lock) s = _activeScene;
+        if (s == null || width <= 0 || height <= 0) return -1;
+        // build ray in world space
+        float x = (2f * sx / width - 1f);
+        float y = (1f - 2f * sy / height);
+        float aspect = width / height;
+        var proj = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 4, aspect, 0.1f, 100000f);
+        var view = Matrix4x4.CreateLookAt(cam.GetEye(), cam.Target, new Vector3(cam.UpX, cam.UpY, cam.UpZ));
+        if (!Matrix4x4.Invert(view * proj, out var inv)) return -1;
+        var near = Vector4.Transform(new Vector4(x, y, 0f, 1f), inv);
+        var far = Vector4.Transform(new Vector4(x, y, 1f, 1f), inv);
+        Vector3 n = new Vector3(near.X/near.W, near.Y/near.W, near.Z/near.W);
+        Vector3 f = new Vector3(far.X/far.W, far.Y/far.W, far.Z/far.W);
+        Vector3 dir = Vector3.Normalize(f - n);
+        int best = -1; float bestT = float.MaxValue;
+        for (int i = 0; i < s.Items.Count; i++)
+        {
+            var it = s.Items[i];
+            // ray-sphere
+            Vector3 oc = n - it.WorldCenter;
+            float b = Vector3.Dot(oc, dir);
+            float c = Vector3.Dot(oc, oc) - it.WorldRadius * it.WorldRadius;
+            float h = b*b - c;
+            if (h < 0) continue;
+            float t = -b - MathF.Sqrt(h);
+            if (t < 0) t = -b + MathF.Sqrt(h);
+            if (t >= 0 && t < bestT) { bestT = t; best = i; }
+        }
+        return best;
     }
 
     private readonly ID3D11Device1 _device;

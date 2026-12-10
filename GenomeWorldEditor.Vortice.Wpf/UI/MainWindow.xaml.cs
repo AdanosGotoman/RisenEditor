@@ -25,6 +25,8 @@ public partial class MainWindow : Window
     private readonly WpfResourceResolver _resolver = new();
     private System.Windows.Point _lastMouse;
     private bool _mouseDown;
+    private System.Windows.Point _mouseDownPos;
+    private bool _lmbDown;
 
     public MainWindow()
     {
@@ -35,6 +37,7 @@ public partial class MainWindow : Window
         renderer = scene.CreateRenderer(waitForVBlank: false);
         DrawCommands.ItemsSource = drawTarget.Commands;
         frameTimer.Tick += RenderFrame;
+        this.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.F) MeshViewport.FocusSelected(_camera); };
 
         LeftViewport.MouseWheel += Viewport_MouseWheel;
         RightViewport.MouseWheel += Viewport_MouseWheel;
@@ -52,7 +55,7 @@ public partial class MainWindow : Window
         reset.Click += (_, _) => { _camera.Distance = 25f; };
         var status = new MenuItem { Header = "Viewport Status" };
         status.Click += (_, _) => MessageBox.Show(this, $"Target={_camera.Target}\nDistance={_camera.Distance}\nYaw={_camera.Yaw}\nPitch={_camera.Pitch}", "Viewport");
-        cm.Items.Add(focus); cm.Items.Add(reset); cm.Items.Add(status);
+        cm.Items.Add(focusSel); cm.Items.Add(focus); cm.Items.Add(reset); cm.Items.Add(status);
         LeftViewport.ContextMenu = cm;
         RightViewport.ContextMenu = cm;
     }
@@ -104,6 +107,11 @@ public partial class MainWindow : Window
             ((System.Windows.UIElement)sender).CaptureMouse();
             e.Handled = true;
         }
+        if (e.ChangedButton == System.Windows.Input.MouseButton.Left)
+        {
+            _lmbDown = true;
+            _mouseDownPos = e.GetPosition((IInputElement)sender);
+        }
         // RMB reserved for context menu in future
     }
     private void Viewport_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -113,6 +121,13 @@ public partial class MainWindow : Window
             _mouseDown = false;
             ((System.Windows.UIElement)sender).ReleaseMouseCapture();
             e.Handled = true;
+        }
+        if (e.ChangedButton == System.Windows.Input.MouseButton.Left && _lmbDown)
+        {
+            _lmbDown = false;
+            var p = e.GetPosition((IInputElement)sender);
+            if (Math.Abs(p.X - _mouseDownPos.X) < 3 && Math.Abs(p.Y - _mouseDownPos.Y) < 3)
+                TryPick(sender as FrameworkElement, p);
         }
     }
     private void Viewport_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
@@ -130,6 +145,23 @@ public partial class MainWindow : Window
     private void Viewport_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
         _camera.Zoom(e.Delta);
+    }
+
+    private void TryPick(FrameworkElement? viewport, System.Windows.Point p)
+    {
+        if (viewport == null) return;
+        int idx = MeshViewport.Pick((float)p.X, (float)p.Y, (float)viewport.ActualWidth, (float)viewport.ActualHeight, _camera);
+        MeshViewport.Select(idx);
+        var scene = MeshViewport.CurrentScene;
+        if (scene != null && idx >= 0 && idx < scene.Items.Count)
+        {
+            var it = scene.Items[idx];
+            DeviceInfo.Text = $"Selected [{idx}] {it.Name} center={it.WorldCenter} r={it.WorldRadius:0.##}";
+        }
+        else
+        {
+            DeviceInfo.Text = "No selection";
+        }
     }
 
     private void OpenPak_Click(object sender, RoutedEventArgs e)
