@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\GenomeWorldEditor.Vortice.Core\GenomeWorldEditor.Vortice.Core.csproj" />
+    <ProjectReference Include="..\GenomeWorldEditor.Vortice.Formats\GenomeWorldEditor.Vortice.Formats.csproj" />
   </ItemGroup>
 
   <ItemGroup>
