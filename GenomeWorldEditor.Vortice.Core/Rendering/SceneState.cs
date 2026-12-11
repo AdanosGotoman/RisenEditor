@@ -24,6 +24,7 @@ internal sealed class SceneState : IDrawTarget, ISceneVisibility
         }
 
         Commands = Array.AsReadOnly([.. commands, new DrawCommand(All, "Draw all")]);
+        selectedName = All; // default: draw everything
     }
 
     public IReadOnlyList<DrawCommand> Commands { get; }
