@@ -3335,3 +3335,27 @@
 [14:48:25]   texture not found for material: G3_Nature_Ground_Path_02_B.xshmat
 [14:48:25] Textures bound: 0/6 (roots=7 paks=0)
 [14:48:25] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<88246,44  -12166,047  3372,8955> radius=8410,87
+[14:50:49] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[14:50:53] Import Mesh: open dialog
+[14:50:54] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_19.xcmsh
+[14:50:54]   size=4747 header=47-45-4E-4F-4D-46-4C-45-01-00-14-12-00-00-01-00
+[14:50:54]   parsed: subs=1
+[14:50:54]   texture not found for material: G3_Nature_Dunes_PlainSand_02_D.xshmat
+[14:50:54] Textures bound: 0/1 (roots=3 paks=0)
+[14:50:54] Mesh loaded: G3_Myrtana_Landscape_Cell_19.xcmsh subs=1 center=<119690,51  -100680,06  -6096,311> radius=9962,42
+[14:51:04] Gizmo: OFF
+[14:51:05] Gizmo: ON
+[14:51:06] Gizmo: OFF
+[14:51:07] Gizmo: ON
+[14:51:09] Pick: no selection
+[14:51:10] Wireframe: ON
+[14:51:12] Wireframe: OFF
+[14:51:12] BBox: ON
+[14:51:20] BBox: OFF
+[14:51:21] Textures: OFF
+[14:52:20] PAK open error: System.IO.InvalidDataException: not a G3V0 PAK
+   at GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.ValidateHeader(Byte[] data, List`1 outLog) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Pak\G3PakArchive.cs:line 78
+   at GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Read(Stream stream, List`1 log) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Pak\G3PakArchive.cs:line 46
+   at GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Read(String path) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Pak\G3PakArchive.cs:line 37
+   at GenomeWorldEditor.Dx11.Wpf.UI.PakStore.Add(String path) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\PakStore.cs:line 21
+   at GenomeWorldEditor.Dx11.Wpf.UI.MainWindow.OpenPak_Click(Object sender, RoutedEventArgs e) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\MainWindow.xaml.cs:line 296
