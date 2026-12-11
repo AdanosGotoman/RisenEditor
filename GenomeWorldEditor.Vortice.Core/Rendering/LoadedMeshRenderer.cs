@@ -130,10 +130,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         LoadedScene? s; lock(_lock) s = _activeScene;
         if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return -1;
         var it = s.Items[s.SelectedIndex];
-        float size = Math.Max(0.5f, it.WorldRadius * 0.3f);
+        float size = Math.Max(0.5f, it.WorldRadius * 0.6f);
         Vector3 c = it.WorldCenter;
         Vector3[] dirs = { new Vector3(1,0,0), new Vector3(0,1,0), new Vector3(0,0,1) };
-        int best = -1; float bestDist = 12f; // pixels
+        int best = -1; float bestDist = 16f; // pixels
         for (int i=0;i<3;i++)
         {
             var p0 = Project(c, width, height, cam);
@@ -318,7 +318,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             for (int i = 0; i < _sceneGpu.Count; i++)
             {
                 var gi = _sceneGpu[i];
-                Matrix4x4 world = gi.Transform;
+                Matrix4x4 world = (_currentScene.Items.Count > i) ? _currentScene.Items[i].Transform : gi.Transform;
                 _transform.Write(frame.Context, world * frame.Camera.CubeViewProjection(frame.Aspect));
                 for (int j = 0; j < gi.Subs.Count; j++)
                 {

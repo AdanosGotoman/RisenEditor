@@ -110,7 +110,9 @@ internal sealed class WpfResourceResolver
     {
         if (string.IsNullOrWhiteSpace(materialName)) return null;
         string matLeaf = Path.GetFileName(materialName.Replace('\\', '/'));
-        string[] matNames = { matLeaf, Path.ChangeExtension(matLeaf, "._xmat"), Path.ChangeExtension(matLeaf, ".xshmat"), matLeaf + "._xmat" };
+        string baseName = Path.GetFileNameWithoutExtension(matLeaf);
+        if (baseName.EndsWith("_mat", StringComparison.OrdinalIgnoreCase)) baseName = baseName.Substring(0, baseName.Length - 4);
+        string[] matNames = { matLeaf, baseName + ".xshmat", baseName + "._xmat", baseName + ".xmat", Path.ChangeExtension(matLeaf, ".xshmat"), Path.ChangeExtension(matLeaf, "._xmat") };
         foreach (var mn in matNames.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             try
@@ -123,25 +125,33 @@ internal sealed class WpfResourceResolver
                 var info = new MaterialTexInfo { HasAlpha = mat.HasAlphaHint };
                 string? diff = mat.DiffuseTexture.Length > 0 ? mat.DiffuseTexture : mat.TextureHints.FirstOrDefault();
                 if (!string.IsNullOrWhiteSpace(diff))
-                {
-                    info.DiffuseDds = TryLoadTextureByName(diff) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(diff), ".ximg"));
-                }
+                    info.DiffuseDds = TryLoadTextureByName(diff) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(diff), ".ximg")) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(diff), "._ximg"));
                 if (!string.IsNullOrWhiteSpace(mat.NormalTexture))
                     info.NormalDds = TryLoadTextureByName(mat.NormalTexture) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(mat.NormalTexture), ".ximg"));
                 if (!string.IsNullOrWhiteSpace(mat.SpecularTexture))
                     info.SpecularDds = TryLoadTextureByName(mat.SpecularTexture) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(mat.SpecularTexture), ".ximg"));
                 if (info.DiffuseDds != null || info.NormalDds != null || info.SpecularDds != null) return info;
-                // fallback to any hint
                 foreach (var hint in mat.TextureHints)
                 {
-                    var tex = TryLoadTextureByName(hint) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(hint), ".ximg"));
+                    var tex = TryLoadTextureByName(hint) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(hint), ".ximg")) ?? TryLoadTextureByName(Path.ChangeExtension(Path.GetFileName(hint), "._ximg"));
                     if (tex != null && tex.Length > 0) { info.DiffuseDds = tex; return info; }
                 }
             }
             catch { }
         }
-        var fb = TryLoadTextureByName(Path.ChangeExtension(matLeaf, ".ximg")) ?? TryLoadTextureByName(Path.ChangeExtension(matLeaf, "._ximg"));
-        return fb != null ? new MaterialTexInfo { DiffuseDds = fb } : null;
+        // direct texture-name fallbacks (material name may map to image name)
+        string[] texFallbacks = {
+            baseName + "._ximg", baseName + ".ximg", baseName + ".dds",
+            baseName + "_DIFF._ximg", baseName + "_DIFF.ximg",
+            baseName + "_D._ximg", baseName + "_D.ximg",
+            baseName + "_C._ximg", baseName + "_C.ximg",
+        };
+        foreach (var tf in texFallbacks.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var fb = TryLoadTextureByName(tf);
+            if (fb != null && fb.Length > 0) return new MaterialTexInfo { DiffuseDds = fb };
+        }
+        return null;
     }
 
     public byte[]? TryLoadTextureDdsForMaterial(string? materialName)
