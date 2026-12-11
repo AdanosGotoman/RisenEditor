@@ -215,25 +215,67 @@ internal sealed class WpfResourceResolver
         string key = Path.GetFileName(name.Replace('\\','/'));
         if (_texCache.TryGetValue(key, out var cached)) return cached;
         byte[]? result = null;
-        string? texPath = ResolveByName(name);
-        if (texPath != null)
+
+        // build candidate names: original + compiled G3 variants (._ximg/.ximg/.dds)
+        var candidates = new List<string>();
+        candidates.Add(name);
+        string leaf = Path.GetFileName(name.Replace('\\','/'));
+        string baseNoExt = Path.GetFileNameWithoutExtension(leaf);
+        // G3 compiled textures are usually ._ximg; also try .ximg/.dds
+        foreach (var ext in new[] { "._ximg", ".ximg", ".dds" })
         {
-            string texExt = Path.GetExtension(texPath).ToLowerInvariant();
-            if (texExt == ".ximg" || texExt == "._ximg") { try { result = XimgParser.Parse(texPath).Payload; } catch { result = null; } }
-            else if (texExt == ".dds") { try { result = File.ReadAllBytes(texPath); } catch { result = null; } }
+            candidates.Add(baseNoExt + ext);
+            candidates.Add(Path.ChangeExtension(leaf, ext));
         }
-        if (result == null)
+        // also try without any extension weirdness
+        candidates.Add(baseNoExt);
+
+        foreach (var cand in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            byte[]? data = ReadBytesByName(name);
+            // try disk path
+            string? texPath = ResolveByName(cand);
+            if (texPath != null)
+            {
+                result = LoadTextureBytesFromPath(texPath);
+                if (result != null && result.Length > 0) break;
+            }
+            // try pak bytes
+            byte[]? data = ReadBytesByName(cand);
             if (data != null)
             {
-                string ext = Path.GetExtension(name).ToLowerInvariant();
-                if (ext == ".ximg" || ext == "._ximg") { try { result = XimgParser.Parse(data).Payload; } catch { result = null; } }
-                else if (ext == ".dds") result = data;
+                string ext = Path.GetExtension(cand).ToLowerInvariant();
+                result = DecodeTextureBytes(data, ext);
+                if (result != null && result.Length > 0) break;
             }
         }
+
         _texCache[key] = result;
         return result;
+    }
+
+    private static byte[]? LoadTextureBytesFromPath(string texPath)
+    {
+        try
+        {
+            string texExt = Path.GetExtension(texPath).ToLowerInvariant();
+            if (texExt == ".ximg" || texExt == "._ximg") return XimgParser.Parse(texPath).Payload;
+            if (texExt == ".dds") return File.ReadAllBytes(texPath);
+            // try as ximg anyway (some G3 files have odd naming)
+            if (texExt == ".tga" || texExt == ".png" || texExt == ".jpg") return null;
+        }
+        catch { }
+        return null;
+    }
+
+    private static byte[]? DecodeTextureBytes(byte[] data, string ext)
+    {
+        try
+        {
+            if (ext == ".ximg" || ext == "._ximg") return XimgParser.Parse(data).Payload;
+            if (ext == ".dds") return data;
+        }
+        catch { }
+        return null;
     }
 
     public LoadedMeshData? LoadMeshByName(string? meshName)
