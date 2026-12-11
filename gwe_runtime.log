@@ -1,17 +1,33 @@
-[17:59:30] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[17:59:33] Import Mesh: open dialog
-[17:59:34] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_19.xnvmsh
-[17:59:34]   size=2219 header=47-45-4E-4F-4D-46-4C-45-01-00-6D-08-00-00-01-00
-[17:59:34] Mesh import error: System.ArgumentException: not xcmsh: eCResourceCollisionMesh_PS
+[18:34:44] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[18:34:50] Import Mesh: open dialog
+[18:34:53] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Vangard_01\G3_Myrtana_Vangard_Castle_01.xcmsh
+[18:34:53]   size=8707357 header=47-45-4E-4F-4D-46-4C-45-01-00-83-DB-84-00-01-00
+[18:34:53]   parsed: subs=9
+[18:34:53]   texture bound: G3_Architecture_Bricks_03_B.xshmat
+[18:34:53]   texture bound: G3_Architecture_Bricks_04_B.xshmat
+[18:34:53]   texture bound: G3_Architecture_GlassPainting_01_A.xshmat
+[18:34:53]   texture bound: G3_Architecture_GroundStone_02_A.xshmat
+[18:34:53]   texture bound: G3_Architecture_Rooftile_01_A.xshmat
+[18:34:53]   texture bound: G3_Architecture_Wood_07_A.xshmat
+[18:34:53]   texture bound: G3_Architecture_Wood_09_A.xshmat
+[18:34:53]   texture bound: G3_Nature_Wall_Stone_02_A.xshmat
+[18:34:53]   texture bound: G3_Nature_Wall_Stone_12_F.xshmat
+[18:34:53] Textures bound: 9/9 (roots=12 paks=0)
+[18:34:53] Mesh loaded: G3_Myrtana_Vangard_Castle_01.xcmsh subs=9 center=<-246,52734  -88,36133  486,04993> radius=2576,79
+[18:34:59] Gizmo: ON
+[18:35:00] Pick: no selection
+[18:35:24] BBox: ON
+[18:35:29] BBox: OFF
+[18:35:30] Wireframe: ON
+[18:35:37] Wireframe: OFF
+[18:35:39] Reset view
+[18:35:39]   camera: target=<-246,52734  -88,36133  486,04993> dist=5668,93
+[18:35:42] Scene cleared.
+[18:35:45] Import Actor: open dialog
+[18:35:52] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
+[18:35:52]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
+[18:35:52] Mesh import error: System.ArgumentException: not xcmsh: <null>
    at GenomeWorldEditor.Dx11.Formats.Mesh.XmshParser.ReadG3Mesh(Byte[] data) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Mesh\XmshParser.cs:line 65
    at GenomeWorldEditor.Dx11.Formats.Mesh.XmshParser.Parse(Byte[] data) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Mesh\XmshParser.cs:line 27
    at GenomeWorldEditor.Dx11.Formats.Mesh.XmshParser.Parse(String path) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Mesh\XmshParser.cs:line 33
-   at GenomeWorldEditor.Dx11.Wpf.UI.MainWindow.LoadMeshFile(String path) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\MainWindow.xaml.cs:line 433
-[17:59:41] Import Mesh: open dialog
-[17:59:43] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_45.xnvmsh
-[17:59:43]   size=737 header=47-45-4E-4F-4D-46-4C-45-01-00-A3-02-00-00-01-00
-[17:59:43] Mesh import error: System.ArgumentException: not xcmsh: eCResourceCollisionMesh_PS
-   at GenomeWorldEditor.Dx11.Formats.Mesh.XmshParser.ReadG3Mesh(Byte[] data) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Mesh\XmshParser.cs:line 65
-   at GenomeWorldEditor.Dx11.Formats.Mesh.XmshParser.Parse(Byte[] data) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Mesh\XmshParser.cs:line 27
-   at GenomeWorldEditor.Dx11.Formats.Mesh.XmshParser.Parse(String path) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Mesh\XmshParser.cs:line 33
-   at GenomeWorldEditor.Dx11.Wpf.UI.MainWindow.LoadMeshFile(String path) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\MainWindow.xaml.cs:line 433
+   at GenomeWorldEditor.Dx11.Wpf.UI.MainWindow.LoadMeshFile(String path) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\MainWindow.xaml.cs:line 457
