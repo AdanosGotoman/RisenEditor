@@ -49,7 +49,7 @@
 
         <TextBlock x:Name="DeviceInfo"
                    Grid.Row="1"
-                   Margin="0,2,0,10"
+                   Margin="0,30,0,10"
                    TextWrapping="Wrap" />
 
         <Grid Grid.Row="2">
