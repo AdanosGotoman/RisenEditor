@@ -128,6 +128,8 @@ public partial class MainWindow : Window
         ViewportHost.SizeChanged += (_, _) => PositionOverlay();
         this.LocationChanged += (_, _) => PositionOverlay();
         this.SizeChanged += (_, _) => PositionOverlay();
+        this.StateChanged += (_, _) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(PositionOverlay));
+        ViewportHost.LayoutUpdated += (_, _) => PositionOverlay();
     }
 
     private void PositionOverlay()
@@ -137,8 +139,18 @@ public partial class MainWindow : Window
             if (ViewportOverlay == null || ViewportHost == null) return;
             ViewportOverlay.PlacementTarget = ViewportHost;
             ViewportOverlay.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
-            ViewportOverlay.HorizontalOffset = Math.Max(0, ViewportHost.ActualWidth - 150);
+            double w = ViewportHost.ActualWidth;
+            if (w <= 0) return;
+            // keep overlay inside top-right corner of viewport
+            ViewportOverlay.HorizontalOffset = Math.Max(0, w - 150);
             ViewportOverlay.VerticalOffset = 8;
+            // force popup to re-evaluate position
+            if (ViewportOverlay.IsOpen)
+            {
+                var ho = ViewportOverlay.HorizontalOffset;
+                ViewportOverlay.HorizontalOffset = ho + 0.1;
+                ViewportOverlay.HorizontalOffset = ho;
+            }
         }
         catch { }
     }
