@@ -280,7 +280,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 RenderTargetWriteMask = ColorWriteEnable.All
             };
             _alphaBlend = device.CreateBlendState(bd);
-            _rsSolid = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.Back, FillMode = FillMode.Solid, DepthClipEnable = true });
+            _rsSolid = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Solid, DepthClipEnable = true });
             _rsWire = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Wireframe, DepthClipEnable = true });
             _tex = CreateCheckerboard(device);
             _srv = device.CreateShaderResourceView(_tex);

@@ -15,8 +15,10 @@ internal sealed class GizmoRenderer : ISceneLayer
     private readonly ID3D11Device1 _device;
     private readonly ShaderPipeline _pipeline = null!;
     private readonly MatrixBuffer _transform = null!;
-    private ID3D11Buffer? _vb;
-    private uint _count;
+    private ID3D11Buffer? _lineVb;
+    private uint _lineCount;
+    private ID3D11Buffer? _triVb;
+    private uint _triCount;
 
     public GizmoRenderer(ID3D11Device1 device)
     {
@@ -38,18 +40,18 @@ internal sealed class GizmoRenderer : ISceneLayer
         bool drawBBox = MeshViewport.ShowBBox && scene.Items.Count > 0;
         if (!drawGizmo && !drawBBox) return;
 
-        var verts = new List<VertexPositionColor>(256);
+        var lines = new List<VertexPositionColor>(256);
+        var tris = new List<VertexPositionColor>(1024);
 
         if (drawBBox)
         {
             var col = new Vortice.Mathematics.Color4(1f, 1f, 0.2f, 1f);
             var selCol = new Vortice.Mathematics.Color4(1f, 0.5f, 0.1f, 1f);
-            // draw bounds for selected or for all (limit)
             int max = Math.Min(scene.Items.Count, 200);
             for (int i = 0; i < max; i++)
             {
                 var it = scene.Items[i];
-                AddBox(verts, it.WorldCenter, it.WorldRadius, i == scene.SelectedIndex ? selCol : col);
+                AddBox(lines, it.WorldCenter, it.WorldRadius, i == scene.SelectedIndex ? selCol : col);
             }
         }
 
@@ -57,26 +59,82 @@ internal sealed class GizmoRenderer : ISceneLayer
         {
             var it = scene.Items[scene.SelectedIndex];
             Vector3 c = it.WorldCenter;
-            float s = Math.Max(0.5f, it.WorldRadius * 0.3f);
-            var red = new Vortice.Mathematics.Color4(1,0,0,1);
-            var green = new Vortice.Mathematics.Color4(0,1,0,1);
-            var blue = new Vortice.Mathematics.Color4(0,0,1,1);
-            verts.Add(new(c, red)); verts.Add(new(c + new Vector3(s,0,0), red));
-            verts.Add(new(c, green)); verts.Add(new(c + new Vector3(0,s,0), green));
-            verts.Add(new(c, blue)); verts.Add(new(c + new Vector3(0,0,s), blue));
+            float len = Math.Max(0.5f, it.WorldRadius * 0.6f);
+            float shaftR = Math.Max(0.01f, len * 0.03f);
+            float headLen = len * 0.25f;
+            float headR = len * 0.08f;
+            AddArrow(tris, c, new Vector3(1,0,0), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.9f,0.2f,0.2f,1));
+            AddArrow(tris, c, new Vector3(0,1,0), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.2f,0.9f,0.2f,1));
+            AddArrow(tris, c, new Vector3(0,0,1), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.2f,0.4f,1f,1));
         }
-
-        if (verts.Count == 0) return;
-        _vb?.Dispose();
-        _vb = _device.CreateBuffer(verts.ToArray(), BindFlags.VertexBuffer);
-        _count = (uint)verts.Count;
 
         _pipeline.Bind(frame.Context);
         _transform.Write(frame.Context, frame.Camera.CubeViewProjection(frame.Aspect));
         frame.Context.VSSetConstantBuffer(1, _transform.Buffer);
-        frame.Context.IASetPrimitiveTopology(PrimitiveTopology.LineList);
-        frame.Context.IASetVertexBuffer(0, _vb, (uint)VertexPositionColor.SizeInBytes);
-        frame.Context.Draw(_count, 0);
+
+        if (lines.Count > 0)
+        {
+            _lineVb?.Dispose();
+            _lineVb = _device.CreateBuffer(lines.ToArray(), BindFlags.VertexBuffer);
+            _lineCount = (uint)lines.Count;
+            frame.Context.IASetPrimitiveTopology(PrimitiveTopology.LineList);
+            frame.Context.IASetVertexBuffer(0, _lineVb, (uint)VertexPositionColor.SizeInBytes);
+            frame.Context.Draw(_lineCount, 0);
+        }
+
+        if (tris.Count > 0)
+        {
+            _triVb?.Dispose();
+            _triVb = _device.CreateBuffer(tris.ToArray(), BindFlags.VertexBuffer);
+            _triCount = (uint)tris.Count;
+            frame.Context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+            frame.Context.IASetVertexBuffer(0, _triVb, (uint)VertexPositionColor.SizeInBytes);
+            frame.Context.Draw(_triCount, 0);
+        }
+    }
+
+    private static void AddArrow(List<VertexPositionColor> tris, Vector3 origin, Vector3 axis, float length, float shaftR, float headLen, float headR, Vortice.Mathematics.Color4 col)
+    {
+        Vector3 tip = origin + axis * length;
+        Vector3 basePos = origin + axis * Math.Max(0.01f, length - headLen);
+        GetBasis(axis, out var u, out var v);
+        AddCylinder(tris, origin, basePos, shaftR, u, v, col, 8);
+        AddCone(tris, basePos, tip, headR, u, v, col, 12);
+    }
+
+    private static void GetBasis(Vector3 axis, out Vector3 u, out Vector3 v)
+    {
+        Vector3 t = MathF.Abs(axis.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
+        u = Vector3.Normalize(Vector3.Cross(axis, t));
+        v = Vector3.Normalize(Vector3.Cross(axis, u));
+    }
+
+    private static void AddCylinder(List<VertexPositionColor> tris, Vector3 a, Vector3 b, float r, Vector3 u, Vector3 v, Vortice.Mathematics.Color4 col, int seg)
+    {
+        for (int i = 0; i < seg; i++)
+        {
+            float a0 = (i / (float)seg) * MathF.PI * 2f;
+            float a1 = ((i + 1) / (float)seg) * MathF.PI * 2f;
+            Vector3 p0 = u * MathF.Cos(a0) * r + v * MathF.Sin(a0) * r;
+            Vector3 p1 = u * MathF.Cos(a1) * r + v * MathF.Sin(a1) * r;
+            Vector3 a0p = a + p0; Vector3 a1p = a + p1;
+            Vector3 b0p = b + p0; Vector3 b1p = b + p1;
+            tris.Add(new(a0p, col)); tris.Add(new(b0p, col)); tris.Add(new(b1p, col));
+            tris.Add(new(a0p, col)); tris.Add(new(b1p, col)); tris.Add(new(a1p, col));
+        }
+    }
+
+    private static void AddCone(List<VertexPositionColor> tris, Vector3 basePos, Vector3 tip, float r, Vector3 u, Vector3 v, Vortice.Mathematics.Color4 col, int seg)
+    {
+        for (int i = 0; i < seg; i++)
+        {
+            float a0 = (i / (float)seg) * MathF.PI * 2f;
+            float a1 = ((i + 1) / (float)seg) * MathF.PI * 2f;
+            Vector3 p0 = basePos + u * MathF.Cos(a0) * r + v * MathF.Sin(a0) * r;
+            Vector3 p1 = basePos + u * MathF.Cos(a1) * r + v * MathF.Sin(a1) * r;
+            tris.Add(new(p0, col)); tris.Add(new(tip, col)); tris.Add(new(p1, col));
+            tris.Add(new(p1, col)); tris.Add(new(basePos, col)); tris.Add(new(p0, col));
+        }
     }
 
     private static void AddBox(List<VertexPositionColor> verts, Vector3 center, float radius, Vortice.Mathematics.Color4 col)
@@ -100,7 +158,8 @@ internal sealed class GizmoRenderer : ISceneLayer
 
     public void Dispose()
     {
-        _vb?.Dispose();
+        _lineVb?.Dispose();
+        _triVb?.Dispose();
         _transform?.Dispose();
         _pipeline?.Dispose();
     }
