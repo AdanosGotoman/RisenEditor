@@ -251,7 +251,7 @@ public partial class MainWindow : Window
             if (pak.Entries.Count > show) sb.AppendLine($"... ({pak.Entries.Count - show} more)");
             ShowTextWindow("PAK: " + Path.GetFileName(dlg.FileName) ?? string.Empty, sb.ToString());
         }
-        catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "PAK open error"); }
+        catch (Exception ex) { Log("PAK open error: " + ex); MessageBox.Show(this, ex.ToString(), "PAK open error"); }
     }
 
     private void OpenWorld_Click(object sender, RoutedEventArgs e)
@@ -261,27 +261,55 @@ public partial class MainWindow : Window
         try
         {
             string path = dlg.FileName;
+            Log($"Open world: {path}");
             string ext = Path.GetExtension(path).ToLowerInvariant();
             byte[] data = File.ReadAllBytes(path);
-            var sb = new StringBuilder();
-            sb.AppendLine($"File: {path}");
-            if (ext == ".node")
+            _resolver.Paks = _paks;
+            _resolver.IndexRoots();
+
+            // build index and load into viewport
+            var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
+            int added = LoadWorldIndexFromBytes(index, path, data);
+            // if secdat, resolve siblings on disk too
+            if (ext == ".secdat" || ext == ".sec")
             {
-                NodeFile node = NodeFile.Read(data);
-                sb.AppendLine($"MeshRefs: {node.MeshRefs.Count}");
-                sb.AppendLine($"SptRefs: {node.SptRefs.Count}");
+                var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
+                string dir = Path.GetDirectoryName(path) ?? "";
+                foreach (var nf in sec.NodeFiles) { string p2 = Path.Combine(dir, Path.GetFileName(nf) ?? nf); if (File.Exists(p2)) { added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); Log($"  loaded sibling: {p2}"); } }
+                foreach (var lf in sec.LrentdatFiles) { string p2 = Path.Combine(dir, Path.GetFileName(lf) ?? lf); if (File.Exists(p2)) { added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); Log($"  loaded sibling: {p2}"); } }
             }
-            else if (ext == ".secdat")
+
+            Log($"World parsed: {Path.GetFileName(path) ?? path} instances={index.Instances.Count} (+{added})");
+            if (index.Instances.Count > 0)
             {
-                SecDat sec = SecDat.Read(data);
-                sb.AppendLine($"Version: {sec.Version}");
-                sb.AppendLine($"NodeFiles: {sec.NodeFiles.Count}");
-                sb.AppendLine($"LrentdatFiles: {sec.LrentdatFiles.Count}");
+                var scene = BuildSceneFromIndex(index);
+                MeshViewport.SetScene(scene);
+                _camera.Target = scene.Center;
+                _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                Log($"World scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
             }
-            else sb.AppendLine($"Bytes: {data.Length}");
-            ShowTextWindow("World: " + Path.GetFileName(path) ?? string.Empty, sb.ToString());
+            else
+            {
+                // show summary for debugging
+                var sb = new StringBuilder();
+                sb.AppendLine($"File: {path}");
+                if (ext == ".node")
+                {
+                    NodeFile node = NodeFile.Read(data);
+                    sb.AppendLine($"MeshRefs: {node.MeshRefs.Count}");
+                    sb.AppendLine($"SptRefs: {node.SptRefs.Count}");
+                }
+                else if (ext == ".secdat")
+                {
+                    SecDat sec = SecDat.Read(data);
+                    sb.AppendLine($"NodeFiles: {sec.NodeFiles.Count}");
+                    sb.AppendLine($"LrentdatFiles: {sec.LrentdatFiles.Count}");
+                }
+                Log("World has no renderable instances. " + sb.ToString().Replace("\n", " "));
+                ShowTextWindow("World: " + (Path.GetFileName(path) ?? string.Empty), sb.ToString());
+            }
         }
-        catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "World open error"); }
+        catch (Exception ex) { Log("World open error: " + ex); MessageBox.Show(this, ex.ToString(), "World open error"); }
     }
 
     private void OpenMesh_Click(object sender, RoutedEventArgs e)
@@ -290,8 +318,10 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog(this) != true) return;
         try
         {
+            Log($"Open mesh: {dlg.FileName}");
             string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
             XmshData mesh = (ext == ".xact" || ext == "._xmac") ? ToXmshData(XactGeometryParser.Parse(dlg.FileName)) : XmshParser.Parse(dlg.FileName);
+            Log($"  parsed: subs={mesh.SubMeshes.Count}");
             var sb = new StringBuilder();
             sb.AppendLine($"File: {dlg.FileName}");
             sb.AppendLine($"SubMeshes: {mesh.SubMeshes.Count}");
@@ -299,9 +329,12 @@ public partial class MainWindow : Window
             var loaded = BuildLoadedMesh(mesh);
             BindTextures(dlg.FileName, loaded);
             MeshViewport.SetMesh(loaded);
-            Log($"Mesh loaded: {Path.GetFileName(dlg.FileName)} subs={mesh.SubMeshes.Count}"); MessageBox.Show(this, sb.ToString(), "Mesh loaded");
+            _camera.Target = loaded.Center;
+            _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
+            Log($"Mesh loaded: {Path.GetFileName(dlg.FileName) ?? dlg.FileName} subs={mesh.SubMeshes.Count} center={loaded.Center} radius={loaded.Radius:0.##}");
+            MessageBox.Show(this, sb.ToString(), "Mesh loaded");
         }
-        catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "Mesh open error"); }
+        catch (Exception ex) { Log("Mesh open error: " + ex); MessageBox.Show(this, ex.ToString(), "Mesh open error"); }
     }
 
     private void OpenAsset_Click(object sender, RoutedEventArgs e)
@@ -311,6 +344,7 @@ public partial class MainWindow : Window
         try
         {
             string path = dlg.FileName;
+            Log($"Open asset: {path}");
             string ext = Path.GetExtension(path).ToLowerInvariant();
             var sb = new StringBuilder();
             sb.AppendLine($"File: {path}");
@@ -341,7 +375,7 @@ public partial class MainWindow : Window
             }
             ShowTextWindow("Asset: " + Path.GetFileName(path) ?? string.Empty, sb.ToString());
         }
-        catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "Asset open error"); }
+        catch (Exception ex) { Log("Asset open error: " + ex); MessageBox.Show(this, ex.ToString(), "Asset open error"); }
     }
 
     private void PakBrowser_Click(object sender, RoutedEventArgs e)
@@ -358,7 +392,9 @@ public partial class MainWindow : Window
                 Log($"World indexed (PAK): {name} instances={index.Instances.Count} (+{added})");
                 var scene = BuildSceneFromIndex(index);
                 MeshViewport.SetScene(scene);
-                Log($"Scene built: items={scene.Items.Count}");
+                _camera.Target = scene.Center;
+                _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+                Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
             }
             catch (Exception ex) { Log("Build world from PAK error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Build World error"); }
         };
@@ -369,16 +405,19 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFolderDialog { Title = "Select data folder (loose files)" };
         if (dlg.ShowDialog(this) != true) return;
+        Log($"Indexing data folder: {dlg.FolderName}");
         _resolver.Paks = _paks;
         _resolver.AddRoot(dlg.FolderName);
         _resolver.IndexRoots();
-        Log("Data folder indexed: " + dlg.FolderName); MessageBox.Show(this, "Data folder indexed: " + dlg.FolderName, "Data folder");
+        Log($"Data folder indexed: {dlg.FolderName} (disk={_resolver.IndexedDiskFiles}, pak={_resolver.IndexedPakEntries})");
+        MessageBox.Show(this, "Data folder indexed: " + dlg.FolderName, "Data folder");
     }
 
     private void Vfs_Click(object sender, RoutedEventArgs e)
     {
         _resolver.Paks = _paks;
         _resolver.IndexRoots();
+        Log($"VFS open (disk={_resolver.IndexedDiskFiles}, pak={_resolver.IndexedPakEntries})");
         var w = new VfsWindow(_resolver, _paks) { Owner = this };
         w.Show();
     }
@@ -455,6 +494,8 @@ public partial class MainWindow : Window
 
             var scene = BuildSceneFromIndex(index);
             MeshViewport.SetScene(scene);
+            _camera.Target = scene.Center;
+            _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
             Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
         }
         catch (Exception ex) { Log("BuildWorld error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Build World error"); }

@@ -18,7 +18,12 @@
             <RowDefinition Height="140" MinHeight="80" />
         </Grid.RowDefinitions>
 
-        <Menu Grid.Row="0" Background="#2D2D30" Foreground="#F1F1F1">
+        <Menu Grid.Row="0">
+            <Menu.Resources>
+                <Style TargetType="MenuItem">
+                    <Setter Property="Foreground" Value="Black"/>
+                </Style>
+            </Menu.Resources>
             <MenuItem Header="_File">
                 <MenuItem Header="Open PAK..." Click="OpenPak_Click" />
                 <MenuItem Header="Open World..." Click="OpenWorld_Click" />
