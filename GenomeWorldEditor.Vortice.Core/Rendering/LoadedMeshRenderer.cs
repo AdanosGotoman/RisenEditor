@@ -132,7 +132,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var it = s.Items[s.SelectedIndex];
         float size = Math.Max(0.5f, it.WorldRadius * 0.6f);
         Vector3 c = it.WorldCenter;
-        Vector3[] dirs = { new Vector3(1,0,0), new Vector3(0,1,0), new Vector3(0,0,1) };
+        Vector3[] dirs = { new Vector3(-1,0,0), new Vector3(0,-1,0), new Vector3(0,0,1) };
         int best = -1; float bestDist = 16f; // pixels
         for (int i=0;i<3;i++)
         {
@@ -145,7 +145,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         return best; // 0=X,1=Y,2=Z
     }
 
-    public static Vector3 AxisVector(int axis) => axis switch { 0 => Vector3.UnitX, 1 => Vector3.UnitY, 2 => Vector3.UnitZ, _ => Vector3.Zero };
+    public static Vector3 AxisVector(int axis) => axis switch { 0 => -Vector3.UnitX, 1 => -Vector3.UnitY, 2 => Vector3.UnitZ, _ => Vector3.Zero };
 
     public static float AxisDragAmount(int axis, float mouseDx, float mouseDy, float width, float height, CameraSettings cam)
     {

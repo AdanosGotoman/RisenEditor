@@ -65,8 +65,9 @@ internal sealed class GizmoRenderer : ISceneLayer
             float shaftR = Math.Max(0.01f, len * 0.03f);
             float headLen = len * 0.25f;
             float headR = len * 0.08f;
-            AddArrow(tris, c, new Vector3(1,0,0), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.9f,0.2f,0.2f,1));
-            AddArrow(tris, c, new Vector3(0,1,0), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.2f,0.9f,0.2f,1));
+            // Z-up: rotate gizmo 180° around Z (horizontal flip) as requested
+            AddArrow(tris, c, new Vector3(-1,0,0), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.9f,0.2f,0.2f,1));
+            AddArrow(tris, c, new Vector3(0,-1,0), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.2f,0.9f,0.2f,1));
             AddArrow(tris, c, new Vector3(0,0,1), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.2f,0.4f,1f,1));
         }
 

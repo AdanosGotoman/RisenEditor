@@ -22,9 +22,9 @@ public sealed class CameraSettings
     [Category("Camera (Up)"), DisplayName("x")]
     public float UpX { get; set; }
     [Category("Camera (Up)"), DisplayName("y")]
-    public float UpY { get; set; } = 1;
+    public float UpY { get; set; } = 0;
     [Category("Camera (Up)"), DisplayName("z")]
-    public float UpZ { get; set; }
+    public float UpZ { get; set; } = 1;
 
     // Orbit controls used by viewport
     public float Yaw { get; set; } = 0.6f;
@@ -61,7 +61,8 @@ public sealed class CameraSettings
     public Vector3 GetEye()
     {
         float cp = MathF.Cos(Pitch);
-        return Target + new Vector3(cp * MathF.Sin(Yaw), MathF.Sin(Pitch), cp * MathF.Cos(Yaw)) * Distance;
+        // Z-up orbit (Blender-like): yaw around Z, pitch up/down
+        return Target + new Vector3(cp * MathF.Cos(Yaw), cp * MathF.Sin(Yaw), MathF.Sin(Pitch)) * Distance;
     }
 
     internal Matrix4x4 GridViewProjection(float aspect)

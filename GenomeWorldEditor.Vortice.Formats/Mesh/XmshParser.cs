@@ -211,25 +211,10 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         }
         private static int[] ReadU32ArrayAsInt(GenomeReader g, int n) => ReadU32Array(g, n);
 
-        // G3 Z-up -> Y-up for DX viewer: (x,y,z) -> (x,z,-y), UV V flip, winding preserved (rotation)
+        // Z-up mode: keep G3 original coordinates (Z-up). No axis swap.
         private static void ApplyMaxRisenCoordShift(GMeshResource mesh)
         {
-            foreach (var e in mesh.Elements)
-            {
-                for (int i = 0; i + 2 < e.Positions.Length; i += 3) { float y=e.Positions[i+1]; e.Positions[i+1]=e.Positions[i+2]; e.Positions[i+2]=-y; }
-                for (int i = 0; i + 2 < e.Normals.Length; i += 3) { float y=e.Normals[i+1]; e.Normals[i+1]=e.Normals[i+2]; e.Normals[i+2]=-y; }
-                for (int ch = 0; ch < e.Uvs.Length; ch++)
-                {
-                    float[] uv = e.Uvs[ch]; if (uv == null) continue;
-                    for (int i = 1; i < uv.Length; i += 2) uv[i] = -uv[i];
-                }
-                // no winding reverse (pure rotation)
-            }
-            float minY = mesh.BoundsMin[1]; float maxY = mesh.BoundsMax[1];
-            float minZ = mesh.BoundsMin[2]; float maxZ = mesh.BoundsMax[2];
-            mesh.BoundsMin[1] = minZ;  mesh.BoundsMax[1] = maxZ;
-            mesh.BoundsMin[2] = -maxY; mesh.BoundsMax[2] = -minY;
-            for (int i = 0; i < 3; i++) { if (mesh.BoundsMin[i] > mesh.BoundsMax[i]) { float x = mesh.BoundsMin[i]; mesh.BoundsMin[i] = mesh.BoundsMax[i]; mesh.BoundsMax[i] = x; } }
+            // keep raw G3 coords for Z-up view
         }
         private static void Swap(ref float a, ref float b) { float t = a; a = b; b = t; }
 
