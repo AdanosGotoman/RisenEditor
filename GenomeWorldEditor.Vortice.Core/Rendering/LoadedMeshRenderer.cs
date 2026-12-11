@@ -211,7 +211,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             2 => Matrix4x4.CreateRotationZ(radians),
             _ => Matrix4x4.Identity
         };
-        it.Transform = it.Transform * Matrix4x4.CreateTranslation(-c) * rot * Matrix4x4.CreateTranslation(c);
+        it.Transform = Matrix4x4.CreateTranslation(-c) * rot * Matrix4x4.CreateTranslation(c) * it.Transform;
     }
 
     public static void ScaleSelected(int axis, float factor)
@@ -227,7 +227,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             2 => new Vector3(1, 1, factor),
             _ => new Vector3(factor, factor, factor)
         };
-        it.Transform = it.Transform * Matrix4x4.CreateTranslation(-c) * Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(c);
+        it.Transform = Matrix4x4.CreateTranslation(-c) * Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(c) * it.Transform;
         // keep gizmo size stable (do not scale WorldRadius)
     }
     public static int Pick(float sx, float sy, float width, float height, CameraSettings cam)

@@ -123,9 +123,9 @@ public partial class MainWindow : Window
         try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
         LoadSettings();
-        try { BtnGizmoMove.Content = MakeAxisIcon(MeshViewport.GizmoModeKind.Move); } catch { }
-        try { BtnGizmoRot.Content = MakeAxisIcon(MeshViewport.GizmoModeKind.Rotate); } catch { }
-        try { BtnGizmoScale.Content = MakeAxisIcon(MeshViewport.GizmoModeKind.Scale); } catch { }
+        try { BtnGizmoMove.Content = new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Move), Width=22, Height=22 }; } catch { }
+        try { BtnGizmoRot.Content  = new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Rotate), Width=22, Height=22 }; } catch { }
+        try { BtnGizmoScale.Content= new System.Windows.Controls.Image { Source = MakeAxisIcon(MeshViewport.GizmoModeKind.Scale), Width=22, Height=22 }; } catch { }
         try { if (_resolver.Roots.Count > 0) DataBrowserRefresh_Click(this, new RoutedEventArgs()); } catch { }
         var scene = new DemoScene();
         _camera = scene.Camera;
@@ -347,16 +347,22 @@ public partial class MainWindow : Window
                                 {
                                     scr = System.Numerics.Vector2.Normalize(scr);
                                     float amount = (dx * scr.X + dy * scr.Y) * s;
+                                    float screenAmount = dx * scr.X + dy * scr.Y;
                                     switch (MeshViewport.GizmoMode)
                                     {
                                         case MeshViewport.GizmoModeKind.Move:
                                             MeshViewport.MoveSelected(axis * amount);
                                             break;
                                         case MeshViewport.GizmoModeKind.Rotate:
-                                            MeshViewport.RotateSelected(_dragAxis, amount * 0.05f);
+                                            MeshViewport.RotateSelected(_dragAxis, screenAmount * 0.01f);
                                             break;
                                         case MeshViewport.GizmoModeKind.Scale:
-                                            MeshViewport.ScaleSelected(_dragAxis, 1.0f + amount * 0.02f);
+                                            {
+                                                float factor = 1.0f + screenAmount * 0.01f;
+                                                if (factor < 0.1f) factor = 0.1f;
+                                                if (factor > 10f) factor = 10f;
+                                                MeshViewport.ScaleSelected(_dragAxis, factor);
+                                            }
                                             break;
                                     }
                                 }
@@ -860,7 +866,7 @@ public partial class MainWindow : Window
             DataPathText.Text = _dataCurrentDir;
             int n = 0;
             // folders
-            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir))
+            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir).OrderBy(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
             {
                 string name = System.IO.Path.GetFileName(dir);
                 if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
@@ -868,7 +874,7 @@ public partial class MainWindow : Window
                 n++; if (n > 2000) break;
             }
             // files
-            foreach (var file in System.IO.Directory.EnumerateFiles(_dataCurrentDir))
+            foreach (var file in System.IO.Directory.EnumerateFiles(_dataCurrentDir).OrderBy(x => System.IO.Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
             {
                 string name = System.IO.Path.GetFileName(file);
                 if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
@@ -1027,12 +1033,14 @@ public partial class MainWindow : Window
             foreach (var v in verts) { min = System.Numerics.Vector3.Min(min, v); max = System.Numerics.Vector3.Max(max, v); }
             var center = (min+max)*0.5f; float radius = Math.Max(0.001f, (max-min).Length()*0.5f);
 
-            // camera (simple fixed)
-            var eye = center + new System.Numerics.Vector3(radius*1.2f, radius*0.9f, radius*1.4f);
+            // camera: same as initial viewport (Z-up, yaw=0.6 pitch=0.4)
+            float yaw = 0.6f, pitch = 0.4f, dist = radius * 2.5f;
+            float cp = (float)Math.Cos(pitch), sp = (float)Math.Sin(pitch);
+            float cy = (float)Math.Cos(yaw), sy = (float)Math.Sin(yaw);
+            var eye = center + new System.Numerics.Vector3(cp*cy, cp*sy, sp) * dist;
             var forward = System.Numerics.Vector3.Normalize(center - eye);
             var right = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(forward, new System.Numerics.Vector3(0,0,1)));
             var up = System.Numerics.Vector3.Cross(right, forward);
-            float fov = 1.0f;
 
             int W=96,H=96;
             var buf = new byte[W*H*4];
@@ -1047,8 +1055,9 @@ public partial class MainWindow : Window
                 float x = System.Numerics.Vector3.Dot(d,right);
                 float y = System.Numerics.Vector3.Dot(d,up);
                 z = System.Numerics.Vector3.Dot(d,forward);
-                float s = (W*0.45f) / Math.Max(0.001f, (z/radius));
-                return new System.Numerics.Vector2(W*0.5f + x*s, H*0.5f - y*s);
+                if (z <= 0.001f) z = 0.001f;
+                float f = (W * 0.45f) * (dist / z);
+                return new System.Numerics.Vector2(W*0.5f + x*f, H*0.5f - y*f);
             }
 
             for (int i=0; i+2 < tris.Count; i+=3)
