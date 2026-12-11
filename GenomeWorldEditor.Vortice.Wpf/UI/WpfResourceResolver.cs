@@ -59,13 +59,28 @@ internal sealed class WpfResourceResolver
         foreach (var root in _roots)
         {
             if (!Directory.Exists(root)) continue;
-            foreach (var file in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
+            try
             {
-                string name = Path.GetFileName(file);
-                if (!_fileIndex.ContainsKey(name)) _fileIndex[name] = file;
-                string rel = file.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Replace('\\','/');
-                if (!_fileIndexFull.ContainsKey(rel)) _fileIndexFull[rel] = file;
+                var stack = new Stack<string>();
+                stack.Push(root);
+                while (stack.Count > 0)
+                {
+                    var cur = stack.Pop();
+                    try
+                    {
+                        foreach (var file in Directory.EnumerateFiles(cur, "*.*", SearchOption.TopDirectoryOnly))
+                        {
+                            string name = Path.GetFileName(file);
+                            if (!_fileIndex.ContainsKey(name)) _fileIndex[name] = file;
+                            string rel = file.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Replace('\\','/');
+                            if (!_fileIndexFull.ContainsKey(rel)) _fileIndexFull[rel] = file;
+                        }
+                        foreach (var d in Directory.EnumerateDirectories(cur)) stack.Push(d);
+                    }
+                    catch { /* skip inaccessible dirs */ }
+                }
             }
+            catch { }
         }
         if (Paks != null)
         {

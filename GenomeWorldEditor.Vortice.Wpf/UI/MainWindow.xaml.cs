@@ -757,18 +757,19 @@ public partial class MainWindow : Window
                 var cur = new DirectoryInfo(dir);
                 for (int i = 0; i < 6 && cur != null; i++)
                 {
-                    _resolver.AddRoot(cur.FullName);
+                    bool isDriveRoot = cur.Parent == null;
+                    if (!isDriveRoot) _resolver.AddRoot(cur.FullName);
                     try
                     {
                         foreach (var sib in cur.GetDirectories())
                         {
                             string n = sib.Name.ToLowerInvariant();
-                            if (n.Contains("material") || n.Contains("image") || n.Contains("texture") || n.Contains("mesh") || n.Contains("compiled"))
+                            if (n.Contains("material") || n.Contains("image") || n.Contains("texture") || n.Contains("mesh") || n.Contains("compiled") || n.Equals("data", StringComparison.OrdinalIgnoreCase))
                                 _resolver.AddRoot(sib.FullName);
                         }
                     }
-                    catch { }
-                    cur = cur.Parent;
+                    catch { /* access denied etc */ }
+                    cur = isDriveRoot ? null : cur.Parent;
                 }
             }
             _resolver.IndexRoots();
