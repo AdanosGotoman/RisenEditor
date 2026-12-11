@@ -5,6 +5,7 @@ using GenomeWorldEditor.Dx11.Interfaces;
 using GenomeWorldEditor.Dx11.Rendering;
 using Microsoft.Win32;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Windows;
@@ -25,6 +26,7 @@ public partial class MainWindow : Window
     private readonly PakStore _paks = new();
     private readonly WpfResourceResolver _resolver = new();
     private readonly string _logFile = ResolveLogFilePath();
+    private string? _dataCurrentDir;
     private string SettingsFilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_logFile) ?? AppDomain.CurrentDomain.BaseDirectory, "gwe_settings.txt");
 
     private void LoadSettings()
@@ -204,6 +206,19 @@ public partial class MainWindow : Window
                     var ho = ViewportOverlayLeft.HorizontalOffset;
                     ViewportOverlayLeft.HorizontalOffset = ho + 0.1;
                     ViewportOverlayLeft.HorizontalOffset = ho;
+                }
+            }
+            if (ViewportOverlayBottomLeft != null)
+            {
+                ViewportOverlayBottomLeft.PlacementTarget = ViewportHost;
+                ViewportOverlayBottomLeft.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
+                ViewportOverlayBottomLeft.HorizontalOffset = 8;
+                ViewportOverlayBottomLeft.VerticalOffset = Math.Max(0, ViewportHost.ActualHeight - 28);
+                if (ViewportOverlayBottomLeft.IsOpen)
+                {
+                    var ho = ViewportOverlayBottomLeft.HorizontalOffset;
+                    ViewportOverlayBottomLeft.HorizontalOffset = ho + 0.1;
+                    ViewportOverlayBottomLeft.HorizontalOffset = ho;
                 }
             }
         }
@@ -795,24 +810,69 @@ public partial class MainWindow : Window
         Log($"  camera: target={_camera.Target} dist={_camera.Distance:0.##}");
     }
 
+    private void ShowLog_Click(object sender, RoutedEventArgs e) { LogPanel.Visibility = Visibility.Visible; DataPanel.Visibility = Visibility.Collapsed; }
+    private void ShowData_Click(object sender, RoutedEventArgs e) { LogPanel.Visibility = Visibility.Collapsed; DataPanel.Visibility = Visibility.Visible; if (DataList.Items.Count == 0) DataBrowserRefresh_Click(sender, e); }
+
+    private void DataUp_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(_dataCurrentDir)) return;
+            var parent = System.IO.Directory.GetParent(_dataCurrentDir);
+            if (parent == null) { _dataCurrentDir = null; }
+            else _dataCurrentDir = parent.FullName;
+            DataBrowserRefresh_Click(sender, e);
+        }
+        catch (Exception ex) { Log("Data up error: " + ex.Message); }
+    }
+
     private void DataBrowserRefresh_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             _resolver.Paks = _paks;
             _resolver.IndexRoots();
-            string filter = DataFilterBox.Text ?? "";
+            string filter = (DataFilterBox.Text ?? "").Trim();
             DataList.Items.Clear();
-            int n = 0;
-            foreach (var (name, source) in _resolver.EnumerateVfs(filter, 2000))
+
+            if (string.IsNullOrEmpty(_dataCurrentDir))
             {
-                var item = new DataListItem { Name = name, Location = source };
+                // start at configured data root(s)
+                string? root = _resolver.Roots.FirstOrDefault();
+                if (root != null && System.IO.Directory.Exists(root)) _dataCurrentDir = root;
+            }
+
+            if (string.IsNullOrEmpty(_dataCurrentDir) || !System.IO.Directory.Exists(_dataCurrentDir))
+            {
+                // fallback: show roots
+                foreach (var r in _resolver.Roots)
+                    DataList.Items.Add(new DataListItem { Name = System.IO.Path.GetFileName(r.TrimEnd(System.IO.Path.DirectorySeparatorChar)), Location = r, FullPath = r, IsFolder = true, Thumbnail = MakeTypeThumb("DIR") });
+                DataPathText.Text = "(no data root)";
+                Log("Data browser: no data root. Use Settings -> Add Data Folder...");
+                return;
+            }
+
+            DataPathText.Text = _dataCurrentDir;
+            int n = 0;
+            // folders
+            foreach (var dir in System.IO.Directory.EnumerateDirectories(_dataCurrentDir))
+            {
+                string name = System.IO.Path.GetFileName(dir);
+                if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                DataList.Items.Add(new DataListItem { Name = name, Location = "DIR", FullPath = dir, IsFolder = true, Thumbnail = MakeTypeThumb("DIR") });
+                n++; if (n > 2000) break;
+            }
+            // files
+            foreach (var file in System.IO.Directory.EnumerateFiles(_dataCurrentDir))
+            {
+                string name = System.IO.Path.GetFileName(file);
+                if (filter.Length > 0 && name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                var item = new DataListItem { Name = name, Location = System.IO.Path.GetExtension(name), FullPath = file, IsFolder = false };
                 item.Thumbnail = TryMakeThumbnail(name);
                 DataList.Items.Add(item);
-                n++;
-                if (n >= 2000) break;
+                n++; if (n > 2000) break;
             }
-            Log($"Data browser: {n} items (filter='{filter}')");
+            Log($"Data browser: {n} items in {_dataCurrentDir} (filter='{filter}')");
         }
         catch (Exception ex) { Log("Data browser error: " + ex.Message); }
     }
@@ -822,11 +882,18 @@ public partial class MainWindow : Window
         if (DataList.SelectedItem is not DataListItem it) return;
         try
         {
-            string? path = _resolver.ResolveByName(it.Name);
-            if (path == null)
+            if (it.IsFolder && !string.IsNullOrEmpty(it.FullPath))
             {
-                // try pak bytes to temp? just log for now
-                Log($"Data: cannot resolve disk path for {it.Name} ({it.Location})");
+                _dataCurrentDir = it.FullPath;
+                DataBrowserRefresh_Click(sender, e);
+                return;
+            }
+            string? path = it.FullPath;
+            if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path))
+                path = _resolver.ResolveByName(it.Name);
+            if (string.IsNullOrEmpty(path))
+            {
+                Log($"Data: cannot resolve path for {it.Name} ({it.Location})");
                 return;
             }
             string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
@@ -862,6 +929,8 @@ public partial class MainWindow : Window
     {
         public string Name { get; set; } = "";
         public string Location { get; set; } = "";
+        public string? FullPath { get; set; }
+        public bool IsFolder { get; set; }
         public ImageSource? Thumbnail { get; set; }
         public override string ToString() => $"{Name}  [{Location}]";
     }
@@ -1059,37 +1128,31 @@ public partial class MainWindow : Window
 
     private static ImageSource MakeAxisIcon(MeshViewport.GizmoModeKind mode)
     {
-        int w=20,h=20;
+        int w=24,h=24;
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
         {
-            dc.DrawRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(40,40,40)), null, new Rect(0,0,w,h));
-            var p0 = new Point(4,16);
-            var px = new Point(17,16);
-            var py = new Point(4,3);
-            var pz = new Point(10,10);
-            Pen rx = new Pen(Brushes.IndianRed, 1.8);
-            Pen gy = new Pen(Brushes.MediumSeaGreen, 1.8);
-            Pen bz = new Pen(Brushes.CornflowerBlue, 1.8);
-            dc.DrawLine(rx, p0, px);
-            dc.DrawLine(gy, p0, py);
-            dc.DrawLine(bz, p0, pz);
-            void Tip(Point p, Point dirBase, Brush b)
+            dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(35,35,35)), null, new Rect(0,0,w,h), 3,3);
+            var p0 = new Point(5,18);
+            var px = new Point(20,18);
+            var py = new Point(5,4);
+            var pz = new Point(13,12);
+            Pen rx = new Pen(Brushes.IndianRed, 2.0);
+            Pen gy = new Pen(Brushes.MediumSeaGreen, 2.0);
+            Pen bz = new Pen(Brushes.CornflowerBlue, 2.0);
+            dc.DrawLine(rx, p0, px); dc.DrawLine(gy, p0, py); dc.DrawLine(bz, p0, pz);
+            void Arrow(Point tip, Vector dir, Brush b)
             {
-                var d = new System.Windows.Vector(dirBase.X-p0.X, dirBase.Y-p0.Y);
-                double len = Math.Sqrt(d.X*d.X+d.Y*d.Y); if (len<0.001) return;
-                d /= len; var n = new System.Windows.Vector(-d.Y, d.X);
-                var tip = dirBase;
-                var a = tip - d*4 + n*2;
-                var c = tip - d*4 - n*2;
-                dc.DrawGeometry(b, null, new StreamGeometry());
-                var geo = new StreamGeometry();
-                using (var gc = geo.Open()) { gc.BeginFigure(tip,true,true); gc.LineTo(a,true,false); gc.LineTo(c,true,false); }
-                geo.Freeze(); dc.DrawGeometry(b, null, geo);
+                double len=Math.Sqrt(dir.X*dir.X+dir.Y*dir.Y); if(len<0.001) return;
+                dir/=len; var n=new Vector(-dir.Y,dir.X);
+                var a=tip-dir*4+n*2.2; var c=tip-dir*4-n*2.2;
+                var geo=new StreamGeometry(); using(var gc=geo.Open()){ gc.BeginFigure(tip,true,true); gc.LineTo(a,true,false); gc.LineTo(c,true,false);} geo.Freeze(); dc.DrawGeometry(b,null,geo);
             }
             if (mode == MeshViewport.GizmoModeKind.Move)
             {
-                Tip(p0,px,Brushes.IndianRed); Tip(p0,py,Brushes.MediumSeaGreen); Tip(p0,pz,Brushes.CornflowerBlue);
+                Arrow(px, new Vector(1,0), Brushes.IndianRed);
+                Arrow(py, new Vector(0,-1), Brushes.MediumSeaGreen);
+                Arrow(pz, new Vector(1,-1), Brushes.CornflowerBlue);
             }
             else if (mode == MeshViewport.GizmoModeKind.Scale)
             {
@@ -1097,9 +1160,10 @@ public partial class MainWindow : Window
                 dc.DrawRectangle(Brushes.MediumSeaGreen,null,new Rect(py.X-2,py.Y-2,4,4));
                 dc.DrawRectangle(Brushes.CornflowerBlue,null,new Rect(pz.X-2,pz.Y-2,4,4));
             }
-            else // rotate
+            else
             {
-                dc.DrawEllipse(null, rx, new Point(10,10), 5, 3);
+                dc.DrawEllipse(null, new Pen(Brushes.IndianRed,1.6), new Point(12,12), 7,4);
+                dc.DrawEllipse(null, new Pen(Brushes.MediumSeaGreen,1.2), new Point(12,12), 4,7);
             }
         }
         var rtb = new RenderTargetBitmap(w,h,96,96, PixelFormats.Pbgra32);

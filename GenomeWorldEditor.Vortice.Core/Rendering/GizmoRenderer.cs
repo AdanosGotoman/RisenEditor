@@ -73,10 +73,10 @@ internal sealed class GizmoRenderer : ISceneLayer
 
             if (MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Rotate)
             {
-                // rotation rings
-                AddRing(lines, c, dirs[0], len, colX, 48);
-                AddRing(lines, c, dirs[1], len, colY, 48);
-                AddRing(lines, c, dirs[2], len, colZ, 48);
+                // rotation rings (thick)
+                AddRing(tris, c, dirs[0], len, colX, 48);
+                AddRing(tris, c, dirs[1], len, colY, 48);
+                AddRing(tris, c, dirs[2], len, colZ, 48);
             }
             else
             {
@@ -188,16 +188,19 @@ internal sealed class GizmoRenderer : ISceneLayer
         Q(p100,p101,p111,p110);
     }
 
-    private static void AddRing(List<VertexPositionColor> lines, Vector3 center, Vector3 axis, float radius, Vortice.Mathematics.Color4 col, int seg)
+    private static void AddRing(List<VertexPositionColor> tris, Vector3 center, Vector3 axis, float radius, Vortice.Mathematics.Color4 col, int seg)
     {
         GetBasis(axis, out var u, out var v);
-        Vector3 prev = center + (u * MathF.Cos(0) + v * MathF.Sin(0)) * radius;
-        for (int i = 1; i <= seg; i++)
+        float tubeR = Math.Max(0.01f, radius * 0.03f);
+        for (int i = 0; i < seg; i++)
         {
-            float a = (i / (float)seg) * MathF.PI * 2f;
-            Vector3 p = center + (u * MathF.Cos(a) + v * MathF.Sin(a)) * radius;
-            lines.Add(new(prev, col)); lines.Add(new(p, col));
-            prev = p;
+            float a0 = (i / (float)seg) * MathF.PI * 2f;
+            float a1 = ((i + 1) / (float)seg) * MathF.PI * 2f;
+            Vector3 p0 = center + (u * MathF.Cos(a0) + v * MathF.Sin(a0)) * radius;
+            Vector3 p1 = center + (u * MathF.Cos(a1) + v * MathF.Sin(a1)) * radius;
+            Vector3 dir = Vector3.Normalize(p1 - p0);
+            GetBasis(dir, out var tu, out var tv);
+            AddCylinder(tris, p0, p1, tubeR, tu, tv, col, 6);
         }
     }
 

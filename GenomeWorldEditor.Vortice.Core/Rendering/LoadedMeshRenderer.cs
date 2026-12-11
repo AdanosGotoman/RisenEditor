@@ -228,7 +228,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             _ => new Vector3(factor, factor, factor)
         };
         it.Transform = it.Transform * Matrix4x4.CreateTranslation(-c) * Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(c);
-        it.WorldRadius *= Math.Max(scale.X, Math.Max(scale.Y, scale.Z));
+        // keep gizmo size stable (do not scale WorldRadius)
     }
     public static int Pick(float sx, float sy, float width, float height, CameraSettings cam)
     {

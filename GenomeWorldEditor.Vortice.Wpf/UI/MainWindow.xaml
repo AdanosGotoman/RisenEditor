@@ -78,40 +78,41 @@
                     <TextBlock x:Name="SceneStatsText" Foreground="#E6E6E6" Background="#66000000" Padding="4,2" FontSize="11" Text="V: 0  T: 0"/>
                 </StackPanel>
             </Popup>
+            <!-- bottom-left device info -->
+            <Popup x:Name="ViewportOverlayBottomLeft" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
+                <TextBlock x:Name="DeviceInfo" Margin="8,0,0,8" Foreground="#DDDDDD" Background="#66000000" Padding="4,2" FontSize="11" Text=""/>
+            </Popup>
         </Grid>
 
         <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />
 
         <Grid Grid.Row="4" Margin="8,0,8,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="6" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid Grid.Column="0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <TextBlock x:Name="DeviceInfo" Foreground="#999999" Margin="0,0,0,2" TextWrapping="NoWrap" />
-                <TextBlock Grid.Row="1" Text="Log" Foreground="#CCCCCC" Margin="0,0,0,4" />
-                <ListBox x:Name="LogList" Grid.Row="2" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" />
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <Button x:Name="BtnShowLog" Content="Log" Padding="10,2" Margin="0,0,4,0" Click="ShowLog_Click"/>
+                <Button x:Name="BtnShowData" Content="Data Browser" Padding="10,2" Margin="0,0,8,0" Click="ShowData_Click"/>
+                <TextBlock x:Name="DataPathText" Foreground="#999" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <Grid x:Name="LogPanel" Grid.Row="1" Visibility="Visible">
+                <ListBox x:Name="LogList" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" />
             </Grid>
-            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />
-            <Grid Grid.Column="2">
+
+            <Grid x:Name="DataPanel" Grid.Row="1" Visibility="Collapsed">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <TextBlock Text="Data Browser" Foreground="#CCCCCC" Margin="0,0,0,4" />
-                <DockPanel Grid.Row="1" Margin="0,0,0,4">
+                <DockPanel Grid.Row="0" Margin="0,0,0,4">
+                    <Button Content="Up" DockPanel.Dock="Left" Padding="8,2" Margin="0,0,4,0" Click="DataUp_Click"/>
                     <Button Content="Refresh" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataBrowserRefresh_Click"/>
                     <ToggleButton x:Name="BtnDataIcons" Content="Icons" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataViewMode_Click"/>
                     <TextBox x:Name="DataFilterBox" Background="#222" Foreground="#DDD" BorderBrush="#555" />
                 </DockPanel>
-                <ListBox x:Name="DataList" Grid.Row="2" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox x:Name="DataList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Margin="2">
