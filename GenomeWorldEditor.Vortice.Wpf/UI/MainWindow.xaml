@@ -29,7 +29,7 @@
                 <MenuItem Header="Open World..." Click="OpenWorld_Click" />
                 <MenuItem Header="Import Mesh..." Click="ImportMesh_Click" />
                 <MenuItem Header="Import Actor..." Click="ImportActor_Click" />
-                <MenuItem Header="Import ANI..." Click="ImportAni_Click" />
+                <MenuItem x:Name="MenuImportAni" Header="Import ANI..." Click="ImportAni_Click" IsEnabled="False" />
                 <Separator />
                 <MenuItem Header="Build World" Click="BuildWorld_Click" />
                 <MenuItem Header="Clear Scene" Click="ClearScene_Click" />
@@ -64,6 +64,7 @@
                         <ToggleButton x:Name="BtnGizmo" Content="&#x2725;" ToolTip="Gizmo" Width="30" Height="26" IsChecked="False" Click="ToggleGizmo_Click"/>
                     </StackPanel>
                     <Button x:Name="BtnResetView" Content="Reset" Padding="8,2" Height="24" Margin="0,4,0,0" HorizontalAlignment="Right" Click="ResetView_Click" ToolTip="Reset view"/>
+                    <TextBlock x:Name="SceneStatsText" Margin="0,6,0,0" Foreground="#E6E6E6" Background="#66000000" Padding="4,2" FontSize="11" HorizontalAlignment="Right" Text="V: 0  T: 0"/>
                 </StackPanel>
             </Popup>
         </Grid>

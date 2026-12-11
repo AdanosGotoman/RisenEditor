@@ -123,7 +123,11 @@ public partial class MainWindow : Window
         reset.Click += (_, _) => { _camera.Distance = 25f; };
         var status = new MenuItem { Header = "Viewport Status" };
         status.Click += (_, _) => MessageBox.Show(this, $"Target={_camera.Target}\nDistance={_camera.Distance}\nYaw={_camera.Yaw}\nPitch={_camera.Pitch}", "Viewport");
+        var gm = new MenuItem { Header = "Gizmo: Move" }; gm.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Move; Log("Gizmo mode: Move"); };
+        var gr = new MenuItem { Header = "Gizmo: Rotate" }; gr.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Rotate; Log("Gizmo mode: Rotate"); };
+        var gs = new MenuItem { Header = "Gizmo: Scale" }; gs.Click += (_,_) => { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Scale; Log("Gizmo mode: Scale"); };
         cm.Items.Add(focusSel); cm.Items.Add(focus); cm.Items.Add(reset); cm.Items.Add(status);
+        cm.Items.Add(new Separator()); cm.Items.Add(gm); cm.Items.Add(gr); cm.Items.Add(gs);
         ViewportHost.ContextMenu = cm;
         ViewportHost.SizeChanged += (_, _) => PositionOverlay();
         this.LocationChanged += (_, _) => PositionOverlay();
@@ -185,6 +189,7 @@ public partial class MainWindow : Window
     private void RenderFrame(object? sender, EventArgs e)
     {
         if (WindowState != WindowState.Minimized) renderer.OnRender();
+        try { SceneStatsText.Text = $"V: {MeshViewport.SceneVertexCount:N0}  T: {MeshViewport.SceneTriangleCount:N0}"; } catch { }
     }
 
     private void DrawCommand_Click(object sender, RoutedEventArgs e)
@@ -243,7 +248,7 @@ public partial class MainWindow : Window
             if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0)
                 _camera.Pan(dx, dy);
             else
-                _camera.Orbit(dx * 0.01f, dy * 0.01f);
+                _camera.Orbit(-dx * 0.01f, dy * 0.01f);
             return;
         }
         // LMB drag: gizmo axis drag or XZ move
@@ -276,7 +281,18 @@ public partial class MainWindow : Window
                                 {
                                     scr = System.Numerics.Vector2.Normalize(scr);
                                     float amount = (dx * scr.X + dy * scr.Y) * s;
-                                    MeshViewport.MoveSelected(axis * amount);
+                                    switch (MeshViewport.GizmoMode)
+                                    {
+                                        case MeshViewport.GizmoModeKind.Move:
+                                            MeshViewport.MoveSelected(axis * amount);
+                                            break;
+                                        case MeshViewport.GizmoModeKind.Rotate:
+                                            MeshViewport.RotateSelected(_dragAxis, amount * 0.05f);
+                                            break;
+                                        case MeshViewport.GizmoModeKind.Scale:
+                                            MeshViewport.ScaleSelected(_dragAxis, 1.0f + amount * 0.02f);
+                                            break;
+                                    }
                                 }
                             }
                         }
@@ -477,6 +493,11 @@ public partial class MainWindow : Window
             MeshViewport.Select(0);
             _camera.Target = loaded.Center;
             _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
+            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac")
+            {
+                try { MenuImportAni.IsEnabled = true; } catch { }
+                Log("Actor loaded - Import ANI enabled.");
+            }
             Log($"Mesh loaded: {Path.GetFileName(path) ?? path} subs={mesh.SubMeshes.Count} center={loaded.Center} radius={loaded.Radius:0.##}");
         }
         catch (Exception ex) { Log("Mesh import error: " + ex); MessageBox.Show(this, ex.ToString(), "Mesh import error"); }
@@ -676,6 +697,7 @@ public partial class MainWindow : Window
     private void ClearScene_Click(object sender, RoutedEventArgs e)
     {
         MeshViewport.ClearScene();
+        try { MenuImportAni.IsEnabled = false; } catch { }
         Log("Scene cleared.");
     }
 
@@ -686,6 +708,7 @@ public partial class MainWindow : Window
         _camera.Distance = 25f;
         _camera.Yaw = 0.6f;
         _camera.Pitch = 0.4f;
+        try { MenuImportAni.IsEnabled = false; } catch { }
         Log("World cleared.");
     }
 

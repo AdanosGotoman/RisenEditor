@@ -11,10 +11,14 @@ namespace GenomeWorldEditor.Dx11.Rendering;
 
 public static class MeshViewport
 {
+    public enum GizmoModeKind { Move, Rotate, Scale }
+    public static GizmoModeKind GizmoMode { get; set; } = GizmoModeKind.Move;
     public static bool ShowTextures { get; set; } = true;
     public static bool ShowWireframe { get; set; } = false;
     public static bool ShowBBox { get; set; } = false;
     public static bool ShowGizmo { get; set; } = false;
+    public static int SceneVertexCount { get; internal set; }
+    public static int SceneTriangleCount { get; internal set; }
     public static void SetMesh(LoadedMeshData? data) => LoadedMeshRenderer.SetMesh(data);
     public static void SetTextureDds(byte[]? ddsBytes) => LoadedMeshRenderer.SetTextureDds(ddsBytes);
     public static void SetScene(LoadedScene? scene) => LoadedMeshRenderer.SetScene(scene);
@@ -191,6 +195,38 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         var it = s.Items[s.SelectedIndex];
         it.Transform = Matrix4x4.CreateTranslation(delta) * it.Transform;
         it.WorldCenter += delta;
+    }
+
+    public static void RotateSelected(int axis, float radians)
+    {
+        LoadedScene? s; lock(_lock) s = _activeScene;
+        if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
+        var it = s.Items[s.SelectedIndex];
+        Vector3 c = it.WorldCenter;
+        Matrix4x4 rot = axis switch {
+            0 => Matrix4x4.CreateRotationX(radians),
+            1 => Matrix4x4.CreateRotationY(radians),
+            2 => Matrix4x4.CreateRotationZ(radians),
+            _ => Matrix4x4.Identity
+        };
+        it.Transform = it.Transform * Matrix4x4.CreateTranslation(-c) * rot * Matrix4x4.CreateTranslation(c);
+    }
+
+    public static void ScaleSelected(int axis, float factor)
+    {
+        LoadedScene? s; lock(_lock) s = _activeScene;
+        if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
+        var it = s.Items[s.SelectedIndex];
+        if (factor < 0.01f) factor = 0.01f;
+        Vector3 c = it.WorldCenter;
+        Vector3 scale = axis switch {
+            0 => new Vector3(factor, 1, 1),
+            1 => new Vector3(1, factor, 1),
+            2 => new Vector3(1, 1, factor),
+            _ => new Vector3(factor, factor, factor)
+        };
+        it.Transform = it.Transform * Matrix4x4.CreateTranslation(-c) * Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(c);
+        it.WorldRadius *= Math.Max(scale.X, Math.Max(scale.Y, scale.Z));
     }
     public static int Pick(float sx, float sy, float width, float height, CameraSettings cam)
     {
@@ -372,6 +408,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         ClearScene();
         ClearGpu();
         _current = data;
+        int v = 0, t = 0;
         for (int i = 0; i < data.SubMeshes.Length; i++)
         {
             var sm = data.SubMeshes[i];
@@ -388,7 +425,11 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             }
             if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
             _gpu.Add(g);
+            v += sm.Vertices.Length;
+            t += sm.Indices.Length / 3;
         }
+        MeshViewport.SceneVertexCount = v;
+        MeshViewport.SceneTriangleCount = t;
     }
 
     private void UploadScene(LoadedScene scene)
@@ -396,6 +437,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         ClearGpu();
         ClearScene();
         _currentScene = scene;
+        int v = 0, t = 0;
         for (int i = 0; i < scene.Items.Count; i++)
         {
             var item = scene.Items[i];
@@ -420,10 +462,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 }
                 if (sm.SpecularDds != null && sm.SpecularDds.Length > 0) g.SpecSrv = GetOrCreateSrv(sm.SpecularDds);
                 gi.Subs.Add(g);
+                v += sm.Vertices.Length;
+                t += sm.Indices.Length / 3;
             }
             if (gi.Subs.Count > 0) _sceneGpu.Add(gi);
             else gi.Dispose();
         }
+        MeshViewport.SceneVertexCount = v;
+        MeshViewport.SceneTriangleCount = t;
     }
 
     private ID3D11ShaderResourceView? GetOrCreateSrv(byte[] ddsBytes)
@@ -457,6 +503,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         for (int i = 0; i < _sceneGpu.Count; i++) _sceneGpu[i].Dispose();
         _sceneGpu.Clear();
         _currentScene = null;
+        MeshViewport.SceneVertexCount = 0;
+        MeshViewport.SceneTriangleCount = 0;
     }
 
     private static ID3D11Texture2D CreateCheckerboard(ID3D11Device1 device)
