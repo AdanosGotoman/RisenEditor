@@ -50,11 +50,12 @@
                 <Button x:Name="BtnClearScene" Content="Clear Scene" Padding="10,4" Margin="0,0,6,0" Click="ClearScene_Click"/>
                 <Button x:Name="BtnClearWorld" Content="Clear World" Padding="10,4" Click="ClearWorld_Click"/>
             </StackPanel>
-            <TextBlock x:Name="DeviceInfo" Foreground="#999999" VerticalAlignment="Center" Margin="8,0,8,0" TextWrapping="NoWrap" />
+            <TextBlock Text=" " Foreground="#999999" VerticalAlignment="Center" Margin="8,0,8,0" />
         </DockPanel>
 
         <Grid Grid.Row="2" Margin="8,0,8,0" Background="#2B2B2B">
             <interop:WpfSwapChainHost x:Name="ViewportHost" StretchSwapChain="True" Focusable="True" />
+            <!-- top-right controls -->
             <Popup x:Name="ViewportOverlay" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
                 <StackPanel Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -63,13 +64,18 @@
                         <ToggleButton x:Name="BtnWire" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
                         <ToggleButton x:Name="BtnGizmo" Content="&#x2725;" ToolTip="Gizmo" Width="30" Height="26" IsChecked="False" Click="ToggleGizmo_Click"/>
                     </StackPanel>
-                    <Button x:Name="BtnResetView" Content="Reset" Padding="8,2" Height="24" Margin="0,4,0,0" HorizontalAlignment="Right" Click="ResetView_Click" ToolTip="Reset view"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
-                        <Button x:Name="BtnGizmoMove" Content="M" Width="22" Height="22" Margin="0,0,3,0" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
-                        <Button x:Name="BtnGizmoRot" Content="R" Width="22" Height="22" Margin="0,0,3,0" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
-                        <Button x:Name="BtnGizmoScale" Content="S" Width="22" Height="22" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
+                    <StackPanel x:Name="GizmoModePanel" Orientation="Vertical" HorizontalAlignment="Right" Margin="0,4,0,0" Visibility="Collapsed">
+                        <Button x:Name="BtnGizmoMove" Width="28" Height="28" Margin="0,0,0,3" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
+                        <Button x:Name="BtnGizmoRot"  Width="28" Height="28" Margin="0,0,0,3" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
+                        <Button x:Name="BtnGizmoScale" Width="28" Height="28" Margin="0,0,0,3" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
+                        <Button x:Name="BtnResetView" Content="Reset" Padding="6,2" Height="24" HorizontalAlignment="Right" Click="ResetView_Click" ToolTip="Reset view"/>
                     </StackPanel>
-                    <TextBlock x:Name="SceneStatsText" Margin="0,6,0,0" Foreground="#E6E6E6" Background="#66000000" Padding="4,2" FontSize="11" HorizontalAlignment="Right" Text="V: 0  T: 0"/>
+                </StackPanel>
+            </Popup>
+            <!-- top-left stats -->
+            <Popup x:Name="ViewportOverlayLeft" IsOpen="True" PlacementTarget="{Binding ElementName=ViewportHost}" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
+                <StackPanel Margin="8,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <TextBlock x:Name="SceneStatsText" Foreground="#E6E6E6" Background="#66000000" Padding="4,2" FontSize="11" Text="V: 0  T: 0"/>
                 </StackPanel>
             </Popup>
         </Grid>
@@ -85,10 +91,12 @@
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock Text="Log" Foreground="#CCCCCC" Margin="0,0,0,4" />
-                <ListBox x:Name="LogList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" />
+                <TextBlock x:Name="DeviceInfo" Foreground="#999999" Margin="0,0,0,2" TextWrapping="NoWrap" />
+                <TextBlock Grid.Row="1" Text="Log" Foreground="#CCCCCC" Margin="0,0,0,4" />
+                <ListBox x:Name="LogList" Grid.Row="2" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" />
             </Grid>
             <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />
             <Grid Grid.Column="2">

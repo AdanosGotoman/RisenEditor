@@ -65,10 +65,29 @@ internal sealed class GizmoRenderer : ISceneLayer
             float shaftR = Math.Max(0.01f, len * 0.03f);
             float headLen = len * 0.25f;
             float headR = len * 0.08f;
-            // Z-up: rotate gizmo 180° around Z (horizontal flip) as requested
-            AddArrow(tris, c, new Vector3(-1,0,0), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.9f,0.2f,0.2f,1));
-            AddArrow(tris, c, new Vector3(0,-1,0), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.2f,0.9f,0.2f,1));
-            AddArrow(tris, c, new Vector3(0,0,1), len, shaftR, headLen, headR, new Vortice.Mathematics.Color4(0.2f,0.4f,1f,1));
+            var colX = new Vortice.Mathematics.Color4(0.9f,0.2f,0.2f,1);
+            var colY = new Vortice.Mathematics.Color4(0.2f,0.9f,0.2f,1);
+            var colZ = new Vortice.Mathematics.Color4(0.2f,0.4f,1f,1);
+            var dirs = new[] { new Vector3(-1,0,0), new Vector3(0,-1,0), new Vector3(0,0,1) };
+            var cols = new[] { colX, colY, colZ };
+
+            if (MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Rotate)
+            {
+                // rotation rings
+                AddRing(lines, c, dirs[0], len, colX, 48);
+                AddRing(lines, c, dirs[1], len, colY, 48);
+                AddRing(lines, c, dirs[2], len, colZ, 48);
+            }
+            else
+            {
+                for (int i=0;i<3;i++)
+                {
+                    if (MeshViewport.GizmoMode == MeshViewport.GizmoModeKind.Scale)
+                        AddScaleAxis(tris, c, dirs[i], len, shaftR, headR, cols[i]);
+                    else
+                        AddArrow(tris, c, dirs[i], len, shaftR, headLen, headR, cols[i]);
+                }
+            }
         }
 
         _pipeline.Bind(frame.Context);
@@ -141,6 +160,44 @@ internal sealed class GizmoRenderer : ISceneLayer
             Vector3 p1 = basePos + u * MathF.Cos(a1) * r + v * MathF.Sin(a1) * r;
             tris.Add(new(p0, col)); tris.Add(new(tip, col)); tris.Add(new(p1, col));
             tris.Add(new(p1, col)); tris.Add(new(basePos, col)); tris.Add(new(p0, col));
+        }
+    }
+
+    private static void AddScaleAxis(List<VertexPositionColor> tris, Vector3 origin, Vector3 axis, float length, float shaftR, float cubeR, Vortice.Mathematics.Color4 col)
+    {
+        Vector3 end = origin + axis * length;
+        GetBasis(axis, out var u, out var v);
+        AddCylinder(tris, origin, end, shaftR, u, v, col, 8);
+        AddCube(tris, end, cubeR * 1.2f, col);
+    }
+
+    private static void AddCube(List<VertexPositionColor> tris, Vector3 c, float s, Vortice.Mathematics.Color4 col)
+    {
+        Vector3 min = c - new Vector3(s);
+        Vector3 max = c + new Vector3(s);
+        Vector3 p000 = new(min.X,min.Y,min.Z); Vector3 p100 = new(max.X,min.Y,min.Z);
+        Vector3 p110 = new(max.X,max.Y,min.Z); Vector3 p010 = new(min.X,max.Y,min.Z);
+        Vector3 p001 = new(min.X,min.Y,max.Z); Vector3 p101 = new(max.X,min.Y,max.Z);
+        Vector3 p111 = new(max.X,max.Y,max.Z); Vector3 p011 = new(min.X,max.Y,max.Z);
+        void Q(Vector3 a, Vector3 b, Vector3 d, Vector3 e2) { tris.Add(new(a,col)); tris.Add(new(b,col)); tris.Add(new(d,col)); tris.Add(new(a,col)); tris.Add(new(d,col)); tris.Add(new(e2,col)); }
+        Q(p000,p100,p110,p010);
+        Q(p101,p001,p011,p111);
+        Q(p001,p101,p100,p000);
+        Q(p010,p110,p111,p011);
+        Q(p000,p010,p011,p001);
+        Q(p100,p101,p111,p110);
+    }
+
+    private static void AddRing(List<VertexPositionColor> lines, Vector3 center, Vector3 axis, float radius, Vortice.Mathematics.Color4 col, int seg)
+    {
+        GetBasis(axis, out var u, out var v);
+        Vector3 prev = center + (u * MathF.Cos(0) + v * MathF.Sin(0)) * radius;
+        for (int i = 1; i <= seg; i++)
+        {
+            float a = (i / (float)seg) * MathF.PI * 2f;
+            Vector3 p = center + (u * MathF.Cos(a) + v * MathF.Sin(a)) * radius;
+            lines.Add(new(prev, col)); lines.Add(new(p, col));
+            prev = p;
         }
     }
 

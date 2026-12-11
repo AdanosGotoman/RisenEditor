@@ -124,6 +124,7 @@ public partial class MainWindow : Window
         try { BtnGizmoMove.Content = MakeAxisIcon(MeshViewport.GizmoModeKind.Move); } catch { }
         try { BtnGizmoRot.Content = MakeAxisIcon(MeshViewport.GizmoModeKind.Rotate); } catch { }
         try { BtnGizmoScale.Content = MakeAxisIcon(MeshViewport.GizmoModeKind.Scale); } catch { }
+        try { if (_resolver.Roots.Count > 0) DataBrowserRefresh_Click(this, new RoutedEventArgs()); } catch { }
         var scene = new DemoScene();
         _camera = scene.Camera;
         drawTarget = scene.DrawTarget;
@@ -176,20 +177,34 @@ public partial class MainWindow : Window
     {
         try
         {
-            if (ViewportOverlay == null || ViewportHost == null) return;
-            ViewportOverlay.PlacementTarget = ViewportHost;
-            ViewportOverlay.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
+            if (ViewportHost == null) return;
             double w = ViewportHost.ActualWidth;
             if (w <= 0) return;
-            // keep overlay inside top-right corner of viewport
-            ViewportOverlay.HorizontalOffset = Math.Max(0, w - 150);
-            ViewportOverlay.VerticalOffset = 8;
-            // force popup to re-evaluate position
-            if (ViewportOverlay.IsOpen)
+            if (ViewportOverlay != null)
             {
-                var ho = ViewportOverlay.HorizontalOffset;
-                ViewportOverlay.HorizontalOffset = ho + 0.1;
-                ViewportOverlay.HorizontalOffset = ho;
+                ViewportOverlay.PlacementTarget = ViewportHost;
+                ViewportOverlay.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
+                ViewportOverlay.HorizontalOffset = Math.Max(0, w - 160);
+                ViewportOverlay.VerticalOffset = 8;
+                if (ViewportOverlay.IsOpen)
+                {
+                    var ho = ViewportOverlay.HorizontalOffset;
+                    ViewportOverlay.HorizontalOffset = ho + 0.1;
+                    ViewportOverlay.HorizontalOffset = ho;
+                }
+            }
+            if (ViewportOverlayLeft != null)
+            {
+                ViewportOverlayLeft.PlacementTarget = ViewportHost;
+                ViewportOverlayLeft.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
+                ViewportOverlayLeft.HorizontalOffset = 8;
+                ViewportOverlayLeft.VerticalOffset = 8;
+                if (ViewportOverlayLeft.IsOpen)
+                {
+                    var ho = ViewportOverlayLeft.HorizontalOffset;
+                    ViewportOverlayLeft.HorizontalOffset = ho + 0.1;
+                    ViewportOverlayLeft.HorizontalOffset = ho;
+                }
             }
         }
         catch { }
@@ -1197,6 +1212,7 @@ public partial class MainWindow : Window
     private void ToggleGizmo_Click(object sender, RoutedEventArgs e)
     {
         MeshViewport.ShowGizmo = BtnGizmo.IsChecked == true;
+        try { GizmoModePanel.Visibility = MeshViewport.ShowGizmo ? Visibility.Visible : Visibility.Collapsed; } catch { }
         Log("Gizmo: " + (MeshViewport.ShowGizmo ? "ON" : "OFF"));
     }
 
