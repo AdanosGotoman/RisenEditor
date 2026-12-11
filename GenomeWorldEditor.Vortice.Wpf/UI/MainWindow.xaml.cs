@@ -27,7 +27,7 @@ public partial class MainWindow : Window
     private readonly WpfResourceResolver _resolver = new();
     private readonly string _logFile = ResolveLogFilePath();
     private string? _dataCurrentDir;
-    private string SettingsFilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_logFile) ?? AppDomain.CurrentDomain.BaseDirectory, "gwe_settings.txt");
+    private string SettingsFilePath => System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gwe_settings.txt");
 
     private void LoadSettings()
     {
