@@ -61,7 +61,7 @@
                         <ToggleButton x:Name="BtnTex" Content="&#x1F5BC;" ToolTip="Textures" Width="30" Height="26" Margin="0,0,4,0" IsChecked="True" Click="ToggleTextures_Click"/>
                         <ToggleButton x:Name="BtnBBox" Content="&#x25A3;" ToolTip="BBox" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleBBox_Click"/>
                         <ToggleButton x:Name="BtnWire" Content="&#x25A7;" ToolTip="Wireframe" Width="30" Height="26" Margin="0,0,4,0" Click="ToggleWireframe_Click"/>
-                        <ToggleButton x:Name="BtnGizmo" Content="&#x2725;" ToolTip="Gizmo" Width="30" Height="26" IsChecked="True" Click="ToggleGizmo_Click"/>
+                        <ToggleButton x:Name="BtnGizmo" Content="&#x2725;" ToolTip="Gizmo" Width="30" Height="26" IsChecked="False" Click="ToggleGizmo_Click"/>
                     </StackPanel>
                     <Button x:Name="BtnResetView" Content="Reset" Padding="8,2" Height="24" Margin="0,4,0,0" HorizontalAlignment="Right" Click="ResetView_Click" ToolTip="Reset view"/>
                 </StackPanel>
@@ -71,12 +71,33 @@
         <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />
 
         <Grid Grid.Row="4" Margin="8,0,8,8">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-            <TextBlock Text="Log" Foreground="#CCCCCC" Margin="0,0,0,4" />
-            <ListBox x:Name="LogList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" />
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="Log" Foreground="#CCCCCC" Margin="0,0,0,4" />
+                <ListBox x:Name="LogList" Grid.Row="1" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" />
+            </Grid>
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="#3A3A3A" />
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="Data Browser" Foreground="#CCCCCC" Margin="0,0,0,4" />
+                <DockPanel Grid.Row="1" Margin="0,0,0,4">
+                    <Button Content="Refresh" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataBrowserRefresh_Click"/>
+                    <TextBox x:Name="DataFilterBox" Background="#222" Foreground="#DDD" BorderBrush="#555" />
+                </DockPanel>
+                <ListBox x:Name="DataList" Grid.Row="2" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" />
+            </Grid>
         </Grid>
     </Grid>
 </Window>

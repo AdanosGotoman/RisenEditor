@@ -14,7 +14,7 @@ public static class MeshViewport
     public static bool ShowTextures { get; set; } = true;
     public static bool ShowWireframe { get; set; } = false;
     public static bool ShowBBox { get; set; } = false;
-    public static bool ShowGizmo { get; set; } = true;
+    public static bool ShowGizmo { get; set; } = false;
     public static void SetMesh(LoadedMeshData? data) => LoadedMeshRenderer.SetMesh(data);
     public static void SetTextureDds(byte[]? ddsBytes) => LoadedMeshRenderer.SetTextureDds(ddsBytes);
     public static void SetScene(LoadedScene? scene) => LoadedMeshRenderer.SetScene(scene);
@@ -332,7 +332,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                     for (int j = 0; j < gi.Subs.Count; j++)
                     {
                         var g = gi.Subs[j];
-                        ctx.OMSetBlendState((!wireOverlay && g.Alpha) ? _alphaBlend : null);
+                        ctx.OMSetBlendState(null); // cutout via shader discard; avoids alpha-sort artifacts
                         var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
                         ctx.PSSetShaderResource(0, srv);
                         ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
@@ -349,7 +349,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 for (int i = 0; i < _gpu.Count; i++)
                 {
                     var g = _gpu[i];
-                    ctx.OMSetBlendState((!wireOverlay && g.Alpha) ? _alphaBlend : null);
+                    ctx.OMSetBlendState(null); // cutout via shader discard; avoids alpha-sort artifacts
                     ctx.PSSetShaderResource(0, MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv);
                     ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
                     ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);

@@ -438,7 +438,12 @@ public partial class MainWindow : Window
             XmshData mesh;
             if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
             {
-                mesh = ToXmshData(XactGeometryParser.Parse(path));
+                mesh = XmshParser.Parse(path);
+                if (mesh.SubMeshes.Count == 0)
+                {
+                    Log("  XmshParser returned 0 submeshes for actor, trying XactGeometryParser...");
+                    try { mesh = ToXmshData(XactGeometryParser.Parse(path)); } catch (Exception ex2) { Log("  XactGeometryParser failed: " + ex2.Message); mesh = new XmshData(); }
+                }
             }
             else
             {
@@ -701,6 +706,74 @@ public partial class MainWindow : Window
         _camera.Yaw = 0.6f;
         _camera.Pitch = 0.4f;
         Log($"  camera: target={_camera.Target} dist={_camera.Distance:0.##}");
+    }
+
+    private void DataBrowserRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _resolver.Paks = _paks;
+            _resolver.IndexRoots();
+            string filter = DataFilterBox.Text ?? "";
+            DataList.Items.Clear();
+            int n = 0;
+            foreach (var (name, loc) in _resolver.EnumerateIndexedFiles(filter, 2000))
+            {
+                DataList.Items.Add(new DataListItem { Name = name, Location = loc });
+                n++;
+                if (n >= 2000) break;
+            }
+            Log($"Data browser: {n} items (filter='{filter}')");
+        }
+        catch (Exception ex) { Log("Data browser error: " + ex.Message); }
+    }
+
+    private void DataList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataList.SelectedItem is not DataListItem it) return;
+        try
+        {
+            string? path = _resolver.ResolveByName(it.Name);
+            if (path == null)
+            {
+                // try pak bytes to temp? just log for now
+                Log($"Data: cannot resolve disk path for {it.Name} ({it.Location})");
+                return;
+            }
+            string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+            Log($"Data open: {path}");
+            if (ext == ".xcmsh" || ext == ".xact" || ext == ".xmac" || ext == "._xmac" || ext == ".xnvmsh")
+                LoadMeshFile(path);
+            else if (ext == ".xmot" || ext == "._xmot")
+                ImportAniPath(path);
+            else
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex) { Log("Data open error: " + ex.Message); }
+    }
+
+    private void ImportAniPath(string path)
+    {
+        try
+        {
+            Log($"Import ANI: {path}");
+            var mot = XmotParser.Parse(path);
+            Log($"ANI loaded: {System.IO.Path.GetFileName(path) ?? path} class={mot.MotionClass} joints={mot.Joints.Count}");
+            var sb = new StringBuilder();
+            sb.AppendLine($"File: {path}");
+            sb.AppendLine($"MotionClass: {mot.MotionClass}");
+            sb.AppendLine($"Joints: {mot.Joints.Count}");
+            foreach (var j in mot.Joints.Take(60)) sb.AppendLine($"  {j.Name} p={j.ParentKeys.Count} c={j.ChildKeys.Count}");
+            ShowTextWindow("ANI: " + (System.IO.Path.GetFileName(path) ?? string.Empty), sb.ToString());
+        }
+        catch (Exception ex) { Log("ANI import error: " + ex); MessageBox.Show(this, ex.ToString(), "ANI import error"); }
+    }
+
+    private sealed class DataListItem
+    {
+        public string Name { get; set; } = "";
+        public string Location { get; set; } = "";
+        public override string ToString() => $"{Name}  [{Location}]";
     }
 
     private void ToggleTextures_Click(object sender, RoutedEventArgs e)
