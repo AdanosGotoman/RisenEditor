@@ -116,3 +116,59 @@
 [14:17:40]   texture not found for material: G3_Nature_Wall_Stone_12_F.xshmat
 [14:17:40] Textures bound: 0/6 (roots=3 paks=0)
 [14:17:40] Mesh loaded: G3_Myrtana_Ardea_House_2_Story_01.xcmsh subs=6 center=<60,59375  218  -438,2683> radius=989,4
+[14:21:44] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[14:21:50] Textures: OFF
+[14:21:51] Textures: ON
+[14:21:59] Import Mesh: open dialog
+[14:22:13] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[14:22:13]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[14:22:13]   parsed: subs=6
+[14:22:13]   texture not found for material: G3_Architecture_Ground_City_04_A.xshmat
+[14:22:13]   texture not found for material: G3_Architecture_Ground_City_04_B.xshmat
+[14:22:13]   texture not found for material: G3_Nature_Ground_Grass_01_A.xshmat
+[14:22:13]   texture not found for material: G3_Nature_Myrtana_Rock_02_A.xshmat
+[14:22:13]   texture not found for material: G3_Nature_Wall_Stone_02_F.xshmat
+[14:22:13]   texture not found for material: G3_Nature_Ground_Path_02_B.xshmat
+[14:22:13] Textures bound: 0/6 (roots=2 paks=0)
+[14:22:13] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<88246,44  -12166,047  -3372,8955> radius=8410,87
+[14:22:26] Wireframe: ON
+[14:22:27] Wireframe: OFF
+[14:22:38] Import Mesh: open dialog
+[14:22:46] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Silden_01\G3_Myrtana_Silden_Palisaden_01.xcmsh
+[14:22:46]   size=546667 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[14:22:46]   parsed: subs=3
+[14:22:46]   texture not found for material: G3_Architecture_Wall_Stone_08_A.xshmat
+[14:22:46]   texture not found for material: G3_Architecture_Wood_08_A.xshmat
+[14:22:46]   texture not found for material: G3_Nature_Tree_Rings_01_B.xshmat
+[14:22:46] Textures bound: 0/3 (roots=4 paks=0)
+[14:22:46] Mesh loaded: G3_Myrtana_Silden_Palisaden_01.xcmsh subs=3 center=<0  -0,00390625  1,5258789E-05> radius=1522,99
+[14:23:41] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[14:23:43] Import Mesh: open dialog
+[14:23:45] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Silden_01\G3_Myrtana_Silden_Palisaden_05.xcmsh
+[14:23:45]   size=197899 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[14:23:45]   parsed: subs=3
+[14:23:45]   texture not found for material: G3_Architecture_Wall_Stone_08_A.xshmat
+[14:23:45]   texture not found for material: G3_Architecture_Wood_08_A.xshmat
+[14:23:45]   texture not found for material: G3_Nature_Tree_Rings_01_B.xshmat
+[14:23:45] Textures bound: 0/3 (roots=2 paks=0)
+[14:23:45] Mesh loaded: G3_Myrtana_Silden_Palisaden_05.xcmsh subs=3 center=<-395,0371  -1518,0703  -266,15192> radius=570,56
+[14:24:03] Import Mesh: open dialog
+[14:24:04] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Silden_01\G3_Myrtana_Silden_Stairs_07.xcmsh
+[14:24:04]   size=135335 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[14:24:04]   parsed: subs=1
+[14:24:04]   texture not found for material: G3_Nature_Wall_Stone_01_F.xshmat
+[14:24:04] Textures bound: 0/1 (roots=2 paks=0)
+[14:24:04] Mesh loaded: G3_Myrtana_Silden_Stairs_07.xcmsh subs=1 center=<-80,6709  -131,98438  13,912109> radius=563,71
+[14:24:09] Import Mesh: open dialog
+[14:24:16] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Faring_01\G3_Myrtana_Faring_Castle_Donjon_04.xcmsh
+[14:24:16]   size=2229436 header=47-45-4E-4F-4D-46-4C-45-01-00-6F-03-22-00-01-00
+[14:24:16]   parsed: subs=7
+[14:24:16]   texture not found for material: G3_Architecture_Bricks_03_B.xshmat
+[14:24:16]   texture not found for material: G3_Architecture_Bricks_04_B.xshmat
+[14:24:16]   texture not found for material: G3_Architecture_GroundStone_02_A.xshmat
+[14:24:16]   texture not found for material: G3_Architecture_Rooftile_01_A.xshmat
+[14:24:16]   texture not found for material: G3_Architecture_Wood_07_A.xshmat
+[14:24:16]   texture not found for material: G3_Architecture_Wood_09_A.xshmat
+[14:24:16]   texture not found for material: G3_Nature_Wall_Stone_12_F.xshmat
+[14:24:16] Textures bound: 0/7 (roots=3 paks=0)
+[14:24:16] Mesh loaded: G3_Myrtana_Faring_Castle_Donjon_04.xcmsh subs=7 center=<69,4375  -201,47852  -918,2158> radius=1351,78
