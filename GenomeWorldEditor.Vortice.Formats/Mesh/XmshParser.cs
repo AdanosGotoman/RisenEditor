@@ -211,12 +211,12 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         }
         private static int[] ReadU32ArrayAsInt(GenomeReader g, int n) => ReadU32Array(g, n);
 
-        // G3/Risen coords -> display for DX Y-up viewer
+        // G3 Z-up -> DX Y-up display
         private static void ApplyMaxRisenCoordShift(GMeshResource mesh)
         {
             foreach (var e in mesh.Elements)
             {
-                // (x,y,z)_g3 -> (x,z,-y) (Z-up to Y-up, rotation)
+                // (x,y,z)_g3 -> (x,z,-y)
                 for (int i = 0; i + 2 < e.Positions.Length; i += 3) { float y = e.Positions[i + 1]; e.Positions[i + 1] = e.Positions[i + 2]; e.Positions[i + 2] = -y; }
                 for (int i = 0; i + 2 < e.Normals.Length; i += 3) { float y = e.Normals[i + 1]; e.Normals[i + 1] = e.Normals[i + 2]; e.Normals[i + 2] = -y; }
                 for (int ch = 0; ch < e.Uvs.Length; ch++)
@@ -224,10 +224,11 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                     float[] uv = e.Uvs[ch]; if (uv == null) continue;
                     for (int i = 1; i < uv.Length; i += 2) uv[i] = -uv[i];
                 }
-                // no winding reversal: rotation preserves handedness
+                // reverse winding to match D3D back-face cull after coord change
+                for (int i = 0; i + 2 < e.Indices.Length; i += 3) { int t = e.Indices[i]; e.Indices[i] = e.Indices[i + 2]; e.Indices[i + 2] = t; }
             }
-            float minY = mesh.BoundsMin[1], maxY = mesh.BoundsMax[1];
-            float minZ = mesh.BoundsMin[2], maxZ = mesh.BoundsMax[2];
+            float minY = mesh.BoundsMin[1]; float maxY = mesh.BoundsMax[1];
+            float minZ = mesh.BoundsMin[2]; float maxZ = mesh.BoundsMax[2];
             mesh.BoundsMin[1] = minZ; mesh.BoundsMax[1] = maxZ;
             mesh.BoundsMin[2] = -maxY; mesh.BoundsMax[2] = -minY;
             for (int i = 0; i < 3; i++) { if (mesh.BoundsMin[i] > mesh.BoundsMax[i]) { float x = mesh.BoundsMin[i]; mesh.BoundsMin[i] = mesh.BoundsMax[i]; mesh.BoundsMax[i] = x; } }

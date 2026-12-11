@@ -443,6 +443,7 @@ public partial class MainWindow : Window
             scene.Center = loaded.Center;
             scene.Radius = loaded.Radius;
             MeshViewport.SetScene(scene);
+            MeshViewport.Select(0);
             _camera.Target = loaded.Center;
             _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
             Log($"Mesh loaded: {Path.GetFileName(path) ?? path} subs={mesh.SubMeshes.Count} center={loaded.Center} radius={loaded.Radius:0.##}");
@@ -733,12 +734,43 @@ public partial class MainWindow : Window
         {
             _resolver.Paks = _paks;
             string? dir = Path.GetDirectoryName(meshPath);
-            if (dir != null) { _resolver.AddRoot(dir); var parent = Directory.GetParent(dir); if (parent != null) _resolver.AddRoot(parent.FullName); }
+            if (dir != null)
+            {
+                _resolver.AddRoot(dir);
+                var parent = Directory.GetParent(dir);
+                if (parent != null)
+                {
+                    _resolver.AddRoot(parent.FullName);
+                    // add sibling compiled folders (common G3 layout: _compiledMesh/_compiledMaterial/_compiledImage)
+                    try
+                    {
+                        foreach (var sib in Directory.GetDirectories(parent.FullName))
+                        {
+                            string n = Path.GetFileName(sib).ToLowerInvariant();
+                            if (n.Contains("material") || n.Contains("image") || n.Contains("texture") || n.Contains("mesh"))
+                                _resolver.AddRoot(sib);
+                        }
+                    }
+                    catch { }
+                    var gp = parent.Parent;
+                    if (gp != null) _resolver.AddRoot(gp.FullName);
+                }
+            }
             _resolver.IndexRoots();
             int bound = 0;
             foreach (var sm in mesh.SubMeshes)
             {
                 var tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
+                if (tex == null || tex.Length == 0)
+                {
+                    string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(sm.MaterialName ?? ""));
+                    if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(sm.MaterialName ?? "");
+                    foreach (var ext in new[] { "._ximg", ".ximg", ".dds" })
+                    {
+                        tex = _resolver.TryLoadTextureByNameDirect(baseName + ext);
+                        if (tex != null && tex.Length > 0) { Log($"  texture fallback by name: {baseName}{ext}"); break; }
+                    }
+                }
                 if (tex != null && tex.Length > 0) { sm.TextureDds = tex; bound++; Log($"  texture bound: {sm.MaterialName}"); }
                 else { Log($"  texture not found for material: {sm.MaterialName}"); }
             }

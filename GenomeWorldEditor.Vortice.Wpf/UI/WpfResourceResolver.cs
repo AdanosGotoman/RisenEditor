@@ -149,6 +149,8 @@ internal sealed class WpfResourceResolver
         return TryLoadMaterialTextures(materialName)?.DiffuseDds;
     }
 
+    public byte[]? TryLoadTextureByNameDirect(string? name) => TryLoadTextureByName(name);
+
     private byte[]? TryLoadTextureByName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
