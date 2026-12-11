@@ -18,6 +18,7 @@ internal sealed class WpfResourceResolver
     public PakStore? Paks { get; set; }
     public int IndexedDiskFiles => _fileIndex.Count;
     public int IndexedPakEntries => _pakIndex.Count;
+    public IReadOnlyList<string> Roots => _roots;
     public IEnumerable<(string name, string source, string location)> EnumerateEntries()
     {
         foreach (var kv in _fileIndexFull) yield return (kv.Key, "disk", kv.Value);
