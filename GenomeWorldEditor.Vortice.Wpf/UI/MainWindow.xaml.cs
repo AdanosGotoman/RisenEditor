@@ -1,5 +1,4 @@
 using GenomeWorldEditor.Dx11.Formats.Mesh;
-using GenomeWorldEditor.Dx11.Formats.Pak;
 using GenomeWorldEditor.Dx11.Formats.World;
 using GenomeWorldEditor.Dx11.Geometry;
 using GenomeWorldEditor.Dx11.Interfaces;
