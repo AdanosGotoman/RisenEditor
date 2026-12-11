@@ -3313,3 +3313,25 @@
 [14:40:41] World index skip D:\Data\Data\Projects_compiled\G3_World_01\World\_Level\G3_World_Oceanmeshes_01\G3_World_Oceanmeshes_01.secdat: No data is available for encoding 1252. For information on defining a custom encoding, see the documentation for the Encoding.RegisterProvider method.
 [14:40:42] World index skip D:\Data\Data\Projects_compiled\G3_World_01\World\_Level\G3_World_Oceanmeshes_01\G3_World_Oceanmeshes_01_SHyb.node: bad entityCount=1179471694 version=17735 pos=2 head=47 45 4E 4F 4D 46 4C 45 01 00 BB 56 00 00 53 00 11 00 00 00 00 00 23 00 00 FF FF 7F 7F FF FF 7F
 [14:40:42] Build World: no world instances found. Load PAK or add data folder first.
+[14:47:49] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[14:47:51] Import Mesh: open dialog
+[14:47:52] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Faring_01\G3_Myrtana_Faring_Castle_Donjon_Entrance_01.xcmsh
+[14:47:52]   size=586409 header=47-45-4E-4F-4D-46-4C-45-01-00-15-F2-08-00-01-00
+[14:47:52]   parsed: subs=2
+[14:47:53]   texture not found for material: G3_Architecture_Wood_07_A.xshmat
+[14:47:53]   texture not found for material: G3_Architecture_Wood_09_A.xshmat
+[14:47:53] Textures bound: 0/2 (roots=5 paks=0)
+[14:47:53] Mesh loaded: G3_Myrtana_Faring_Castle_Donjon_Entrance_01.xcmsh subs=2 center=<0,001953125  0,001953125  0,00048828125> radius=1108,6
+[14:48:12] Scene cleared.
+[14:48:14] Import Mesh: open dialog
+[14:48:25] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[14:48:25]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[14:48:25]   parsed: subs=6
+[14:48:25]   texture not found for material: G3_Architecture_Ground_City_04_A.xshmat
+[14:48:25]   texture not found for material: G3_Architecture_Ground_City_04_B.xshmat
+[14:48:25]   texture not found for material: G3_Nature_Ground_Grass_01_A.xshmat
+[14:48:25]   texture not found for material: G3_Nature_Myrtana_Rock_02_A.xshmat
+[14:48:25]   texture not found for material: G3_Nature_Wall_Stone_02_F.xshmat
+[14:48:25]   texture not found for material: G3_Nature_Ground_Path_02_B.xshmat
+[14:48:25] Textures bound: 0/6 (roots=7 paks=0)
+[14:48:25] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<88246,44  -12166,047  3372,8955> radius=8410,87
