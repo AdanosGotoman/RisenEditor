@@ -54,6 +54,17 @@ public partial class MainWindow : Window
         catch { return false; }
     }
 
+    private static bool IsMenuSource(System.Windows.RoutedEventArgs e)
+    {
+        DependencyObject? obj = e.OriginalSource as DependencyObject;
+        while (obj != null)
+        {
+            if (obj is System.Windows.Controls.Primitives.MenuBase || obj is System.Windows.Controls.MenuItem) return true;
+            obj = System.Windows.Media.VisualTreeHelper.GetParent(obj);
+        }
+        return false;
+    }
+
     private void Log(string msg)
     {
         string line = $"[{DateTime.Now:HH:mm:ss}] {msg}";
@@ -97,10 +108,10 @@ public partial class MainWindow : Window
         ViewportHost.MouseUp += Viewport_MouseUp;
         ViewportHost.MouseMove += Viewport_MouseMove;
         // also window-level previews (HwndHost can swallow events)
-        this.PreviewMouseWheel += (s, e) => { if (IsOverViewport(e)) { Viewport_MouseWheel(ViewportHost, e); } };
-        this.PreviewMouseDown += (s, e) => { if (IsOverViewport(e)) { Viewport_MouseDown(ViewportHost, e); } };
-        this.PreviewMouseUp += (s, e) => { if (IsOverViewport(e)) { Viewport_MouseUp(ViewportHost, e); } };
-        this.PreviewMouseMove += (s, e) => { if (IsOverViewport(e)) { Viewport_MouseMove(ViewportHost, e); } };
+        this.PreviewMouseWheel += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseWheel(ViewportHost, e); } };
+        this.PreviewMouseDown += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseDown(ViewportHost, e); } };
+        this.PreviewMouseUp += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseUp(ViewportHost, e); } };
+        this.PreviewMouseMove += (s, e) => { if (IsOverViewport(e) && !IsMenuSource(e)) { Viewport_MouseMove(ViewportHost, e); } };
 
         var cm = new ContextMenu();
         var focusSel = new MenuItem { Header = "Focus Selected" };
