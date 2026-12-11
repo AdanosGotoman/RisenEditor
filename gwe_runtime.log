@@ -1,13 +1,13 @@
-[17:21:37] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[17:21:40] Import Mesh: open dialog
-[17:21:45] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
-[17:21:45]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
-[17:21:45]   parsed: subs=6
-[17:21:46]   texture not found for material: G3_Architecture_Ground_City_04_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Architecture_Ground_City_04_A.xshmat)
-[17:21:46]   texture not found for material: G3_Architecture_Ground_City_04_B.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Architecture_Ground_City_04_B.xshmat)
-[17:21:46]   texture not found for material: G3_Nature_Ground_Grass_01_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Ground_Grass_01_A.xshmat)
-[17:21:46]   texture not found for material: G3_Nature_Myrtana_Rock_02_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Myrtana_Rock_02_A.xshmat)
-[17:21:46]   texture not found for material: G3_Nature_Wall_Stone_02_F.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Wall_Stone_02_F.xshmat)
-[17:21:46]   texture not found for material: G3_Nature_Ground_Path_02_B.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Ground_Path_02_B.xshmat)
-[17:21:46] Textures bound: 0/6 (roots=13 paks=0)
-[17:21:46] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<-88246,44  12166,047  3372,8955> radius=8410,87
+[17:55:40] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[17:55:43] Import Mesh: open dialog
+[17:55:49] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[17:55:49]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[17:55:49]   parsed: subs=6
+[17:55:50]   texture not found for material: G3_Architecture_Ground_City_04_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Architecture_Ground_City_04_A.xshmat) diff='G3_Nature_Earthground_01_Diffuse_02.tga' hints=4 strings=61 first='G3_Nature_Earthground_01_Diffuse_02.tga'
+[17:55:50]   texture not found for material: G3_Architecture_Ground_City_04_B.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Architecture_Ground_City_04_B.xshmat) diff='G3_Nature_Earthground_01_Diffuse_02.tga' hints=4 strings=63 first='G3_Nature_Earthground_01_Diffuse_02.tga'
+[17:55:50]   texture not found for material: G3_Nature_Ground_Grass_01_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Ground_Grass_01_A.xshmat) diff='Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga' hints=3 strings=50 first='Data/Materials/Images/G3_Nature_Ground_Grass_01_Diffuse_01.tga'
+[17:55:50]   texture not found for material: G3_Nature_Myrtana_Rock_02_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Myrtana_Rock_02_A.xshmat) diff='Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga' hints=4 strings=49 first='Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga'
+[17:55:50]   texture not found for material: G3_Nature_Wall_Stone_02_F.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Wall_Stone_02_F.xshmat) diff='Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga' hints=5 strings=54 first='Data/Materials/Images/G3_Nature_Wall_Stone_02_Diffuse_01.tga'
+[17:55:50]   texture not found for material: G3_Nature_Ground_Path_02_B.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Ground_Path_02_B.xshmat) diff='Data/Materials/Images/G3_Nature_Ground_Path_02_Diffuse_01.tga' hints=4 strings=56 first='Data/Materials/Images/G3_Nature_Ground_Path_02_Diffuse_01.tga'
+[17:55:50] Textures bound: 0/6 (roots=13 paks=0)
+[17:55:50] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<-88246,44  12166,047  3372,8955> radius=8410,87
