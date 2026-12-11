@@ -27,6 +27,8 @@ public static class MeshViewport
     public static void Select(int index) => LoadedMeshRenderer.Select(index);
     public static void FocusSelected(CameraSettings cam) => LoadedMeshRenderer.FocusSelected(cam);
     public static void MoveSelected(System.Numerics.Vector3 delta) => LoadedMeshRenderer.MoveSelected(delta);
+    public static void RotateSelected(int axis, float radians) => LoadedMeshRenderer.RotateSelected(axis, radians);
+    public static void ScaleSelected(int axis, float factor) => LoadedMeshRenderer.ScaleSelected(axis, factor);
     public static int PickGizmoAxis(float sx, float sy, float width, float height, CameraSettings cam) => LoadedMeshRenderer.PickGizmoAxis(sx, sy, width, height, cam);
     public static System.Numerics.Vector3 AxisVector(int axis) => LoadedMeshRenderer.AxisVector(axis);
     public static System.Numerics.Vector2? ProjectWorld(System.Numerics.Vector3 world, float width, float height, CameraSettings cam) => LoadedMeshRenderer.ProjectWorld(world, width, height, cam);
