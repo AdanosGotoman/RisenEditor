@@ -121,6 +121,9 @@ public partial class MainWindow : Window
         try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
         LoadSettings();
+        try { BtnGizmoMove.Content = MakeAxisIcon(MeshViewport.GizmoModeKind.Move); } catch { }
+        try { BtnGizmoRot.Content = MakeAxisIcon(MeshViewport.GizmoModeKind.Rotate); } catch { }
+        try { BtnGizmoScale.Content = MakeAxisIcon(MeshViewport.GizmoModeKind.Scale); } catch { }
         var scene = new DemoScene();
         _camera = scene.Camera;
         drawTarget = scene.DrawTarget;
@@ -877,8 +880,8 @@ public partial class MainWindow : Window
                 if (mat?.DiffuseDds != null) return TryDecodeDdsThumb(mat.DiffuseDds) ?? MakeTypeThumb("MAT");
                 return MakeTypeThumb("MAT");
             }
-            if (ext == ".xcmsh" || ext == ".xnvmsh") return MakeTypeThumb("MSH");
-            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return MakeTypeThumb("ACT");
+            if (ext == ".xcmsh" || ext == ".xnvmsh") return TryMakeMeshThumb(name) ?? MakeTypeThumb("MSH");
+            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return TryMakeMeshThumb(name) ?? MakeTypeThumb("ACT");
             if (ext == ".xmot" || ext == "._xmot") return MakeTypeThumb("ANI");
             if (ext == ".pak") return MakeTypeThumb("PAK");
             return null;
@@ -890,6 +893,107 @@ public partial class MainWindow : Window
     {
         var e = System.IO.Path.GetExtension(name).TrimStart('.').ToUpperInvariant();
         return e.Length == 0 ? "?" : (e.Length > 3 ? e.Substring(0,3) : e);
+    }
+
+    private ImageSource? TryMakeMeshThumb(string name)
+    {
+        try
+        {
+            byte[]? bytes = _resolver.ReadBytesByName(name);
+            if (bytes == null) return null;
+            string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
+            XmshData? mesh = null;
+            try { mesh = XmshParser.Parse(bytes); } catch { }
+            if ((mesh == null || mesh.SubMeshes.Count == 0) && (ext == ".xact" || ext == ".xmac" || ext == "._xmac"))
+            {
+                try { mesh = ToXmshData(XactGeometryParser.Parse(bytes, name)); } catch { }
+            }
+            if (mesh == null || mesh.SubMeshes.Count == 0) return null;
+
+            var verts = new System.Collections.Generic.List<System.Numerics.Vector3>(4096);
+            var tris = new System.Collections.Generic.List<int>(8192);
+            foreach (var sm in mesh.SubMeshes)
+            {
+                int baseV = verts.Count;
+                for (int i=0; i+2 < sm.Positions.Count; i+=3)
+                    verts.Add(new System.Numerics.Vector3(sm.Positions[i], sm.Positions[i+1], sm.Positions[i+2]));
+                for (int i=0; i+2 < sm.Indices.Count; i+=3)
+                {
+                    int a=(int)sm.Indices[i]+baseV, b=(int)sm.Indices[i+1]+baseV, c=(int)sm.Indices[i+2]+baseV;
+                    if (a>=0&&b>=0&&c>=0&&a<verts.Count&&b<verts.Count&&c<verts.Count) { tris.Add(a); tris.Add(b); tris.Add(c); }
+                }
+                if (tris.Count > 60000) break;
+            }
+            if (verts.Count == 0 || tris.Count == 0) return null;
+
+            // bounds
+            var min = new System.Numerics.Vector3(float.MaxValue); var max = new System.Numerics.Vector3(float.MinValue);
+            foreach (var v in verts) { min = System.Numerics.Vector3.Min(min, v); max = System.Numerics.Vector3.Max(max, v); }
+            var center = (min+max)*0.5f; float radius = Math.Max(0.001f, (max-min).Length()*0.5f);
+
+            // camera (simple fixed)
+            var eye = center + new System.Numerics.Vector3(radius*1.2f, radius*0.9f, radius*1.4f);
+            var forward = System.Numerics.Vector3.Normalize(center - eye);
+            var right = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(forward, new System.Numerics.Vector3(0,0,1)));
+            var up = System.Numerics.Vector3.Cross(right, forward);
+            float fov = 1.0f;
+
+            int W=96,H=96;
+            var buf = new byte[W*H*4];
+            var zbuf = new float[W*H];
+            for(int i=0;i<zbuf.Length;i++) zbuf[i]=float.MaxValue;
+            // background
+            for(int y=0;y<H;y++) for(int x=0;x<W;x++){ int o=(y*W+x)*4; buf[o]=45; buf[o+1]=45; buf[o+2]=48; buf[o+3]=255; }
+
+            System.Numerics.Vector2 Project(System.Numerics.Vector3 p, out float z)
+            {
+                var d = p - eye;
+                float x = System.Numerics.Vector3.Dot(d,right);
+                float y = System.Numerics.Vector3.Dot(d,up);
+                z = System.Numerics.Vector3.Dot(d,forward);
+                float s = (W*0.45f) / Math.Max(0.001f, (z/radius));
+                return new System.Numerics.Vector2(W*0.5f + x*s, H*0.5f - y*s);
+            }
+
+            for (int i=0; i+2 < tris.Count; i+=3)
+            {
+                var a = verts[tris[i]]; var b = verts[tris[i+1]]; var c = verts[tris[i+2]];
+                // normal
+                var n = System.Numerics.Vector3.Cross(b-a, c-a);
+                float nl = n.Length(); if (nl < 1e-6f) continue; n/=nl;
+                float shade = Math.Abs(System.Numerics.Vector3.Dot(n, System.Numerics.Vector3.Normalize(new System.Numerics.Vector3(0.4f,0.3f,1f))));
+                shade = 0.25f + 0.75f*shade;
+                byte rr=(byte)(140*shade); byte gg=(byte)(155*shade); byte bb=(byte)(170*shade);
+                var p0 = Project(a, out float z0);
+                var p1 = Project(b, out float z1);
+                var p2 = Project(c, out float z2);
+                if (z0<=0.01f||z1<=0.01f||z2<=0.01f) continue;
+                int minx = Math.Max(0, (int)MathF.Floor(Math.Min(p0.X, Math.Min(p1.X, p2.X))));
+                int maxx = Math.Min(W-1, (int)MathF.Ceiling(Math.Max(p0.X, Math.Max(p1.X, p2.X))));
+                int miny = Math.Max(0, (int)MathF.Floor(Math.Min(p0.Y, Math.Min(p1.Y, p2.Y))));
+                int maxy = Math.Min(H-1, (int)MathF.Ceiling(Math.Max(p0.Y, Math.Max(p1.Y, p2.Y))));
+                float denom = (p1.Y-p2.Y)*(p0.X-p2.X) + (p2.X-p1.X)*(p0.Y-p2.Y);
+                if (Math.Abs(denom) < 1e-5f) continue;
+                for (int y=miny;y<=maxy;y++)
+                for (int x=minx;x<=maxx;x++)
+                {
+                    float px=x+0.5f, py=y+0.5f;
+                    float w0=((p1.Y-p2.Y)*(px-p2.X) + (p2.X-p1.X)*(py-p2.Y))/denom;
+                    float w1=((p2.Y-p0.Y)*(px-p2.X) + (p0.X-p2.X)*(py-p2.Y))/denom;
+                    float w2=1f-w0-w1;
+                    if (w0<0||w1<0||w2<0) continue;
+                    float z = 1f/(w0/Math.Max(0.01f,z0)+w1/Math.Max(0.01f,z1)+w2/Math.Max(0.01f,z2));
+                    int idx=y*W+x;
+                    if (z >= zbuf[idx]) continue;
+                    zbuf[idx]=z;
+                    int o=idx*4; buf[o]=bb; buf[o+1]=gg; buf[o+2]=rr; buf[o+3]=255;
+                }
+            }
+            var bmp = BitmapSource.Create(W,H,96,96, PixelFormats.Bgra32, null, buf, W*4);
+            bmp.Freeze();
+            return bmp;
+        }
+        catch { return null; }
     }
 
     private static ImageSource? TryDecodeDdsThumb(byte[] dds)
@@ -936,6 +1040,55 @@ public partial class MainWindow : Window
             return scaled;
         }
         catch { return null; }
+    }
+
+    private static ImageSource MakeAxisIcon(MeshViewport.GizmoModeKind mode)
+    {
+        int w=20,h=20;
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            dc.DrawRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(40,40,40)), null, new Rect(0,0,w,h));
+            var p0 = new Point(4,16);
+            var px = new Point(17,16);
+            var py = new Point(4,3);
+            var pz = new Point(10,10);
+            Pen rx = new Pen(Brushes.IndianRed, 1.8);
+            Pen gy = new Pen(Brushes.MediumSeaGreen, 1.8);
+            Pen bz = new Pen(Brushes.CornflowerBlue, 1.8);
+            dc.DrawLine(rx, p0, px);
+            dc.DrawLine(gy, p0, py);
+            dc.DrawLine(bz, p0, pz);
+            void Tip(Point p, Point dirBase, Brush b)
+            {
+                var d = new Vector(dirBase.X-p0.X, dirBase.Y-p0.Y);
+                double len = Math.Sqrt(d.X*d.X+d.Y*d.Y); if (len<0.001) return;
+                d /= len; var n = new Vector(-d.Y, d.X);
+                var tip = dirBase;
+                var a = tip - d*4 + n*2;
+                var c = tip - d*4 - n*2;
+                dc.DrawGeometry(b, null, new StreamGeometry());
+                var geo = new StreamGeometry();
+                using (var gc = geo.Open()) { gc.BeginFigure(tip,true,true); gc.LineTo(a,true,false); gc.LineTo(c,true,false); }
+                geo.Freeze(); dc.DrawGeometry(b, null, geo);
+            }
+            if (mode == MeshViewport.GizmoModeKind.Move)
+            {
+                Tip(p0,px,Brushes.IndianRed); Tip(p0,py,Brushes.MediumSeaGreen); Tip(p0,pz,Brushes.CornflowerBlue);
+            }
+            else if (mode == MeshViewport.GizmoModeKind.Scale)
+            {
+                dc.DrawRectangle(Brushes.IndianRed,null,new Rect(px.X-2,px.Y-2,4,4));
+                dc.DrawRectangle(Brushes.MediumSeaGreen,null,new Rect(py.X-2,py.Y-2,4,4));
+                dc.DrawRectangle(Brushes.CornflowerBlue,null,new Rect(pz.X-2,pz.Y-2,4,4));
+            }
+            else // rotate
+            {
+                dc.DrawEllipse(null, rx, new Point(10,10), 5, 3);
+            }
+        }
+        var rtb = new RenderTargetBitmap(w,h,96,96, PixelFormats.Pbgra32);
+        rtb.Render(dv); rtb.Freeze(); return rtb;
     }
 
     private static ImageSource MakeTypeThumb(string label)
