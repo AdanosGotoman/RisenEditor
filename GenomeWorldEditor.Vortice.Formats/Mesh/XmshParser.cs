@@ -216,9 +216,9 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         {
             foreach (var e in mesh.Elements)
             {
-                // (x,y,z)_g3 -> (x,z,y)  swap Y/Z (Z-up to Y-up)
-                for (int i = 0; i + 2 < e.Positions.Length; i += 3) { float t = e.Positions[i + 1]; e.Positions[i + 1] = e.Positions[i + 2]; e.Positions[i + 2] = t; }
-                for (int i = 0; i + 2 < e.Normals.Length; i += 3) { float t = e.Normals[i + 1]; e.Normals[i + 1] = e.Normals[i + 2]; e.Normals[i + 2] = t; }
+                // (x,y,z)_g3 -> (-x,z,-y)  swap Y/Z + 180 around Y
+                for (int i = 0; i + 2 < e.Positions.Length; i += 3) { float x=e.Positions[i]; float y=e.Positions[i+1]; float z=e.Positions[i+2]; e.Positions[i] = -x; e.Positions[i + 1] = z; e.Positions[i + 2] = -y; }
+                for (int i = 0; i + 2 < e.Normals.Length; i += 3) { float x=e.Normals[i]; float y=e.Normals[i+1]; float z=e.Normals[i+2]; e.Normals[i] = -x; e.Normals[i + 1] = z; e.Normals[i + 2] = -y; }
                 for (int ch = 0; ch < e.Uvs.Length; ch++)
                 {
                     float[] uv = e.Uvs[ch]; if (uv == null) continue;
@@ -227,10 +227,12 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
                 // winding: swap+no-negation is reflection; reverse winding to compensate
                 for (int i = 0; i + 2 < e.Indices.Length; i += 3) { int t = e.Indices[i]; e.Indices[i] = e.Indices[i + 2]; e.Indices[i + 2] = t; }
             }
+            float minX = mesh.BoundsMin[0]; float maxX = mesh.BoundsMax[0];
             float minY = mesh.BoundsMin[1]; float maxY = mesh.BoundsMax[1];
             float minZ = mesh.BoundsMin[2]; float maxZ = mesh.BoundsMax[2];
-            mesh.BoundsMin[1] = minZ; mesh.BoundsMax[1] = maxZ;
-            mesh.BoundsMin[2] = minY; mesh.BoundsMax[2] = maxY;
+            mesh.BoundsMin[0] = -maxX; mesh.BoundsMax[0] = -minX;
+            mesh.BoundsMin[1] = minZ;  mesh.BoundsMax[1] = maxZ;
+            mesh.BoundsMin[2] = -maxY; mesh.BoundsMax[2] = -minY;
             for (int i = 0; i < 3; i++) { if (mesh.BoundsMin[i] > mesh.BoundsMax[i]) { float x = mesh.BoundsMin[i]; mesh.BoundsMin[i] = mesh.BoundsMax[i]; mesh.BoundsMax[i] = x; } }
         }
         private static void Swap(ref float a, ref float b) { float t = a; a = b; b = t; }
