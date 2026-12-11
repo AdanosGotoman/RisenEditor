@@ -1,9 +1,9 @@
-[19:28:41] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[19:28:58] Data browser: 2000 items (filter='')
-[19:29:01] Import Actor: open dialog
-[19:29:07] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
-[19:29:07]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
-[19:29:07]   XmshParser(xact): not xcmsh: <null>
-[19:29:07]   trying XactGeometryParser...
-[19:29:07]   parsed: subs=0
-[19:29:07]   WARNING: no submeshes parsed. File format may not be supported by current parser.
+Преобразование литерала, допускающего значение NULL или возможного значения NULL в тип, не допускающий значение NULL.
+Преобразование литерала, допускающего значение NULL или возможного значения NULL в тип, не допускающий значение NULL.
+"Vector" является неоднозначной ссылкой между "System.Numerics.Vector" и "System.Windows.Vector".
+"Vector" является неоднозначной ссылкой между "System.Numerics.Vector" и "System.Windows.Vector".
+"Vector" является неоднозначной ссылкой между "System.Numerics.Vector" и "System.Windows.Vector".
+"Vector" является неоднозначной ссылкой между "System.Numerics.Vector" и "System.Windows.Vector".
+"Vector" является неоднозначной ссылкой между "System.Numerics.Vector" и "System.Windows.Vector".
+Переменной "fov" присвоено значение, но оно ни разу не использовано.
+Возможно, возврат ссылки, допускающей значение NULL.
