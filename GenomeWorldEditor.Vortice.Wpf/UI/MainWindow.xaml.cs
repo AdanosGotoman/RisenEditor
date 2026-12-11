@@ -23,6 +23,13 @@ public partial class MainWindow : Window
     private bool initialized;
     private readonly PakStore _paks = new();
     private readonly WpfResourceResolver _resolver = new();
+
+    private void Log(string msg)
+    {
+        string line = $"[{DateTime.Now:HH:mm:ss}] {msg}";
+        LogList.Items.Insert(0, line);
+        while (LogList.Items.Count > 500) LogList.Items.RemoveAt(LogList.Items.Count - 1);
+    }
     private System.Windows.Point _lastMouse;
     private bool _mouseDown;
     private System.Windows.Point _mouseDownPos;
@@ -293,7 +300,7 @@ public partial class MainWindow : Window
             var loaded = BuildLoadedMesh(mesh);
             BindTextures(dlg.FileName, loaded);
             MeshViewport.SetMesh(loaded);
-            MessageBox.Show(this, sb.ToString(), "Mesh loaded");
+            Log($"Mesh loaded: {Path.GetFileName(dlg.FileName)} subs={mesh.SubMeshes.Count}"); MessageBox.Show(this, sb.ToString(), "Mesh loaded");
         }
         catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "Mesh open error"); }
     }
@@ -351,7 +358,7 @@ public partial class MainWindow : Window
         _resolver.Paks = _paks;
         _resolver.AddRoot(dlg.FolderName);
         _resolver.IndexRoots();
-        MessageBox.Show(this, "Data folder indexed: " + dlg.FolderName, "Data folder");
+        Log("Data folder indexed: " + dlg.FolderName); MessageBox.Show(this, "Data folder indexed: " + dlg.FolderName, "Data folder");
     }
 
     private void Vfs_Click(object sender, RoutedEventArgs e)
@@ -362,11 +369,111 @@ public partial class MainWindow : Window
         w.Show();
     }
 
-    private void WorldIndex_Click(object sender, RoutedEventArgs e)
+    private void BuildWorld_Click(object sender, RoutedEventArgs e)
     {
-        var w = new WorldIndexWindow { Owner = this, Paks = _paks };
-        w.Show();
+        var dlg = new OpenFileDialog { Filter = "World (*.secdat;*.sec;*.node;*.lrentdat)|*.secdat;*.sec;*.node;*.lrentdat|All files (*.*)|*.*", Multiselect = true, Title = "Build World" };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            _resolver.Paks = _paks;
+            _resolver.IndexRoots();
+            var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
+            int added = 0;
+            foreach (var path in dlg.FileNames)
+            {
+                byte[] data = File.ReadAllBytes(path);
+                added += LoadWorldIndexFromBytes(index, path, data);
+                // if secdat, resolve siblings on disk
+                string ext = Path.GetExtension(path).ToLowerInvariant();
+                if (ext == ".secdat" || ext == ".sec")
+                {
+                    var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
+                    string dir = Path.GetDirectoryName(path) ?? "";
+                    foreach (var nf in sec.NodeFiles) { string p2 = Path.Combine(dir, Path.GetFileName(nf)); if (File.Exists(p2)) added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); }
+                    foreach (var lf in sec.LrentdatFiles) { string p2 = Path.Combine(dir, Path.GetFileName(lf)); if (File.Exists(p2)) added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); }
+                }
+            }
+            Log($"World indexed: instances={index.Instances.Count} (+{added})");
+            var scene = BuildSceneFromIndex(index);
+            MeshViewport.SetScene(scene);
+            Log($"Scene built: items={scene.Items.Count}");
+        }
+        catch (Exception ex) { Log("BuildWorld error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Build World error"); }
     }
+
+    private int LoadWorldIndexFromBytes(GenomeWorldEditor.Dx11.Formats.World.WorldIndex index, string name, byte[] data)
+    {
+        string ext = Path.GetExtension(name).ToLowerInvariant();
+        int before = index.Instances.Count;
+        if (ext == ".node")
+        {
+            var nf = GenomeWorldEditor.Dx11.Formats.World.NodeFile.Read(data);
+            foreach (var m in nf.MeshRefs) index.Add(new GenomeWorldEditor.Dx11.Formats.World.WorldIndex.Inst(name, m.MeshFileName, m.WorldMatrix, false, m.EntityName, Path.GetFileName(name) ?? ""));
+            foreach (var s in nf.SptRefs) index.Add(new GenomeWorldEditor.Dx11.Formats.World.WorldIndex.Inst(name, s.SptFileName, s.WorldMatrix, false, true, s.EntityName, Path.GetFileName(name) ?? "", ""));
+        }
+        else if (ext == ".lrentdat")
+        {
+            var wf = GenomeWorldEditor.Dx11.Formats.World.WorldFile.Open(data, name);
+            foreach (var ent in wf.Ents) { if (!string.IsNullOrEmpty(ent.Mesh)) index.Add(new GenomeWorldEditor.Dx11.Formats.World.WorldIndex.Inst(name, ent.Mesh, ent.World, false, ent.Name ?? "", Path.GetFileName(name) ?? "")); }
+        }
+        else if (ext == ".secdat" || ext == ".sec")
+        {
+            var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
+            if (_paks != null)
+            {
+                foreach (string nf in sec.NodeFiles) { var b = _paks.ReadByName(nf); if (b != null) LoadWorldIndexFromBytes(index, nf, b); }
+                foreach (string lf in sec.LrentdatFiles) { var b = _paks.ReadByName(lf); if (b != null) LoadWorldIndexFromBytes(index, lf, b); }
+            }
+        }
+        return index.Instances.Count - before;
+    }
+
+    private LoadedScene BuildSceneFromIndex(GenomeWorldEditor.Dx11.Formats.World.WorldIndex index)
+    {
+        var scene = new LoadedScene();
+        var meshCache = new Dictionary<string, LoadedMeshData?>(StringComparer.OrdinalIgnoreCase);
+        var texCache = new Dictionary<string, WpfResourceResolver.MaterialTexInfo?>(StringComparer.OrdinalIgnoreCase);
+        int max = Math.Min(index.Instances.Count, 5000);
+        for (int i = 0; i < max; i++)
+        {
+            var inst = index.Instances[i];
+            string key = inst.Ref ?? "";
+            if (!meshCache.TryGetValue(key, out var mesh)) { try { mesh = _resolver.LoadMeshByName(inst.Ref); } catch { mesh = null; } meshCache[key] = mesh; }
+            if (mesh == null) continue;
+            var meshCopy = new LoadedMeshData { SourceName = mesh.SourceName, Center = mesh.Center, Radius = mesh.Radius };
+            var subs = new LoadedMeshData.Sub[mesh.SubMeshes.Length];
+            for (int si = 0; si < mesh.SubMeshes.Length; si++)
+            {
+                var src = mesh.SubMeshes[si];
+                WpfResourceResolver.MaterialTexInfo? matInfo = null;
+                if (!string.IsNullOrWhiteSpace(src.MaterialName))
+                {
+                    if (!texCache.TryGetValue(src.MaterialName, out matInfo)) { try { matInfo = _resolver.TryLoadMaterialTextures(src.MaterialName); } catch { matInfo = null; } texCache[src.MaterialName] = matInfo; }
+                }
+                subs[si] = new LoadedMeshData.Sub { Vertices = src.Vertices, Indices = src.Indices, MaterialName = src.MaterialName, TextureDds = matInfo?.DiffuseDds, SpecularDds = matInfo?.SpecularDds, NormalDds = matInfo?.NormalDds, AlphaBlend = matInfo?.HasAlpha ?? false };
+            }
+            meshCopy.SubMeshes = subs;
+            Matrix4x4 transform = Matrix4x4.Identity;
+            if (inst.WorldMatrix != null && inst.WorldMatrix.Length >= 16)
+            {
+                var m = inst.WorldMatrix;
+                transform = new Matrix4x4(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11],m[12],m[13],m[14],m[15]);
+            }
+            var c = System.Numerics.Vector3.Transform(meshCopy.Center, transform);
+            scene.Items.Add(new LoadedScene.Item { Mesh = meshCopy, Transform = transform, WorldCenter = c, WorldRadius = meshCopy.Radius, Name = inst.EntityName });
+        }
+        if (scene.Items.Count > 0)
+        {
+            var min = new System.Numerics.Vector3(float.MaxValue); var maxv = new System.Numerics.Vector3(float.MinValue);
+            foreach (var it in scene.Items) { min = System.Numerics.Vector3.Min(min, it.WorldCenter - new System.Numerics.Vector3(it.WorldRadius)); maxv = System.Numerics.Vector3.Max(maxv, it.WorldCenter + new System.Numerics.Vector3(it.WorldRadius)); }
+            scene.Center = (min + maxv) * 0.5f;
+            scene.Radius = (maxv - min).Length() * 0.5f;
+            if (scene.Radius < 1f) scene.Radius = 1f;
+        }
+        return scene;
+    }
+
+    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
     private static XmshData ToXmshData(XactMeshData act)
     {
