@@ -1186,15 +1186,15 @@ public partial class MainWindow : Window
             void Arrow(Point tip, Vector dir, Brush b)
             {
                 double len=Math.Sqrt(dir.X*dir.X+dir.Y*dir.Y); if(len<0.001) return;
-                dir/=len; var n=new Vector(-dir.Y,dir.X);
+                dir/=len; var n=new System.Windows.Vector(-dir.Y,dir.X);
                 var a=tip-dir*4+n*2.2; var c=tip-dir*4-n*2.2;
                 var geo=new StreamGeometry(); using(var gc=geo.Open()){ gc.BeginFigure(tip,true,true); gc.LineTo(a,true,false); gc.LineTo(c,true,false);} geo.Freeze(); dc.DrawGeometry(b,null,geo);
             }
             if (mode == MeshViewport.GizmoModeKind.Move)
             {
-                Arrow(px, new Vector(1,0), Brushes.IndianRed);
-                Arrow(py, new Vector(0,-1), Brushes.MediumSeaGreen);
-                Arrow(pz, new Vector(1,-1), Brushes.CornflowerBlue);
+                Arrow(px, new System.Windows.Vector(1,0), Brushes.IndianRed);
+                Arrow(py, new System.Windows.Vector(0,-1), Brushes.MediumSeaGreen);
+                Arrow(pz, new System.Windows.Vector(1,-1), Brushes.CornflowerBlue);
             }
             else if (mode == MeshViewport.GizmoModeKind.Scale)
             {
