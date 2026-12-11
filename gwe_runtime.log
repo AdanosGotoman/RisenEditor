@@ -14,3 +14,20 @@
 [13:02:59]   size=51978 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
 [13:02:59]   parsed: subs=1
 [13:02:59] Mesh loaded: G3_Item_AnimalTrophy_Claw_Monster_01.xcmsh subs=1 center=<-8,733215  -14,083025  10,088277> radius=24,92
+[13:03:35] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[13:03:42] Import mesh: D:\Data\Data\_compiledAnimation\G3_Alligator_Body_01.xact
+[13:03:42]   size=866571 header=47-45-4E-4F-4D-46-4C-45-01-00-C2-38-0D-00-36-00
+[13:03:42]   parsed: subs=0
+[13:03:42]   WARNING: no submeshes parsed. File format may not be supported by current parser.
+[13:06:13] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[13:06:23] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Head_Stuff_01\G3_Animation_Head_Beard_Fat_02_01.xcmsh
+[13:06:23]   size=4920 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[13:06:23]   parsed: subs=1
+[13:06:23] Mesh loaded: G3_Animation_Head_Beard_Fat_02_01.xcmsh subs=1 center=<0,14211273  0,9352131  -2,7978487> radius=5,45
+[13:06:31] Scene cleared.
+[13:06:32] World cleared.
+[13:06:38] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Head_Stuff_01\G3_Animation_Head_Beard_Fat_01_02.xcmsh
+[13:06:38]   size=3128 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[13:06:38]   parsed: subs=1
+[13:06:38] Mesh loaded: G3_Animation_Head_Beard_Fat_01_02.xcmsh subs=1 center=<-0,01234436  1,0347252  0,026704073> radius=4,82
+[13:06:40] World cleared.
