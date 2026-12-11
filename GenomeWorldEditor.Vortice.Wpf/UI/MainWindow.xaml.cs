@@ -385,32 +385,77 @@ public partial class MainWindow : Window
 
     private void BuildWorld_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "World (*.secdat;*.sec;*.node;*.lrentdat)|*.secdat;*.sec;*.node;*.lrentdat|All files (*.*)|*.*", Multiselect = true, Title = "Build World" };
-        if (dlg.ShowDialog(this) != true) return;
         try
         {
             _resolver.Paks = _paks;
             _resolver.IndexRoots();
             var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
             int added = 0;
-            foreach (var path in dlg.FileNames)
+            int files = 0;
+
+            // Android-like: index world from loaded PAKs/data first
+            if (_paks.Paks.Count > 0)
             {
-                byte[] data = File.ReadAllBytes(path);
-                added += LoadWorldIndexFromBytes(index, path, data);
-                // if secdat, resolve siblings on disk
-                string ext = Path.GetExtension(path).ToLowerInvariant();
-                if (ext == ".secdat" || ext == ".sec")
+                var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                // prefer secdat first (they reference nodes/lrentdats)
+                var entries = new List<(PakStore.PakItem pak, GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Entry entry, string name, string ext)>();
+                foreach (var pak in _paks.Paks)
+                    foreach (var entry in pak.Archive.Entries)
+                    {
+                        string name = (entry.Name ?? "").Replace('\\','/');
+                        string ext = Path.GetExtension(name).ToLowerInvariant();
+                        if (ext == ".secdat" || ext == ".sec" || ext == ".node" || ext == ".lrentdat")
+                            entries.Add((pak, entry, name, ext));
+                    }
+                // secdat first
+                foreach (var it in entries.Where(x => x.ext == ".secdat" || x.ext == ".sec"))
                 {
-                    var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
-                    string dir = Path.GetDirectoryName(path) ?? "";
-                    foreach (var nf in sec.NodeFiles) { string p2 = Path.Combine(dir, Path.GetFileName(nf)); if (File.Exists(p2)) added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); }
-                    foreach (var lf in sec.LrentdatFiles) { string p2 = Path.Combine(dir, Path.GetFileName(lf)); if (File.Exists(p2)) added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); }
+                    string key = Path.GetFileName(it.name) ?? it.name;
+                    if (!loaded.Add(key)) continue;
+                    try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; }
+                    catch (Exception ex) { Log($"World index skip {it.name}: {ex.Message}"); }
                 }
+                // then nodes/lrentdats not already loaded by secdat resolution
+                foreach (var it in entries.Where(x => x.ext == ".node" || x.ext == ".lrentdat"))
+                {
+                    string key = Path.GetFileName(it.name) ?? it.name;
+                    if (!loaded.Add(key)) continue;
+                    try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; }
+                    catch (Exception ex) { Log($"World index skip {it.name}: {ex.Message}"); }
+                }
+                Log($"World indexed from PAKs: files={files} instances={index.Instances.Count} (+{added})");
             }
-            Log($"World indexed: instances={index.Instances.Count} (+{added})");
+            else
+            {
+                var dlg = new OpenFileDialog { Filter = "World (*.secdat;*.sec;*.node;*.lrentdat)|*.secdat;*.sec;*.node;*.lrentdat|All files (*.*)|*.*", Multiselect = true, Title = "Build World" };
+                if (dlg.ShowDialog(this) != true) return;
+                foreach (var path in dlg.FileNames)
+                {
+                    byte[] data = File.ReadAllBytes(path);
+                    added += LoadWorldIndexFromBytes(index, path, data);
+                    files++;
+                    string ext = Path.GetExtension(path).ToLowerInvariant();
+                    if (ext == ".secdat" || ext == ".sec")
+                    {
+                        var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
+                        string dir = Path.GetDirectoryName(path) ?? "";
+                        foreach (var nf in sec.NodeFiles) { string p2 = Path.Combine(dir, Path.GetFileName(nf) ?? nf); if (File.Exists(p2)) { added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); files++; } }
+                        foreach (var lf in sec.LrentdatFiles) { string p2 = Path.Combine(dir, Path.GetFileName(lf) ?? lf); if (File.Exists(p2)) { added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); files++; } }
+                    }
+                }
+                Log($"World indexed from files: files={files} instances={index.Instances.Count} (+{added})");
+            }
+
+            if (index.Instances.Count == 0)
+            {
+                Log("Build World: no world instances found.");
+                MessageBox.Show(this, "No world instances found. Load PAK/data folder or select world files.", "Build World");
+                return;
+            }
+
             var scene = BuildSceneFromIndex(index);
             MeshViewport.SetScene(scene);
-            Log($"Scene built: items={scene.Items.Count}");
+            Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
         }
         catch (Exception ex) { Log("BuildWorld error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Build World error"); }
     }
