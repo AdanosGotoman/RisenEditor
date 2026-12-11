@@ -27,7 +27,7 @@ public static class MeshViewport
     public static System.Numerics.Vector3 AxisVector(int axis) => LoadedMeshRenderer.AxisVector(axis);
     public static System.Numerics.Vector2? ProjectWorld(System.Numerics.Vector3 world, float width, float height, CameraSettings cam) => LoadedMeshRenderer.ProjectWorld(world, width, height, cam);
     public static float AxisDragAmount(int axis, float mouseDx, float mouseDy, float width, float height, CameraSettings cam) => LoadedMeshRenderer.AxisDragAmount(axis, mouseDx, mouseDy, width, height, cam);
-    public static void ClearScene() { ClearAll(); }
+    public static void ClearScene() { LoadedMeshRenderer.ClearAll(); }
 }
 
 public sealed class LoadedMeshData
