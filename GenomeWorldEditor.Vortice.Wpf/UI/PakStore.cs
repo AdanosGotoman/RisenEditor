@@ -1,4 +1,5 @@
 using GenomeWorldEditor.Dx11.Formats.Pak;
+using System.IO;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
 

@@ -1,6 +1,8 @@
 using GenomeWorldEditor.Dx11.Formats.Mesh;
+using GenomeWorldEditor.Dx11.Formats.Pak;
 using GenomeWorldEditor.Dx11.Geometry;
 using GenomeWorldEditor.Dx11.Rendering;
+using System.IO;
 using System.Numerics;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
