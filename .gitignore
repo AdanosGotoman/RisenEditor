@@ -42,3 +42,6 @@ Build/
 *.esm
 *.bin
 *.lib
+
+# Visual Studio
+.vs/
