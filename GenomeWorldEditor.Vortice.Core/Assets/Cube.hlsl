@@ -13,6 +13,9 @@ struct PSInput {
 cbuffer params : register(b0) {
     float4x4 worldViewProjection;
 };
+cbuffer material : register(b1) {
+    float4 overlayColor; // rgb=color, a>0.5 => force solid color (wireframe overlay)
+};
 
 Texture2D<float4> Texture: register(t0); 
 Texture2D<float4> SpecTexture: register(t1);
@@ -27,15 +30,12 @@ PSInput VSMain(in VSInput input) {
 }
 
 float4 PSMain(in PSInput input) : SV_TARGET{
+    if (overlayColor.a > 0.5f) return overlayColor;
     float4 tex = Texture.Sample(TextureSampler, input.Texcoord);
     if (tex.a < 0.05f) discard;
     float3 n = normalize(input.Normal);
     float3 lightDir = normalize(float3(0.4f, 1.0f, 0.3f));
     float ndl = saturate(dot(n, lightDir));
-    float3 viewDir = normalize(float3(0.2f, 0.5f, 1.0f));
-    float3 h = normalize(lightDir + viewDir);
-    float specMap = SpecTexture.Sample(TextureSampler, input.Texcoord).r;
-    float spec = pow(saturate(dot(n, h)), 24.0f) * (0.15f + specMap * 0.85f);
-    float3 color = tex.rgb * (0.25f + ndl * 0.75f) + spec.xxx * 0.4f;
+    float3 color = tex.rgb * (0.35f + ndl * 0.65f);
     return float4(color, tex.a);
 }

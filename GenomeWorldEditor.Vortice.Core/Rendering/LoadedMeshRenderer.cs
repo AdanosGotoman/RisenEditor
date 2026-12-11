@@ -245,6 +245,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly ID3D11Device1 _device;
     private readonly ShaderPipeline _pipeline = null!;
     private readonly MatrixBuffer _transform = null!;
+    private readonly ID3D11Buffer _materialCb = null!;
     private readonly ID3D11SamplerState _sampler = null!;
     private readonly ID3D11BlendState _alphaBlend = null!;
     private readonly ID3D11RasterizerState _rsSolid = null!;
@@ -266,6 +267,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         {
             _pipeline = ShaderPipeline.Create(device, "Cube.hlsl", VertexPositionNormalTexture.InputElements);
             _transform = new MatrixBuffer(device);
+            _materialCb = device.CreateConstantBuffer<Vector4>();
             _sampler = device.CreateSamplerState(SamplerDescription.PointWrap);
             var bd = new BlendDescription();
             bd.RenderTarget[0] = new RenderTargetBlendDescription
@@ -281,7 +283,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
             };
             _alphaBlend = device.CreateBlendState(bd);
             _rsSolid = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Solid, DepthClipEnable = true });
-            _rsWire = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Wireframe, DepthClipEnable = true });
+            _rsWire = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Wireframe, DepthClipEnable = true, DepthBias = -1000, DepthBiasClamp = 0.0f, SlopeScaledDepthBias = -1.0f });
             _tex = CreateCheckerboard(device);
             _srv = device.CreateShaderResourceView(_tex);
             _whiteTex = CreateSolid(device, new Color(0xFFFFFFFF));
@@ -307,49 +309,62 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         else if (pendingMesh != null) Upload(pendingMesh);
         if (pendingDds != null) UploadTexture(pendingDds);
 
-        _pipeline.Bind(frame.Context);
-        frame.Context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
-        frame.Context.VSSetConstantBuffer(0, _transform.Buffer);
-        frame.Context.PSSetSampler(0, _sampler);
-        frame.Context.RSSetState(MeshViewport.ShowWireframe ? _rsWire : _rsSolid);
+        var ctx = frame.Context;
+        var cam = frame.Camera;
+        float aspect = frame.Aspect;
 
-        if (_sceneGpu.Count > 0 && _currentScene != null)
+        _pipeline.Bind(ctx);
+        ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+        ctx.VSSetConstantBuffer(0, _transform.Buffer);
+        ctx.PSSetSampler(0, _sampler);
+
+        void DrawPass(bool wireOverlay)
         {
-            for (int i = 0; i < _sceneGpu.Count; i++)
+            ctx.RSSetState(wireOverlay ? _rsWire : _rsSolid);
+            WriteMaterial(ctx, wireOverlay ? new Vector4(1f, 0.15f, 0.15f, 1f) : new Vector4(0, 0, 0, 0));
+            if (_sceneGpu.Count > 0 && _currentScene != null)
             {
-                var gi = _sceneGpu[i];
-                Matrix4x4 world = (_currentScene.Items.Count > i) ? _currentScene.Items[i].Transform : gi.Transform;
-                _transform.Write(frame.Context, world * frame.Camera.CubeViewProjection(frame.Aspect));
-                for (int j = 0; j < gi.Subs.Count; j++)
+                for (int i = 0; i < _sceneGpu.Count; i++)
                 {
-                    var g = gi.Subs[j];
-                    frame.Context.OMSetBlendState(g.Alpha ? _alphaBlend : null);
-                    var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
-                    frame.Context.PSSetShaderResource(0, srv);
-                    frame.Context.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
-                    frame.Context.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
-                    frame.Context.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
-                    frame.Context.DrawIndexed(g.IndexCount, 0, 0);
+                    var gi = _sceneGpu[i];
+                    Matrix4x4 world = (_currentScene.Items.Count > i) ? _currentScene.Items[i].Transform : gi.Transform;
+                    _transform.Write(ctx, world * cam.CubeViewProjection(aspect));
+                    for (int j = 0; j < gi.Subs.Count; j++)
+                    {
+                        var g = gi.Subs[j];
+                        ctx.OMSetBlendState((!wireOverlay && g.Alpha) ? _alphaBlend : null);
+                        var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
+                        ctx.PSSetShaderResource(0, srv);
+                        ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
+                        ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
+                        ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
+                        ctx.DrawIndexed(g.IndexCount, 0, 0);
+                    }
                 }
             }
-            frame.Context.OMSetBlendState(null);
-            return;
+            else if (_gpu.Count > 0)
+            {
+                Matrix4x4 worldSingle = Matrix4x4.Identity;
+                _transform.Write(ctx, worldSingle * cam.CubeViewProjection(aspect));
+                for (int i = 0; i < _gpu.Count; i++)
+                {
+                    var g = _gpu[i];
+                    ctx.OMSetBlendState((!wireOverlay && g.Alpha) ? _alphaBlend : null);
+                    ctx.PSSetShaderResource(0, MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv);
+                    ctx.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
+                    ctx.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
+                    ctx.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
+                    ctx.DrawIndexed(g.IndexCount, 0, 0);
+                }
+            }
+            ctx.OMSetBlendState(null);
         }
 
-        if (_gpu.Count == 0) return;
-        Matrix4x4 worldSingle = Matrix4x4.Identity;
-        _transform.Write(frame.Context, worldSingle * frame.Camera.CubeViewProjection(frame.Aspect));
-        for (int i = 0; i < _gpu.Count; i++)
-        {
-            var g = _gpu[i];
-            frame.Context.OMSetBlendState(g.Alpha ? _alphaBlend : null);
-            frame.Context.PSSetShaderResource(0, MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv);
-            frame.Context.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
-            frame.Context.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
-            frame.Context.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
-            frame.Context.DrawIndexed(g.IndexCount, 0, 0);
-        }
-        frame.Context.OMSetBlendState(null);
+        // solid pass
+        DrawPass(false);
+        // wireframe overlay (red lines over model), like Android build
+        if (MeshViewport.ShowWireframe)
+            DrawPass(true);
     }
 
     private void Upload(LoadedMeshData data)
@@ -461,6 +476,14 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         return device.CreateTexture2D(pixels, Format.R8G8B8A8_UNorm, 2, 2);
     }
 
+    private unsafe void WriteMaterial(ID3D11DeviceContext1 context, Vector4 v)
+    {
+        var mapped = context.Map(_materialCb, 0, MapMode.WriteDiscard);
+        *(Vector4*)mapped.DataPointer.ToPointer() = v;
+        context.Unmap(_materialCb, 0);
+        context.PSSetConstantBuffer(1, _materialCb);
+    }
+
     public void Dispose()
     {
         ClearGpu();
@@ -475,6 +498,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _rsSolid?.Dispose();
         _alphaBlend?.Dispose();
         _sampler?.Dispose();
+        _materialCb?.Dispose();
         _transform?.Dispose();
         _pipeline?.Dispose();
     }
