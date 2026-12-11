@@ -475,6 +475,43 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void ClearScene_Click(object sender, RoutedEventArgs e)
+    {
+        MeshViewport.ClearScene();
+        Log("Scene cleared.");
+    }
+
+    private void ClearWorld_Click(object sender, RoutedEventArgs e)
+    {
+        MeshViewport.ClearScene();
+        _camera.Target = System.Numerics.Vector3.Zero;
+        _camera.Distance = 25f;
+        _camera.Yaw = 0.6f;
+        _camera.Pitch = 0.4f;
+        Log("World cleared.");
+    }
+
+    private void ToggleTextures_Click(object sender, RoutedEventArgs e)
+    {
+        MeshViewport.ShowTextures = BtnTex.IsChecked == true;
+        Log("Textures: " + (MeshViewport.ShowTextures ? "ON" : "OFF"));
+    }
+    private void ToggleBBox_Click(object sender, RoutedEventArgs e)
+    {
+        MeshViewport.ShowBBox = BtnBBox.IsChecked == true;
+        Log("BBox: " + (MeshViewport.ShowBBox ? "ON" : "OFF"));
+    }
+    private void ToggleWireframe_Click(object sender, RoutedEventArgs e)
+    {
+        MeshViewport.ShowWireframe = BtnWire.IsChecked == true;
+        Log("Wireframe: " + (MeshViewport.ShowWireframe ? "ON" : "OFF"));
+    }
+    private void ToggleGizmo_Click(object sender, RoutedEventArgs e)
+    {
+        MeshViewport.ShowGizmo = BtnGizmo.IsChecked == true;
+        Log("Gizmo: " + (MeshViewport.ShowGizmo ? "ON" : "OFF"));
+    }
+
     private static XmshData ToXmshData(XactMeshData act)
     {
         var mesh = new XmshData();

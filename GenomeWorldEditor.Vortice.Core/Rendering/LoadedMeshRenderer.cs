@@ -11,6 +11,10 @@ namespace GenomeWorldEditor.Dx11.Rendering;
 
 public static class MeshViewport
 {
+    public static bool ShowTextures { get; set; } = true;
+    public static bool ShowWireframe { get; set; } = false;
+    public static bool ShowBBox { get; set; } = false;
+    public static bool ShowGizmo { get; set; } = true;
     public static void SetMesh(LoadedMeshData? data) => LoadedMeshRenderer.SetMesh(data);
     public static void SetTextureDds(byte[]? ddsBytes) => LoadedMeshRenderer.SetTextureDds(ddsBytes);
     public static void SetScene(LoadedScene? scene) => LoadedMeshRenderer.SetScene(scene);
@@ -23,6 +27,7 @@ public static class MeshViewport
     public static System.Numerics.Vector3 AxisVector(int axis) => LoadedMeshRenderer.AxisVector(axis);
     public static System.Numerics.Vector2? ProjectWorld(System.Numerics.Vector3 world, float width, float height, CameraSettings cam) => LoadedMeshRenderer.ProjectWorld(world, width, height, cam);
     public static float AxisDragAmount(int axis, float mouseDx, float mouseDy, float width, float height, CameraSettings cam) => LoadedMeshRenderer.AxisDragAmount(axis, mouseDx, mouseDy, width, height, cam);
+    public static void ClearScene() { SetScene(null); SetMesh(null); SetTextureDds(null); Select(-1); }
 }
 
 public sealed class LoadedMeshData
@@ -205,6 +210,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly MatrixBuffer _transform = null!;
     private readonly ID3D11SamplerState _sampler = null!;
     private readonly ID3D11BlendState _alphaBlend = null!;
+    private readonly ID3D11RasterizerState _rsSolid = null!;
+    private readonly ID3D11RasterizerState _rsWire = null!;
     private ID3D11Texture2D _tex = null!;
     private ID3D11ShaderResourceView _srv = null!;
     private ID3D11Texture2D _whiteTex = null!;
@@ -236,6 +243,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 RenderTargetWriteMask = ColorWriteEnable.All
             };
             _alphaBlend = device.CreateBlendState(bd);
+            _rsSolid = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.Back, FillMode = FillMode.Solid, DepthClipEnable = true });
+            _rsWire = device.CreateRasterizerState(new RasterizerDescription { CullMode = CullMode.None, FillMode = FillMode.Wireframe, DepthClipEnable = true });
             _tex = CreateCheckerboard(device);
             _srv = device.CreateShaderResourceView(_tex);
             _whiteTex = CreateSolid(device, new Color(0xFFFFFFFF));
@@ -263,6 +272,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         frame.Context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
         frame.Context.VSSetConstantBuffer(0, _transform.Buffer);
         frame.Context.PSSetSampler(0, _sampler);
+        frame.Context.RSSetState(MeshViewport.ShowWireframe ? _rsWire : _rsSolid);
 
         if (_sceneGpu.Count > 0 && _currentScene != null)
         {
@@ -277,8 +287,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
                 {
                     var g = gi.Subs[j];
                     frame.Context.OMSetBlendState(g.Alpha ? _alphaBlend : null);
-                    frame.Context.PSSetShaderResource(0, g.Srv ?? gi.Srv ?? _srv);
-                    frame.Context.PSSetShaderResource(1, g.SpecSrv ?? _whiteSrv);
+                    var srv = MeshViewport.ShowTextures ? (g.Srv ?? gi.Srv ?? _srv) : _srv;
+                    frame.Context.PSSetShaderResource(0, srv);
+                    frame.Context.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
                     frame.Context.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
                     frame.Context.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
                     frame.Context.DrawIndexed(g.IndexCount, 0, 0);
@@ -301,8 +312,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         {
             var g = _gpu[i];
             frame.Context.OMSetBlendState(g.Alpha ? _alphaBlend : null);
-            frame.Context.PSSetShaderResource(0, g.Srv ?? _srv);
-            frame.Context.PSSetShaderResource(1, g.SpecSrv ?? _whiteSrv);
+            frame.Context.PSSetShaderResource(0, MeshViewport.ShowTextures ? (g.Srv ?? _srv) : _srv);
+            frame.Context.PSSetShaderResource(1, MeshViewport.ShowTextures ? (g.SpecSrv ?? _whiteSrv) : _whiteSrv);
             frame.Context.IASetVertexBuffer(0, g.VB, (uint)VertexPositionNormalTexture.SizeInBytes);
             frame.Context.IASetIndexBuffer(g.IB, Format.R32_UInt, 0);
             frame.Context.DrawIndexed(g.IndexCount, 0, 0);
@@ -429,6 +440,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         _whiteTex?.Dispose();
         _srv?.Dispose();
         _tex?.Dispose();
+        _rsWire?.Dispose();
+        _rsSolid?.Dispose();
         _alphaBlend?.Dispose();
         _sampler?.Dispose();
         _transform?.Dispose();

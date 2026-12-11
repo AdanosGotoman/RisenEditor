@@ -30,7 +30,7 @@ internal sealed class GizmoRenderer : ISceneLayer
 
     public void Draw(in SceneFrame frame, ISceneVisibility visibility)
     {
-        if (!visibility.IsVisible(Cmd)) return;
+        if (!visibility.IsVisible(Cmd) || !MeshViewport.ShowGizmo) return;
         var scene = MeshViewport.CurrentScene;
         if (scene == null || scene.SelectedIndex < 0 || scene.SelectedIndex >= scene.Items.Count) return;
         var it = scene.Items[scene.SelectedIndex];
