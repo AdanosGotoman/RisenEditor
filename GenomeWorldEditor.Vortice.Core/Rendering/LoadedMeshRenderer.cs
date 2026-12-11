@@ -194,8 +194,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
     public static int Pick(float sx, float sy, float width, float height, CameraSettings cam)
     {
-        LoadedScene? s; lock(_lock) s = _activeScene;
-        if (s == null || width <= 0 || height <= 0) return -1;
+        LoadedScene? s; LoadedMeshData? m;
+        lock(_lock) { s = _activeScene; m = _current; }
+        if (width <= 0 || height <= 0) return -1;
         // build ray in world space
         float x = (2f * sx / width - 1f);
         float y = (1f - 2f * sy / height);
@@ -208,21 +209,37 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         Vector3 n = new Vector3(near.X/near.W, near.Y/near.W, near.Z/near.W);
         Vector3 f = new Vector3(far.X/far.W, far.Y/far.W, far.Z/far.W);
         Vector3 dir = Vector3.Normalize(f - n);
+
+        // single mesh mode: hit-test bounding sphere
+        if (s == null)
+        {
+            if (m == null) return -1;
+            float tHit;
+            return RayHitsSphere(n, dir, m.Center, m.Radius, out tHit) ? 0 : -1;
+        }
+
         int best = -1; float bestT = float.MaxValue;
         for (int i = 0; i < s.Items.Count; i++)
         {
             var it = s.Items[i];
-            // ray-sphere
-            Vector3 oc = n - it.WorldCenter;
-            float b = Vector3.Dot(oc, dir);
-            float c = Vector3.Dot(oc, oc) - it.WorldRadius * it.WorldRadius;
-            float h = b*b - c;
-            if (h < 0) continue;
-            float t = -b - MathF.Sqrt(h);
-            if (t < 0) t = -b + MathF.Sqrt(h);
-            if (t >= 0 && t < bestT) { bestT = t; best = i; }
+            if (RayHitsSphere(n, dir, it.WorldCenter, it.WorldRadius, out float tHit) && tHit < bestT) { bestT = tHit; best = i; }
         }
         return best;
+    }
+
+    private static bool RayHitsSphere(Vector3 origin, Vector3 dir, Vector3 center, float radius, out float tHit)
+    {
+        tHit = 0;
+        Vector3 oc = origin - center;
+        float b = Vector3.Dot(oc, dir);
+        float c = Vector3.Dot(oc, oc) - radius * radius;
+        float h = b*b - c;
+        if (h < 0) return false;
+        float t = -b - MathF.Sqrt(h);
+        if (t < 0) t = -b + MathF.Sqrt(h);
+        if (t < 0) return false;
+        tHit = t;
+        return true;
     }
 
     private readonly ID3D11Device1 _device;

@@ -276,6 +276,11 @@ public partial class MainWindow : Window
             var it = scene.Items[idx];
             DeviceInfo.Text = $"Selected [{idx}] {it.Name} center={it.WorldCenter} r={it.WorldRadius:0.##}";
         }
+        else if (idx >= 0)
+        {
+            DeviceInfo.Text = "Mesh picked";
+            Log("Pick: mesh hit");
+        }
         else
         {
             Log("Pick: no selection");
