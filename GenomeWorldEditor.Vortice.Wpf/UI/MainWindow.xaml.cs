@@ -9,6 +9,8 @@ using System.Numerics;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
@@ -23,6 +25,36 @@ public partial class MainWindow : Window
     private readonly PakStore _paks = new();
     private readonly WpfResourceResolver _resolver = new();
     private readonly string _logFile = ResolveLogFilePath();
+    private string SettingsFilePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(_logFile) ?? AppDomain.CurrentDomain.BaseDirectory, "gwe_settings.txt");
+
+    private void LoadSettings()
+    {
+        try
+        {
+            if (!System.IO.File.Exists(SettingsFilePath)) return;
+            foreach (var line in System.IO.File.ReadAllLines(SettingsFilePath))
+            {
+                if (line.StartsWith("root=", StringComparison.OrdinalIgnoreCase))
+                {
+                    var p = line.Substring(5).Trim();
+                    if (Directory.Exists(p)) _resolver.AddRoot(p);
+                }
+            }
+        }
+        catch { }
+    }
+
+    private void SaveSettings()
+    {
+        try
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (var r in _resolver.Roots.Distinct(StringComparer.OrdinalIgnoreCase))
+                lines.Add("root=" + r);
+            System.IO.File.WriteAllLines(SettingsFilePath, lines);
+        }
+        catch { }
+    }
 
     private static string ResolveLogFilePath()
     {
@@ -88,6 +120,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
+        LoadSettings();
         var scene = new DemoScene();
         _camera = scene.Camera;
         drawTarget = scene.DrawTarget;
@@ -451,19 +484,26 @@ public partial class MainWindow : Window
             byte[] raw = File.ReadAllBytes(path);
             Log($"  size={raw.Length} header={BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}");
 
-            XmshData mesh;
+            XmshData mesh = new XmshData();
             if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
             {
-                mesh = XmshParser.Parse(path);
+                try { mesh = XmshParser.Parse(path); }
+                catch (Exception ex1) { Log("  XmshParser(xact): " + ex1.Message); }
                 if (mesh.SubMeshes.Count == 0)
                 {
-                    Log("  XmshParser returned 0 submeshes for actor, trying XactGeometryParser...");
-                    try { mesh = ToXmshData(XactGeometryParser.Parse(path)); } catch (Exception ex2) { Log("  XactGeometryParser failed: " + ex2.Message); mesh = new XmshData(); }
+                    Log("  trying XactGeometryParser...");
+                    try { mesh = ToXmshData(XactGeometryParser.Parse(path)); }
+                    catch (Exception ex2) { Log("  XactGeometryParser failed: " + ex2.Message); mesh = new XmshData(); }
                 }
             }
             else
             {
-                mesh = XmshParser.Parse(path);
+                try { mesh = XmshParser.Parse(path); }
+                catch (Exception ex1)
+                {
+                    Log("  XmshParser failed: " + ex1.Message);
+                    mesh = new XmshData();
+                }
                 if (mesh.SubMeshes.Count == 0)
                 {
                     Log("  XmshParser returned 0 submeshes, trying XactGeometryParser fallback...");
@@ -534,7 +574,9 @@ public partial class MainWindow : Window
         _resolver.Paks = _paks;
         _resolver.AddRoot(dlg.FolderName);
         _resolver.IndexRoots();
+        SaveSettings();
         Log($"Data folder indexed: {dlg.FolderName} (disk={_resolver.IndexedDiskFiles}, pak={_resolver.IndexedPakEntries})");
+        try { DataBrowserRefresh_Click(sender, e); } catch { }
         MessageBox.Show(this, "Data folder indexed: " + dlg.FolderName, "Data folder");
     }
 
@@ -712,6 +754,10 @@ public partial class MainWindow : Window
         Log("World cleared.");
     }
 
+    private void GizmoMove_Click(object sender, RoutedEventArgs e) { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Move; Log("Gizmo mode: Move"); }
+    private void GizmoRotate_Click(object sender, RoutedEventArgs e) { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Rotate; Log("Gizmo mode: Rotate"); }
+    private void GizmoScale_Click(object sender, RoutedEventArgs e) { MeshViewport.GizmoMode = MeshViewport.GizmoModeKind.Scale; Log("Gizmo mode: Scale"); }
+
     private void ResetView_Click(object sender, RoutedEventArgs e)
     {
         Log("Reset view");
@@ -742,7 +788,9 @@ public partial class MainWindow : Window
             int n = 0;
             foreach (var (name, source) in _resolver.EnumerateVfs(filter, 2000))
             {
-                DataList.Items.Add(new DataListItem { Name = name, Location = source });
+                var item = new DataListItem { Name = name, Location = source };
+                item.Thumbnail = TryMakeThumbnail(name);
+                DataList.Items.Add(item);
                 n++;
                 if (n >= 2000) break;
             }
@@ -796,7 +844,186 @@ public partial class MainWindow : Window
     {
         public string Name { get; set; } = "";
         public string Location { get; set; } = "";
+        public ImageSource? Thumbnail { get; set; }
         public override string ToString() => $"{Name}  [{Location}]";
+    }
+
+    private ImageSource? TryMakeThumbnail(string name)
+    {
+        try
+        {
+            string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
+            // texture/image preview (real)
+            if (ext == ".ximg" || ext == "._ximg" || ext == ".dds")
+            {
+                byte[]? data = _resolver.ReadBytesByName(name);
+                if (data == null) return MakeTypeThumb("IMG");
+                byte[] dds = (ext == ".dds") ? data : XimgParser.Parse(data).Payload;
+                return TryDecodeDdsThumb(dds) ?? MakeTypeThumb("IMG");
+            }
+            if (ext == ".tga" || ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp")
+            {
+                byte[]? data = _resolver.ReadBytesByName(name);
+                if (data == null) return MakeTypeThumb("IMG");
+                using var ms = new System.IO.MemoryStream(data);
+                var bmp = new BitmapImage();
+                bmp.BeginInit(); bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.StreamSource = ms; bmp.DecodePixelWidth = 96; bmp.EndInit(); bmp.Freeze();
+                return bmp;
+            }
+            // materials - try to show diffuse texture thumbnail
+            if (ext == ".xshmat" || ext == "._xmat" || ext == ".xmat")
+            {
+                var mat = _resolver.TryLoadMaterialTextures(name);
+                if (mat?.DiffuseDds != null) return TryDecodeDdsThumb(mat.DiffuseDds) ?? MakeTypeThumb("MAT");
+                return MakeTypeThumb("MAT");
+            }
+            if (ext == ".xcmsh" || ext == ".xnvmsh") return MakeTypeThumb("MSH");
+            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac") return MakeTypeThumb("ACT");
+            if (ext == ".xmot" || ext == "._xmot") return MakeTypeThumb("ANI");
+            if (ext == ".pak") return MakeTypeThumb("PAK");
+            return null;
+        }
+        catch { return MakeTypeThumb(extLabel(name)); }
+    }
+
+    private static string extLabel(string name)
+    {
+        var e = System.IO.Path.GetExtension(name).TrimStart('.').ToUpperInvariant();
+        return e.Length == 0 ? "?" : (e.Length > 3 ? e.Substring(0,3) : e);
+    }
+
+    private static ImageSource? TryDecodeDdsThumb(byte[] dds)
+    {
+        try
+        {
+            if (dds == null || dds.Length < 128) return null;
+            if (dds[0] != 'D' || dds[1] != 'D' || dds[2] != 'S' || dds[3] != ' ') return null;
+            int height = BitConverter.ToInt32(dds, 12);
+            int width = BitConverter.ToInt32(dds, 16);
+            int mipMapCount = BitConverter.ToInt32(dds, 28);
+            int pfFlags = BitConverter.ToInt32(dds, 80);
+            int fourCC = BitConverter.ToInt32(dds, 84);
+            int rgbBitCount = BitConverter.ToInt32(dds, 88);
+            int rMask = BitConverter.ToInt32(dds, 92);
+            int gMask = BitConverter.ToInt32(dds, 96);
+            int bMask = BitConverter.ToInt32(dds, 100);
+            int aMask = BitConverter.ToInt32(dds, 104);
+            int caps2 = BitConverter.ToInt32(dds, 112);
+            int headerSize = 128; // DDS_HEADER + magic
+            if (width <= 0 || height <= 0 || width > 4096 || height > 4096) return null;
+            // support uncompressed BGRA32/RGBA32 (what our XimgParser emits)
+            bool isUncompressed = (pfFlags & 0x40) != 0; // DDPF_RGB
+            if (!isUncompressed || rgbBitCount != 32) return null;
+            int stride = width * 4;
+            int needed = headerSize + stride * height;
+            if (dds.Length < needed) return null;
+            // copy pixels and swizzle if masks indicate BGRA (common)
+            byte[] pixels = new byte[stride * height];
+            System.Buffer.BlockCopy(dds, headerSize, pixels, 0, pixels.Length);
+            // If masks are BGRA (B=0xFF,G=0xFF00,R=0xFF0000,A=0xFF000000) it's already BGRA for WPF
+            bool isBgra = (bMask == 0x000000FF && gMask == 0x0000FF00 && rMask == 0x00FF0000);
+            bool isRgba = (rMask == 0x000000FF && gMask == 0x0000FF00 && bMask == 0x00FF0000);
+            if (isRgba)
+            {
+                for (int i = 0; i < pixels.Length; i += 4) { byte r = pixels[i]; pixels[i] = pixels[i+2]; pixels[i+2] = r; }
+                isBgra = true;
+            }
+            var bmp = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
+            bmp.Freeze();
+            // scale down for thumbnail
+            var scaled = new TransformedBitmap(bmp, new ScaleTransform(96.0 / Math.Max(width,height), 96.0 / Math.Max(width,height)));
+            scaled.Freeze();
+            return scaled;
+        }
+        catch { return null; }
+    }
+
+    private static ImageSource MakeTypeThumb(string label)
+    {
+        try
+        {
+            int w=64,h=64;
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawRoundedRectangle(new SolidColorBrush(System.Windows.Media.Color.FromRgb(55,55,60)), new Pen(new SolidColorBrush(System.Windows.Media.Color.FromRgb(90,90,95)),1), new Rect(0,0,w,h), 6, 6);
+                var ft = new FormattedText(label, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    new Typeface("Segoe UI"), 14, Brushes.White, 1.0);
+                dc.DrawText(ft, new Point((w-ft.Width)/2, (h-ft.Height)/2));
+            }
+            var rtb = new RenderTargetBitmap(w,h,96,96, PixelFormats.Pbgra32);
+            rtb.Render(dv); rtb.Freeze(); return rtb;
+        }
+        catch { return null; }
+    }
+
+    private void DataViewMode_Click(object sender, RoutedEventArgs e)
+    {
+        bool icons = BtnDataIcons.IsChecked == true;
+        if (icons)
+        {
+            DataList.ItemsPanel = CreateItemsPanelTemplate("WrapPanel");
+            DataList.ItemTemplate = CreateIconTemplate();
+        }
+        else
+        {
+            DataList.ItemsPanel = null;
+            DataList.ItemTemplate = CreateListTemplate();
+        }
+    }
+
+    private static ItemsPanelTemplate CreateItemsPanelTemplate(string type)
+    {
+        var t = new ItemsPanelTemplate();
+        if (type == "WrapPanel")
+        {
+            var f = new FrameworkElementFactory(typeof(WrapPanel));
+            f.SetValue(WrapPanel.IsItemsHostProperty, true);
+            t.VisualTree = f;
+        }
+        return t;
+    }
+
+    private static DataTemplate CreateListTemplate()
+    {
+        var sp = new FrameworkElementFactory(typeof(StackPanel));
+        sp.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+        sp.SetValue(StackPanel.MarginProperty, new Thickness(2));
+        var img = new FrameworkElementFactory(typeof(System.Windows.Controls.Image));
+        img.SetBinding(System.Windows.Controls.Image.SourceProperty, new System.Windows.Data.Binding("Thumbnail"));
+        img.SetValue(System.Windows.Controls.Image.WidthProperty, 32.0);
+        img.SetValue(System.Windows.Controls.Image.HeightProperty, 32.0);
+        img.SetValue(System.Windows.Controls.Image.MarginProperty, new Thickness(0,0,6,0));
+        img.SetValue(System.Windows.Controls.Image.StretchProperty, Stretch.Uniform);
+        sp.AppendChild(img);
+        var tb = new FrameworkElementFactory(typeof(TextBlock));
+        tb.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Name"));
+        tb.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
+        tb.SetValue(TextBlock.ForegroundProperty, Brushes.LightGray);
+        sp.AppendChild(tb);
+        return new DataTemplate { VisualTree = sp };
+    }
+
+    private static DataTemplate CreateIconTemplate()
+    {
+        var sp = new FrameworkElementFactory(typeof(StackPanel));
+        sp.SetValue(StackPanel.OrientationProperty, Orientation.Vertical);
+        sp.SetValue(StackPanel.MarginProperty, new Thickness(4));
+        sp.SetValue(StackPanel.WidthProperty, 96.0);
+        var img = new FrameworkElementFactory(typeof(System.Windows.Controls.Image));
+        img.SetBinding(System.Windows.Controls.Image.SourceProperty, new System.Windows.Data.Binding("Thumbnail"));
+        img.SetValue(System.Windows.Controls.Image.WidthProperty, 80.0);
+        img.SetValue(System.Windows.Controls.Image.HeightProperty, 80.0);
+        img.SetValue(System.Windows.Controls.Image.StretchProperty, Stretch.Uniform);
+        sp.AppendChild(img);
+        var tb = new FrameworkElementFactory(typeof(TextBlock));
+        tb.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Name"));
+        tb.SetValue(TextBlock.ForegroundProperty, Brushes.LightGray);
+        tb.SetValue(TextBlock.FontSizeProperty, 10.0);
+        tb.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        tb.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
+        sp.AppendChild(tb);
+        return new DataTemplate { VisualTree = sp };
     }
 
     private void ToggleTextures_Click(object sender, RoutedEventArgs e)

@@ -64,6 +64,11 @@
                         <ToggleButton x:Name="BtnGizmo" Content="&#x2725;" ToolTip="Gizmo" Width="30" Height="26" IsChecked="False" Click="ToggleGizmo_Click"/>
                     </StackPanel>
                     <Button x:Name="BtnResetView" Content="Reset" Padding="8,2" Height="24" Margin="0,4,0,0" HorizontalAlignment="Right" Click="ResetView_Click" ToolTip="Reset view"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
+                        <Button x:Name="BtnGizmoMove" Content="M" Width="22" Height="22" Margin="0,0,3,0" Background="#4477DD" Foreground="White" Click="GizmoMove_Click" ToolTip="Move"/>
+                        <Button x:Name="BtnGizmoRot" Content="R" Width="22" Height="22" Margin="0,0,3,0" Background="#44AA55" Foreground="White" Click="GizmoRotate_Click" ToolTip="Rotate"/>
+                        <Button x:Name="BtnGizmoScale" Content="S" Width="22" Height="22" Background="#DD8844" Foreground="White" Click="GizmoScale_Click" ToolTip="Scale"/>
+                    </StackPanel>
                     <TextBlock x:Name="SceneStatsText" Margin="0,6,0,0" Foreground="#E6E6E6" Background="#66000000" Padding="4,2" FontSize="11" HorizontalAlignment="Right" Text="V: 0  T: 0"/>
                 </StackPanel>
             </Popup>
@@ -95,9 +100,19 @@
                 <TextBlock Text="Data Browser" Foreground="#CCCCCC" Margin="0,0,0,4" />
                 <DockPanel Grid.Row="1" Margin="0,0,0,4">
                     <Button Content="Refresh" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataBrowserRefresh_Click"/>
+                    <ToggleButton x:Name="BtnDataIcons" Content="Icons" DockPanel.Dock="Right" Padding="8,2" Margin="4,0,0,0" Click="DataViewMode_Click"/>
                     <TextBox x:Name="DataFilterBox" Background="#222" Foreground="#DDD" BorderBrush="#555" />
                 </DockPanel>
-                <ListBox x:Name="DataList" Grid.Row="2" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" />
+                <ListBox x:Name="DataList" Grid.Row="2" Background="#1A1A1A" Foreground="#D0D0D0" BorderBrush="#444" MouseDoubleClick="DataList_DoubleClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="2">
+                                <Image Source="{Binding Thumbnail}" Width="32" Height="32" Margin="0,0,6,0" Stretch="Uniform"/>
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Foreground="#DDD"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </Grid>
         </Grid>
     </Grid>
