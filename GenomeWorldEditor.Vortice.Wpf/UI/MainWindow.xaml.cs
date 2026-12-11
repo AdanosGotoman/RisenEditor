@@ -520,12 +520,17 @@ public partial class MainWindow : Window
             XmshData mesh = new XmshData();
             if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
             {
-                try { mesh = XmshParser.Parse(path); }
-                catch (Exception ex1) { Log("  XmshParser(xact): " + ex1.Message); }
+                try { mesh = XactParser.Parse(path); Log($"  XactParser(FXA): subs={mesh.SubMeshes.Count}"); }
+                catch (Exception ex0) { Log("  XactParser(FXA): " + ex0.Message); mesh = new XmshData(); }
+                if (mesh.SubMeshes.Count == 0)
+                {
+                    try { mesh = XmshParser.Parse(path); Log($"  XmshParser: subs={mesh.SubMeshes.Count}"); }
+                    catch (Exception ex1) { Log("  XmshParser(xact): " + ex1.Message); mesh = new XmshData(); }
+                }
                 if (mesh.SubMeshes.Count == 0)
                 {
                     Log("  trying XactGeometryParser...");
-                    try { mesh = ToXmshData(XactGeometryParser.Parse(path)); }
+                    try { mesh = ToXmshData(XactGeometryParser.Parse(path)); Log($"  XactGeometryParser: subs={mesh.SubMeshes.Count}"); }
                     catch (Exception ex2) { Log("  XactGeometryParser failed: " + ex2.Message); mesh = new XmshData(); }
                 }
             }
@@ -987,7 +992,14 @@ public partial class MainWindow : Window
             if (bytes == null) return null;
             string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
             XmshData? mesh = null;
-            try { mesh = XmshParser.Parse(bytes); } catch { }
+            if (ext == ".xact" || ext == ".xmac" || ext == "._xmac")
+            {
+                try { mesh = XactParser.Parse(bytes, name); } catch { }
+            }
+            if (mesh == null || mesh.SubMeshes.Count == 0)
+            {
+                try { mesh = XmshParser.Parse(bytes); } catch { }
+            }
             if ((mesh == null || mesh.SubMeshes.Count == 0) && (ext == ".xact" || ext == ".xmac" || ext == "._xmac"))
             {
                 try { mesh = ToXmshData(XactGeometryParser.Parse(bytes, name)); } catch { }
