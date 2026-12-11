@@ -60,6 +60,18 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             foreach (var kv in obj.Properties)
             {
                 TryExtractStringValue(kv.Key, kv.Value, res);
+                // nested object
+                if (kv.Value?.Value != null && kv.Value.Value.Length > 16)
+                {
+                    // try to parse nested Genome object for ImageFilePath strings
+                    try
+                    {
+                        var inner = new GenomeReader(kv.Value.Value);
+                        var innerObj = inner.ReadObject();
+                        if (innerObj != null && innerObj.Properties.Count > 0) CollectFromObject(innerObj, res);
+                    }
+                    catch { }
+                }
             }
         }
 

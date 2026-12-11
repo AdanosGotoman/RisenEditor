@@ -86,6 +86,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        try { System.IO.File.WriteAllText(_logFile, ""); } catch { }
         Log($"GWE started. Log file: {_logFile}");
         var scene = new DemoScene();
         _camera = scene.Camera;
@@ -246,7 +247,7 @@ public partial class MainWindow : Window
                                 if (scr.LengthSquared() > 0.0001f)
                                 {
                                     scr = System.Numerics.Vector2.Normalize(scr);
-                                    float amount = (dx * scr.X + (-dy) * scr.Y) * s; // screen y inverted
+                                    float amount = (dx * scr.X + dy * scr.Y) * s;
                                     MeshViewport.MoveSelected(axis * amount);
                                 }
                             }
@@ -772,7 +773,11 @@ public partial class MainWindow : Window
                     }
                 }
                 if (tex != null && tex.Length > 0) { sm.TextureDds = tex; bound++; Log($"  texture bound: {sm.MaterialName}"); }
-                else { Log($"  texture not found for material: {sm.MaterialName}"); }
+                else
+                {
+                    string? matPath = _resolver.ResolveByName(sm.MaterialName);
+                    Log($"  texture not found for material: {sm.MaterialName} (matResolved={(matPath ?? "null")})");
+                }
             }
             Log($"Textures bound: {bound}/{mesh.SubMeshes.Length} (roots={_resolver.Roots.Count} paks={_paks.Paks.Count})");
         }
