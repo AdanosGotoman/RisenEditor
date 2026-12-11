@@ -60,7 +60,7 @@
         </DockPanel>
 
         <Grid Grid.Row="2" Margin="8,0,8,0" Background="#2B2B2B">
-            <interop:WpfSwapChainHost x:Name="MainViewport" StretchSwapChain="True" />
+            <interop:WpfSwapChainHost x:Name="ViewportHost" StretchSwapChain="True" />
 
             <!-- overlay icons/signs over viewport -->
             <Canvas IsHitTestVisible="False" Margin="8">

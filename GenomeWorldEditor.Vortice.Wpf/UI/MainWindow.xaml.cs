@@ -82,10 +82,10 @@ public partial class MainWindow : Window
             if (e.Key == System.Windows.Input.Key.PageDown) MeshViewport.MoveSelected(new System.Numerics.Vector3(0,-step,0));
         };
 
-        MainViewport.MouseWheel += Viewport_MouseWheel;
-        MainViewport.MouseDown += Viewport_MouseDown;
-        MainViewport.MouseUp += Viewport_MouseUp;
-        MainViewport.MouseMove += Viewport_MouseMove;
+        ViewportHost.MouseWheel += Viewport_MouseWheel;
+        ViewportHost.MouseDown += Viewport_MouseDown;
+        ViewportHost.MouseUp += Viewport_MouseUp;
+        ViewportHost.MouseMove += Viewport_MouseMove;
 
         var cm = new ContextMenu();
         var focusSel = new MenuItem { Header = "Focus Selected" };
@@ -97,7 +97,7 @@ public partial class MainWindow : Window
         var status = new MenuItem { Header = "Viewport Status" };
         status.Click += (_, _) => MessageBox.Show(this, $"Target={_camera.Target}\nDistance={_camera.Distance}\nYaw={_camera.Yaw}\nPitch={_camera.Pitch}", "Viewport");
         cm.Items.Add(focusSel); cm.Items.Add(focus); cm.Items.Add(reset); cm.Items.Add(status);
-        MainViewport.ContextMenu = cm;
+        ViewportHost.ContextMenu = cm;
     }
 
     protected override void OnContentRendered(EventArgs e)
@@ -106,7 +106,7 @@ public partial class MainWindow : Window
         if (initialized) return;
         try
         {
-            var info = renderer.OnInit(MainViewport, MainViewport);
+            var info = renderer.OnInit(ViewportHost, ViewportHost);
             DeviceInfo.Text = $"Device: {info.AdapterName}  |  Feature level: {info.FeatureLevel}  |  Resolution: {info.Resolution}";
             initialized = true;
             frameTimer.Start();
@@ -123,7 +123,7 @@ public partial class MainWindow : Window
         frameTimer.Stop();
         frameTimer.Tick -= RenderFrame;
         renderer.Dispose();
-        MainViewport.Dispose();
+        ViewportHost.Dispose();
         base.OnClosed(e);
     }
 
