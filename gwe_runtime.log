@@ -81,3 +81,38 @@
 [13:52:21] Textures bound: 0/7 (roots=2 paks=0)
 [13:52:21] Mesh loaded: G3_Nordmar_Innos_Monastery_Chappel_01.xcmsh subs=7 center=<12,975586  -5,453125  -7,756836> radius=573,25
 [13:53:18] VFS open (disk=6300, pak=0)
+[13:54:43] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[13:54:46] Import Mesh: open dialog
+[13:54:52] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Misc_01\G3_Artefact_Amulett_White_01.xcmsh
+[13:54:52]   size=69594 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[13:54:52]   parsed: subs=1
+[13:54:52]   texture not found for material: G3_Weapons_Melee_Staffs_01_A.xshmat
+[13:54:52] Textures bound: 0/1 (roots=2 paks=0)
+[13:54:52] Mesh loaded: G3_Artefact_Amulett_White_01.xcmsh subs=1 center=<-3,6385193  5,0704956  0,26773316> radius=22,98
+[13:54:53] Pick: no selection
+[13:54:55] Pick: no selection
+[13:54:57] Gizmo: OFF
+[13:54:59] Gizmo: ON
+[14:17:06] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[14:17:08] Import Mesh: open dialog
+[14:17:09] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Misc_01\G3_Artefact_Amulett_Red_01.xcmsh
+[14:17:09]   size=67202 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[14:17:09]   parsed: subs=1
+[14:17:09]   texture not found for material: G3_Weapons_Melee_Staffs_01_A.xshmat
+[14:17:09] Textures bound: 0/1 (roots=2 paks=0)
+[14:17:09] Mesh loaded: G3_Artefact_Amulett_Red_01.xcmsh subs=1 center=<-3,6385193  5,0704956  -0,26773316> radius=22,98
+[14:17:15] Pick: mesh hit
+[14:17:24] Pick: mesh hit
+[14:17:24] Pick: mesh hit
+[14:17:30] Import Mesh: open dialog
+[14:17:40] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Ardea_01\G3_Myrtana_Ardea_House_2_Story_01.xcmsh
+[14:17:40]   size=1226112 header=47-45-4E-4F-4D-46-4C-45-01-00-55-B4-12-00-01-00
+[14:17:40]   parsed: subs=6
+[14:17:40]   texture not found for material: G3_Architecture_Strawroof_01_A.xshmat
+[14:17:40]   texture not found for material: G3_Architecture_Strawroof_02_A.xshmat
+[14:17:40]   texture not found for material: G3_Architecture_WallHouse_01_A.xshmat
+[14:17:40]   texture not found for material: G3_Architecture_Wood_04_A.xshmat
+[14:17:40]   texture not found for material: G3_Architecture_Wood_09_A.xshmat
+[14:17:40]   texture not found for material: G3_Nature_Wall_Stone_12_F.xshmat
+[14:17:40] Textures bound: 0/6 (roots=3 paks=0)
+[14:17:40] Mesh loaded: G3_Myrtana_Ardea_House_2_Story_01.xcmsh subs=6 center=<60,59375  218  -438,2683> radius=989,4
