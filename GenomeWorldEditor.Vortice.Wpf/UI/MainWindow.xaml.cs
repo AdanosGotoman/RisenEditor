@@ -125,6 +125,22 @@ public partial class MainWindow : Window
         status.Click += (_, _) => MessageBox.Show(this, $"Target={_camera.Target}\nDistance={_camera.Distance}\nYaw={_camera.Yaw}\nPitch={_camera.Pitch}", "Viewport");
         cm.Items.Add(focusSel); cm.Items.Add(focus); cm.Items.Add(reset); cm.Items.Add(status);
         ViewportHost.ContextMenu = cm;
+        ViewportHost.SizeChanged += (_, _) => PositionOverlay();
+        this.LocationChanged += (_, _) => PositionOverlay();
+        this.SizeChanged += (_, _) => PositionOverlay();
+    }
+
+    private void PositionOverlay()
+    {
+        try
+        {
+            if (ViewportOverlay == null || ViewportHost == null) return;
+            ViewportOverlay.PlacementTarget = ViewportHost;
+            ViewportOverlay.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
+            ViewportOverlay.HorizontalOffset = Math.Max(0, ViewportHost.ActualWidth - 150);
+            ViewportOverlay.VerticalOffset = 8;
+        }
+        catch { }
     }
 
     protected override void OnContentRendered(EventArgs e)
