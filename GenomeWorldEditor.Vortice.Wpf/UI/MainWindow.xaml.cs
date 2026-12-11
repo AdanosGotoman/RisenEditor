@@ -377,14 +377,36 @@ public partial class MainWindow : Window
         {
             Log($"Import mesh: {path}");
             string ext = Path.GetExtension(path).ToLowerInvariant();
-            XmshData mesh = (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
-                ? ToXmshData(XactGeometryParser.Parse(path))
-                : XmshParser.Parse(path);
+            byte[] raw = File.ReadAllBytes(path);
+            Log($"  size={raw.Length} header={BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}");
+
+            XmshData mesh;
+            if (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
+            {
+                mesh = ToXmshData(XactGeometryParser.Parse(path));
+            }
+            else
+            {
+                mesh = XmshParser.Parse(path);
+                if (mesh.SubMeshes.Count == 0)
+                {
+                    Log("  XmshParser returned 0 submeshes, trying XactGeometryParser fallback...");
+                    try
+                    {
+                        var act = XactGeometryParser.Parse(path);
+                        var m2 = ToXmshData(act);
+                        if (m2.SubMeshes.Count > 0) { mesh = m2; Log($"  fallback XactGeometryParser: subs={mesh.SubMeshes.Count}"); }
+                    }
+                    catch (Exception ex2) { Log("  fallback failed: " + ex2.Message); }
+                }
+            }
             Log($"  parsed: subs={mesh.SubMeshes.Count}");
-            var sb = new StringBuilder();
-            sb.AppendLine($"File: {path}");
-            sb.AppendLine($"SubMeshes: {mesh.SubMeshes.Count}");
-            foreach (var sm in mesh.SubMeshes) sb.AppendLine($"- mat={sm.MaterialName} verts={sm.Positions.Count/3} indices={sm.Indices.Count}");
+            if (mesh.SubMeshes.Count == 0)
+            {
+                Log("  WARNING: no submeshes parsed. File format may not be supported by current parser.");
+                MessageBox.Show(this, $"Mesh parsed but no submeshes found.\nFile: {path}\nSize: {raw.Length}\nHeader: {BitConverter.ToString(raw.Take(Math.Min(16, raw.Length)).ToArray())}", "Mesh import");
+                return;
+            }
             var loaded = BuildLoadedMesh(mesh);
             BindTextures(path, loaded);
             MeshViewport.SetMesh(loaded);

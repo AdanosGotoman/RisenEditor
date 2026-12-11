@@ -54,6 +54,22 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             int vd = bReader.ReadInt32();
             Skip(bReader, 53);
             int numSubMeshes = bReader.ReadInt32();
+            if (numSubMeshes <= 0 || numSubMeshes > 10000)
+            {
+                // fallback: scan for "Material" occurrences
+                bReader.BaseStream.Position = 0;
+                int matCount = CountPattern(bReader, 77, 97, 116, 101, 114, 105, 97, 108);
+                if (matCount > 0 && matCount < 10000)
+                {
+                    numSubMeshes = matCount;
+                }
+                else
+                {
+                    bReader.BaseStream.Position = 0;
+                    var fallback = ParseByScan(bReader);
+                    if (fallback.SubMeshes.Count > 0) return fallback;
+                }
+            }
             for (int h = 0; h < numSubMeshes; h++)
             {
                 verts.Add(new List<float[]>());
@@ -184,16 +200,49 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
             rz = -y;
         }
 
-        private static void SeekPattern(BinaryReader bReader, int start, params byte[] pat)
+        private static int CountPattern(BinaryReader bReader, params byte[] pat)
         {
-            bReader.BaseStream.Position = start;
-            int o = 0;
+            bReader.BaseStream.Position = 0;
+            int count = 0; int o = 0;
             while (bReader.BaseStream.Position < bReader.BaseStream.Length)
             {
                 byte b = bReader.ReadByte();
-                if (b == pat[o]) { o++; if (o >= pat.Length) return; }
-                else o = 0;
+                if (b == pat[o]) { o++; if (o >= pat.Length) { count++; o = 0; } }
+                else { if (o > 0) { bReader.BaseStream.Position -= o; } o = 0; }
             }
+            return count;
+        }
+
+        private static bool SeekPattern(BinaryReader bReader, int start, params byte[] pat)
+        {
+            if (start < 0) start = 0;
+            long[] starts = new long[] { Math.Min(start, bReader.BaseStream.Length), 0 };
+            foreach (var st in starts)
+            {
+                bReader.BaseStream.Position = st;
+                int o = 0;
+                while (bReader.BaseStream.Position < bReader.BaseStream.Length)
+                {
+                    byte b = bReader.ReadByte();
+                    if (b == pat[o]) { o++; if (o >= pat.Length) return true; }
+                    else { if (o > 0) { bReader.BaseStream.Position -= o; } o = 0; }
+                }
+            }
+            return false;
+        }
+
+        private static XmshData ParseByScan(BinaryReader bReader)
+        {
+            // best-effort fallback: scan material blocks from file start
+            XmshData result = new XmshData();
+            try
+            {
+                bReader.BaseStream.Position = 0;
+                // try to find "GR01" or "GR02" etc and infer layout; as fallback just return empty
+                // (full scan parser would need sample-specific offsets)
+            }
+            catch { }
+            return result;
         }
 
         private static void Skip(BinaryReader br, int count)
