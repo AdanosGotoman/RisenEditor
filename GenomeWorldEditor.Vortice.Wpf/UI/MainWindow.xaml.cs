@@ -253,10 +253,7 @@ public partial class MainWindow : Window
                             }
                         }
                     }
-                    else
-                    {
-                        MeshViewport.MoveSelected(new System.Numerics.Vector3(dx * s, 0, dy * s));
-                    }
+                    // no free-move on LMB (only gizmo axis)
                 }
             }
         }
@@ -657,6 +654,25 @@ public partial class MainWindow : Window
         _camera.Yaw = 0.6f;
         _camera.Pitch = 0.4f;
         Log("World cleared.");
+    }
+
+    private void ResetView_Click(object sender, RoutedEventArgs e)
+    {
+        Log("Reset view");
+        var scene = MeshViewport.CurrentScene;
+        if (scene != null)
+        {
+            _camera.Target = scene.Center;
+            _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
+        }
+        else
+        {
+            _camera.Target = System.Numerics.Vector3.Zero;
+            _camera.Distance = 25f;
+        }
+        _camera.Yaw = 0.6f;
+        _camera.Pitch = 0.4f;
+        Log($"  camera: target={_camera.Target} dist={_camera.Distance:0.##}");
     }
 
     private void ToggleTextures_Click(object sender, RoutedEventArgs e)
