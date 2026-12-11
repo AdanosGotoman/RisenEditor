@@ -64,3 +64,20 @@
 [13:39:48] World cleared.
 [13:42:50] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
 [13:42:54] Pick: no selection
+[13:47:53] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[13:47:56] Pick: no selection
+[13:52:10] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[13:52:13] Import Mesh: open dialog
+[13:52:21] Import mesh: D:\Data\Data\_compiledMesh\G3_Nordmar_Innos_Monastery_01\G3_Nordmar_Innos_Monastery_Chappel_01.xcmsh
+[13:52:21]   size=470126 header=47-45-4E-4F-4D-46-4C-45-01-00-21-2B-07-00-01-00
+[13:52:21]   parsed: subs=7
+[13:52:21]   texture not found for material: G3_Architecture_Bricks_03_B.xshmat
+[13:52:21]   texture not found for material: G3_Architecture_Bricks_04_B.xshmat
+[13:52:21]   texture not found for material: G3_Architecture_GroundStone_02_A.xshmat
+[13:52:21]   texture not found for material: G3_Architecture_Rooftile_01_A.xshmat
+[13:52:21]   texture not found for material: G3_Architecture_Wood_07_A.xshmat
+[13:52:21]   texture not found for material: G3_Architecture_Wood_09_A.xshmat
+[13:52:21]   texture not found for material: G3_Nature_Wall_Stone_12_F.xshmat
+[13:52:21] Textures bound: 0/7 (roots=2 paks=0)
+[13:52:21] Mesh loaded: G3_Nordmar_Innos_Monastery_Chappel_01.xcmsh subs=7 center=<12,975586  -5,453125  -7,756836> radius=573,25
+[13:53:18] VFS open (disk=6300, pak=0)
