@@ -1061,9 +1061,9 @@ public partial class MainWindow : Window
             dc.DrawLine(bz, p0, pz);
             void Tip(Point p, Point dirBase, Brush b)
             {
-                var d = new Vector(dirBase.X-p0.X, dirBase.Y-p0.Y);
+                var d = new System.Windows.Vector(dirBase.X-p0.X, dirBase.Y-p0.Y);
                 double len = Math.Sqrt(d.X*d.X+d.Y*d.Y); if (len<0.001) return;
-                d /= len; var n = new Vector(-d.Y, d.X);
+                d /= len; var n = new System.Windows.Vector(-d.Y, d.X);
                 var tip = dirBase;
                 var a = tip - d*4 + n*2;
                 var c = tip - d*4 - n*2;
