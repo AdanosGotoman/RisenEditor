@@ -740,9 +740,9 @@ public partial class MainWindow : Window
             string filter = DataFilterBox.Text ?? "";
             DataList.Items.Clear();
             int n = 0;
-            foreach (var (name, loc) in _resolver.EnumerateIndexedFiles(filter, 2000))
+            foreach (var (name, source) in _resolver.EnumerateVfs(filter, 2000))
             {
-                DataList.Items.Add(new DataListItem { Name = name, Location = loc });
+                DataList.Items.Add(new DataListItem { Name = name, Location = source });
                 n++;
                 if (n >= 2000) break;
             }
