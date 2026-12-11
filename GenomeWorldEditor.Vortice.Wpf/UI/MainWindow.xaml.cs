@@ -60,6 +60,8 @@ public partial class MainWindow : Window
         RightViewport.MouseMove += Viewport_MouseMove;
 
         var cm = new ContextMenu();
+        var focusSel = new MenuItem { Header = "Focus Selected" };
+        focusSel.Click += (_, _) => MeshViewport.FocusSelected(_camera);
         var focus = new MenuItem { Header = "Focus / Reset Camera" };
         focus.Click += (_, _) => { _camera.Target = System.Numerics.Vector3.Zero; _camera.Distance = 25f; _camera.Yaw = 0.6f; _camera.Pitch = 0.4f; };
         var reset = new MenuItem { Header = "Reset Camera Distance" };
@@ -241,7 +243,7 @@ public partial class MainWindow : Window
             int show = Math.Min(pak.Entries.Count, 200);
             for (int i = 0; i < show; i++) { var en = pak.Entries[i]; sb.AppendLine($"{en.Name}  size={en.Size}  packed={en.PackedSize}  comp={en.Compression}"); }
             if (pak.Entries.Count > show) sb.AppendLine($"... ({pak.Entries.Count - show} more)");
-            ShowTextWindow("PAK: " + Path.GetFileName(dlg.FileName), sb.ToString());
+            ShowTextWindow("PAK: " + Path.GetFileName(dlg.FileName) ?? string.Empty, sb.ToString());
         }
         catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "PAK open error"); }
     }
@@ -271,7 +273,7 @@ public partial class MainWindow : Window
                 sb.AppendLine($"LrentdatFiles: {sec.LrentdatFiles.Count}");
             }
             else sb.AppendLine($"Bytes: {data.Length}");
-            ShowTextWindow("World: " + Path.GetFileName(path), sb.ToString());
+            ShowTextWindow("World: " + Path.GetFileName(path) ?? string.Empty, sb.ToString());
         }
         catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "World open error"); }
     }
@@ -331,7 +333,7 @@ public partial class MainWindow : Window
                 sb.AppendLine($"Magic={act.Magic}");
                 foreach (var m in act.MeshHints.Take(40)) sb.AppendLine("  mesh: " + m);
             }
-            ShowTextWindow("Asset: " + Path.GetFileName(path), sb.ToString());
+            ShowTextWindow("Asset: " + Path.GetFileName(path) ?? string.Empty, sb.ToString());
         }
         catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "Asset open error"); }
     }
@@ -354,15 +356,10 @@ public partial class MainWindow : Window
 
     private void Vfs_Click(object sender, RoutedEventArgs e)
     {
-        var w = new VfsWindow(_resolver, _paks) { Owner = this };
-        w.Show();
-    }
-
-    private void Vfs_Click(object sender, RoutedEventArgs e)
-    {
         _resolver.Paks = _paks;
         _resolver.IndexRoots();
-        new VfsWindow(_resolver) { Owner = this }.Show();
+        var w = new VfsWindow(_resolver, _paks) { Owner = this };
+        w.Show();
     }
 
     private void WorldIndex_Click(object sender, RoutedEventArgs e)

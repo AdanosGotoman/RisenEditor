@@ -4,7 +4,7 @@ using System.Windows.Controls;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
-public partial class VfsWindow : Window
+internal partial class VfsWindow : Window
 {
     private readonly WpfResourceResolver _resolver;
     private readonly PakStore _paks;

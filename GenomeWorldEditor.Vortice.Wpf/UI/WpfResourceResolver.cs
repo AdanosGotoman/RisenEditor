@@ -71,7 +71,7 @@ internal sealed class WpfResourceResolver
                 foreach (var e in pak.Archive.Entries)
                 {
                     string full = (e.Name ?? "").Replace('\\','/').TrimStart('/');
-                    string leaf = Path.GetFileName(full);
+                    string leaf = Path.GetFileName(full) ?? string.Empty;
                     if (leaf.Length == 0) continue;
                     if (!_pakIndex.ContainsKey(leaf)) _pakIndex[leaf] = (pak, e); // disk has priority via ResolveByName
                     if (full.Length > 0 && !_pakIndexFull.ContainsKey(full)) _pakIndexFull[full] = (pak, e);
@@ -85,7 +85,7 @@ internal sealed class WpfResourceResolver
         if (string.IsNullOrWhiteSpace(name)) return null;
         string norm = name.Replace('\\', '/').TrimStart('/');
         if (_fileIndexFull.TryGetValue(norm, out var pfull)) return pfull;
-        string leaf = Path.GetFileName(norm);
+        string leaf = Path.GetFileName(norm) ?? string.Empty;
         if (_fileIndex.TryGetValue(leaf, out var p)) return p;
         foreach (var root in _roots)
         {
@@ -190,7 +190,7 @@ internal sealed class WpfResourceResolver
         string? path = ResolveByName(name);
         if (path != null) { try { return File.ReadAllBytes(path); } catch { } }
         string norm = name.Replace('\\','/').TrimStart('/');
-        string leaf = Path.GetFileName(norm);
+        string leaf = Path.GetFileName(norm) ?? string.Empty;
         if (_pakIndexFull.TryGetValue(norm, out var foundFull))
         {
             if (foundFull.pak.VolumePaths.Length > 1) return foundFull.pak.Archive.ReadEntry(foundFull.entry, foundFull.pak.VolumePaths);

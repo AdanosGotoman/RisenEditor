@@ -1,4 +1,4 @@
-<Window x:Class="GenomeWorldEditor.Dx11.Wpf.UI.PakBrowserWindow"
+<Window x:ClassModifier="internal" x:Class="GenomeWorldEditor.Dx11.Wpf.UI.PakBrowserWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PAK Browser" Width="1200" Height="800">

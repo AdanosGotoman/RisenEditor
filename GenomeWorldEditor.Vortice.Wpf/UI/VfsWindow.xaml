@@ -1,4 +1,4 @@
-<Window x:Class="GenomeWorldEditor.Dx11.Wpf.UI.VfsWindow"
+<Window x:ClassModifier="internal" x:Class="GenomeWorldEditor.Dx11.Wpf.UI.VfsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="VFS Index" Width="1100" Height="750">

@@ -7,7 +7,7 @@ using System.Windows;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
-public partial class PakBrowserWindow : Window
+internal partial class PakBrowserWindow : Window
 {
     private readonly PakStore _store;
     private readonly List<Row> _all = new();
@@ -35,7 +35,7 @@ public partial class PakBrowserWindow : Window
         _all.Clear();
         foreach (var pak in _store.Paks)
         {
-            string pakName = Path.GetFileName(pak.PakPath);
+            string pakName = Path.GetFileName(pak.PakPath) ?? string.Empty;
             foreach (var e in pak.Archive.Entries)
             {
                 _all.Add(new Row { Name = e.Name, Size = e.Size, PackedSize = e.PackedSize, Compression = e.Compression, Offset = e.Offset, PakName = pakName, Entry = e, Pak = pak });

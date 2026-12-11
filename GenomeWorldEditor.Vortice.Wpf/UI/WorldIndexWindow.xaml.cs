@@ -8,7 +8,7 @@ using System.Windows;
 
 namespace GenomeWorldEditor.Dx11.Wpf.UI;
 
-public partial class WorldIndexWindow : Window
+internal partial class WorldIndexWindow : Window
 {
     private readonly WorldIndex _index = new();
     private readonly WpfResourceResolver _resolver = new();
