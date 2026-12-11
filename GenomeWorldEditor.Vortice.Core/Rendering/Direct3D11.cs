@@ -14,12 +14,12 @@ internal sealed class Direct3D11(
     : IRenderer
 {
     private ISwapChainHost leftHost = null!;
-    private ISwapChainHost rightHost = null!;
+    private ISwapChainHost? rightHost;
     private ID3D11Device1 device = null!;
     private ID3D11DeviceContext1 deviceContext = null!;
     private ID2D1Factory d2dFactory = null!;
     private SwapChainManager leftViewport = null!;
-    private SwapChainManager rightViewport = null!;
+    private SwapChainManager? rightViewport;
     private readonly List<ISceneLayer> sceneLayers = [];
     private Stopwatch? clock;
     private bool disposed;
@@ -53,7 +53,10 @@ internal sealed class Direct3D11(
 #endif
 
         leftViewport = SwapChainManager.Create(device, dxgiFactory, d2dFactory, leftHost);
-        rightViewport = SwapChainManager.Create(device, dxgiFactory, d2dFactory, rightHost);
+        if (!ReferenceEquals(leftHost, rightHost))
+            rightViewport = SwapChainManager.Create(device, dxgiFactory, d2dFactory, rightHost);
+        else
+            rightHost = null;
 
         foreach (var layer in layers.OrderBy(layer => layer.DrawOrder))
             sceneLayers.Add(layer.Create(device));
@@ -68,7 +71,8 @@ internal sealed class Direct3D11(
             return;
 
         var time = (float)clock.Elapsed.TotalSeconds;
-        RenderViewport(time, rightViewport, rightHost, isLeftViewport: false);
+        if (rightViewport != null && rightHost != null)
+            RenderViewport(time, rightViewport, rightHost, isLeftViewport: false);
         RenderViewport(time, leftViewport, leftHost, isLeftViewport: true);
 #if DEBUG
         infoManager?.PrintMessages();
