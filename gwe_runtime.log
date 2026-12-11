@@ -3,3 +3,9 @@
 [12:27:22] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Animaltrophies_01\G3_Item_AnimalTrophy_Fur_Red_01.xcmsh
 [12:27:22]   parsed: subs=0
 [12:27:22] Mesh loaded: G3_Item_AnimalTrophy_Fur_Red_01.xcmsh subs=0 center=<0  0  0> radius=1
+[12:46:01] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[12:46:05] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Animaltrophies_01\G3_Item_AnimalTrophy_Fur_Black_01.xcmsh
+[12:46:05]   size=8250 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[12:46:05]   XmshParser returned 0 submeshes, trying XactGeometryParser fallback...
+[12:46:05]   parsed: subs=0
+[12:46:05]   WARNING: no submeshes parsed. File format may not be supported by current parser.
