@@ -1,17 +1,13 @@
-[17:10:21] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[17:10:26] Import Mesh: open dialog
-[17:10:32] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
-[17:10:32]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
-[17:10:32]   parsed: subs=6
-[17:10:32]   texture not found for material: G3_Architecture_Ground_City_04_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Architecture_Ground_City_04_A.xshmat)
-[17:10:32]   texture not found for material: G3_Architecture_Ground_City_04_B.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Architecture_Ground_City_04_B.xshmat)
-[17:10:32]   texture not found for material: G3_Nature_Ground_Grass_01_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Ground_Grass_01_A.xshmat)
-[17:10:32]   texture not found for material: G3_Nature_Myrtana_Rock_02_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Myrtana_Rock_02_A.xshmat)
-[17:10:32]   texture not found for material: G3_Nature_Wall_Stone_02_F.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Wall_Stone_02_F.xshmat)
-[17:10:32]   texture not found for material: G3_Nature_Ground_Path_02_B.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Ground_Path_02_B.xshmat)
-[17:10:32] Textures bound: 0/6 (roots=13 paks=0)
-[17:10:32] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<88246,44  3372,8955  -12166,047> radius=8410,87
-[17:11:17] Reset view
-[17:11:17]   camera: target=<88246,44  3372,8955  -12166,047> dist=18503,91
-[17:11:22] Reset view
-[17:11:22]   camera: target=<88246,44  3372,8955  -12166,047> dist=18503,91
+[17:21:37] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[17:21:40] Import Mesh: open dialog
+[17:21:45] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[17:21:45]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[17:21:45]   parsed: subs=6
+[17:21:46]   texture not found for material: G3_Architecture_Ground_City_04_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Architecture_Ground_City_04_A.xshmat)
+[17:21:46]   texture not found for material: G3_Architecture_Ground_City_04_B.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Architecture_Ground_City_04_B.xshmat)
+[17:21:46]   texture not found for material: G3_Nature_Ground_Grass_01_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Ground_Grass_01_A.xshmat)
+[17:21:46]   texture not found for material: G3_Nature_Myrtana_Rock_02_A.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Myrtana_Rock_02_A.xshmat)
+[17:21:46]   texture not found for material: G3_Nature_Wall_Stone_02_F.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Wall_Stone_02_F.xshmat)
+[17:21:46]   texture not found for material: G3_Nature_Ground_Path_02_B.xshmat (matResolved=D:\Data\Data\_compiledMaterial\G3_Nature_Ground_Path_02_B.xshmat)
+[17:21:46] Textures bound: 0/6 (roots=13 paks=0)
+[17:21:46] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<-88246,44  12166,047  3372,8955> radius=8410,87
