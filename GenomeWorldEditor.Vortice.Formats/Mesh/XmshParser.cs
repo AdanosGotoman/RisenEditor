@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
+using System.Numerics;
 
 namespace GenomeWorldEditor.Dx11.Formats.Mesh
 {
-    /// <summary>Pure-data .xcmsh parser (ported from XMSHLoader), no engine/runtime deps.</summary>
+    /// <summary>Pure-data .xcmsh parser (ported from Android G3 xcmsh reader / eCResourceMeshComplex_PS).</summary>
     public sealed class XmshData
     {
         public sealed class SubMesh
@@ -24,231 +24,244 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         public static XmshData Parse(byte[] data)
         {
             if (data == null) throw new ArgumentNullException(nameof(data));
-            using (var ms = new MemoryStream(data, false))
-            using (var br = new BinaryReader(ms))
-            {
-                return Parse(br);
-            }
+            var mesh = ReadG3Mesh(data);
+            return ToXmshData(mesh);
         }
 
         public static XmshData Parse(string path)
         {
-            using (var fs = File.OpenRead(path))
-            using (var br = new BinaryReader(fs))
-            {
-                return Parse(br);
-            }
+            return Parse(File.ReadAllBytes(path));
         }
 
-        private static XmshData Parse(BinaryReader bReader)
+        // --- G3 / Genome format (Android port) ---
+
+        private sealed class GMeshResource
         {
-            XmshData result = new XmshData();
-            List<List<float[]>> verts = new List<List<float[]>>();
-            List<List<float[]>> tverts = new List<List<float[]>>();
-            List<List<uint>> faces = new List<List<uint>>();
-            List<int> vcounts = new List<int>();
-            List<int> icounts = new List<int>();
-            List<string> matnames = new List<string>();
+            public string Name = string.Empty;
+            public readonly float[] BoundsMin = new float[3];
+            public readonly float[] BoundsMax = new float[3];
+            public readonly List<GMeshElement> Elements = new List<GMeshElement>();
+        }
 
-            Skip(bReader, 70);
-            int vd = bReader.ReadInt32();
-            Skip(bReader, 53);
-            int numSubMeshes = bReader.ReadInt32();
-            if (numSubMeshes <= 0 || numSubMeshes > 10000)
+        private sealed class GMeshElement
+        {
+            public string Material = string.Empty;
+            public float[] Positions = Array.Empty<float>();
+            public float[] Normals = Array.Empty<float>();
+            public float[][] Uvs = new float[8][];
+            public int[] Diffuse = Array.Empty<int>();
+            public int[] Specular = Array.Empty<int>();
+            public int[] Indices = Array.Empty<int>();
+            public int VertexCount() => Positions.Length / 3;
+            public float[] Uv(int ch) => (ch >= 0 && ch < Uvs.Length && Uvs[ch] != null) ? Uvs[ch] : Array.Empty<float>();
+        }
+
+        private static GMeshResource ReadG3Mesh(byte[] data)
+        {
+            if (data == null || data.Length == 0) throw new ArgumentException("empty file");
+            var g = new GenomeReader(data);
+            var obj = g.ReadObject();
+            if (obj == null || obj.ClassName != "eCResourceMeshComplex_PS")
+                throw new ArgumentException("not xcmsh: " + (obj?.ClassName ?? "<null>"));
+
+            var mesh = new GMeshResource();
+            var bbox = obj.Get("BoundingBox");
+            if (bbox != null && bbox.Value.Length >= 24)
             {
-                // fallback: scan for "Material" occurrences
-                bReader.BaseStream.Position = 0;
-                int matCount = CountPattern(bReader, 77, 97, 116, 101, 114, 105, 97, 108);
-                if (matCount > 0 && matCount < 10000)
-                {
-                    numSubMeshes = matCount;
-                }
-                else
-                {
-                    bReader.BaseStream.Position = 0;
-                    var fallback = ParseByScan(bReader);
-                    if (fallback.SubMeshes.Count > 0) return fallback;
-                }
-            }
-            for (int h = 0; h < numSubMeshes; h++)
-            {
-                verts.Add(new List<float[]>());
-                tverts.Add(new List<float[]>());
-                faces.Add(new List<uint>());
-                SeekPattern(bReader, vd, 77, 97, 116, 101, 114, 105, 97, 108); // "Material"
-                Skip(bReader, 20);
-                short len = Math.Abs(bReader.ReadInt16());
-                byte[] namebs = bReader.ReadBytes(len);
-                string name = Encoding.ASCII.GetString(namebs);
-                matnames.Add(name);
-                SeekPattern(bReader, vd, 73, 110, 100, 101, 120, 67, 111, 117, 110, 116); // "IndexCount"
-                Skip(bReader, 12);
-                int indcount = Math.Abs(bReader.ReadInt32());
-                icounts.Add(indcount);
-                Skip(bReader, 54);
-                int vertcount = Math.Abs(bReader.ReadInt32());
-                vcounts.Add(vertcount);
+                for (int i = 0; i < 3; i++) mesh.BoundsMin[i] = BitConverter.ToSingle(bbox.Value, i * 4);
+                for (int i = 0; i < 3; i++) mesh.BoundsMax[i] = BitConverter.ToSingle(bbox.Value, 12 + i * 4);
             }
 
-            bReader.BaseStream.Position = vd + 202;
-            /*int vdsize =*/ Math.Abs(bReader.ReadInt32());
-            Skip(bReader, 12);
-            int o = Math.Abs(bReader.ReadInt32());
-            o /= 4;
-            Skip(bReader, 56);
-            /*int svd = (int)bReader.BaseStream.Position;*/
+            g.ReadResourceTail();
+            g.ReadFloat(); // resource priority
+            int elementCount = g.ReadInt();
+            if (elementCount < 0 || elementCount > 10000) throw new ArgumentException("element count");
+            for (int i = 0; i < elementCount; i++) mesh.Elements.Add(ReadElement(g));
+            g.Pos = (int)obj.End;
+            ApplyMaxRisenCoordShift(mesh);
+            return mesh;
+        }
 
-            for (int ii = 0; ii < numSubMeshes; ii++)
+        private static GMeshElement ReadElement(GenomeReader g)
+        {
+            var e = new GMeshElement();
+            int ver = g.ReadU16();
+            g.ReadU32(); // FVF
+            g.Skip(24);  // bbox
+            g.ReadU32(); // size hint
+            e.Material = g.ReadString();
+
+            int streams = g.ReadInt();
+            if (streams < 0 || streams > 10000) throw new ArgumentException("stream count");
+            for (int s = 0; s < streams; s++)
             {
-                float x = 0, y = 0, z = 0, u = 0, v = 0, w = 0;
-                for (int i = 0; i < (o * vcounts[ii]); i++)
+                int type = g.ReadInt();
+                g.ReadU16();
+                int count = g.ArrayCount();
+                int elemSize = StreamElementSize(type);
+                long bytes = (long)count * elemSize;
+                if (bytes > g.PayloadEnd - g.Pos) throw new ArgumentException("stream truncated");
+                switch (type)
                 {
-                    float f = bReader.ReadSingle();
-                    int id = (i + 1) % o;
-                    if (id == 1) y = -f;
-                    if (id == 2) z = f;
-                    if (id == 3)
-                    {
-                        x = f;
-                        // apply rotation X(-Pi/2) like original: (x,y,z) -> (x, -z? ) original did Matrix.RotationX(-Pi/2) then ToVec3
-                        // original: verts.Add(new Vector3(x,y,z)); later transformed by mRot. Keep raw here; transform at consumer if needed.
-                        // But to match original output, apply same rotation now.
-                        RotateXNegPiOver2(x, y, z, out float rx, out float ry, out float rz);
-                        verts[ii].Add(new[] { rx, ry, rz });
-                    }
-                    if (o == 13)
-                    {
-                        if (id == 11) w = f;
-                        if (id == 12) u = f;
-                        if (id == 0)
+                    case 0: e.Indices = ReadU32Array(g, count); break;
+                    case 1: e.Positions = ReadFloatArray(g, count * 3); break;
+                    case 3: e.Normals = ReadFloatArray(g, count * 3); break;
+                    case 4: e.Diffuse = ReadU32ArrayAsInt(g, count); break;
+                    case 5: e.Specular = ReadU32ArrayAsInt(g, count); break;
+                    default:
+                        if (IsUvStream(type))
                         {
-                            v = f;
-                            tverts[ii].Add(new[] { u, v, w });
+                            int ch = (type - 12) / 3;
+                            float[] uv = ReadFloatArray(g, count * 2);
+                            if (ch >= 0 && ch < e.Uvs.Length) e.Uvs[ch] = uv;
                         }
-                    }
-                    if (o == 15)
-                    {
-                        if (id == 11) w = f;
-                        if (id == 12) u = f;
-                        if (id == 13)
+                        else
                         {
-                            v = f;
-                            tverts[ii].Add(new[] { u, v, w });
+                            g.Skip(bytes);
                         }
-                    }
+                        break;
                 }
             }
 
-            int numoldverts = 0;
-            for (int jj = 0; jj < numSubMeshes; jj++)
+            if (ver >= 3)
             {
-                int fx = 0, fy = 0, fz = 0;
-                for (int n = 0; n < icounts[jj]; n++)
-                {
-                    int f = (int)bReader.ReadUInt32();
-                    f -= numoldverts;
-                    int id = (n + 1) % 3;
-                    if (id == 1) fx = f;
-                    if (id == 2) fy = f;
-                    if (id == 0)
-                    {
-                        fz = f;
-                        faces[jj].Add((uint)fx);
-                        faces[jj].Add((uint)fy);
-                        faces[jj].Add((uint)fz);
-                    }
-                }
-                numoldverts += vcounts[jj];
+                for (int k = 0; k < 2; k++) g.Skip(4L * g.ArrayCount());
             }
-
-            for (int s = 0; s < numSubMeshes; s++)
+            if (ver >= 2)
             {
-                var sm = new XmshData.SubMesh();
-                sm.MaterialName = s < matnames.Count ? matnames[s] : string.Empty;
-                for (int i = 0; i < verts[s].Count; i++)
+                int groups = g.ArrayCount();
+                for (int k = 0; k < groups; k++)
                 {
-                    var p = verts[s][i];
-                    sm.Positions.Add(p[0]); sm.Positions.Add(p[1]); sm.Positions.Add(p[2]);
+                    g.Skip(4L * g.ArrayCount());
+                    g.Skip(4L * g.ArrayCount());
+                    g.Skip(12 + 64 + 8);
                 }
-                for (int i = 0; i < tverts[s].Count; i++)
-                {
-                    var t = tverts[s][i];
-                    sm.Uvws.Add(t[0]); sm.Uvws.Add(t[1]); sm.Uvws.Add(t[2]);
-                }
-                sm.Indices.AddRange(faces[s]);
-                result.SubMeshes.Add(sm);
             }
-
-            return result;
+            if (ver >= 4)
+            {
+                g.Skip(24L * g.ReadInt());
+                g.Skip(4L * g.ArrayCount());
+            }
+            ValidateElement(e);
+            return e;
         }
 
-        private static void RotateXNegPiOver2(float x, float y, float z, out float rx, out float ry, out float rz)
+        private static void ValidateElement(GMeshElement e)
         {
-            // RotationX(-pi/2): y' = y*cos + z*sin = 0*y + (-1)*z = -z? Wait compute properly.
-            // Matrix.RotationX(theta): [1 0 0 0; 0 cos sin 0; 0 -sin cos 0; 0 0 0 1]
-            // vector * matrix (row vector) in SlimDX: (x,y,z,1) * M
-            // For theta = -pi/2, cos=0, sin=-1
-            // y' = y*cos + z*(-sin?) better compute via standard: row vector transform
-            // result.x = x
-            // result.y = y*cos(theta) - z*sin(theta)? Let's compute numerically: theta=-90deg
-            // cos(-90)=0, sin(-90)=-1
-            // using DirectX row-vector: v' = v * Rx
-            // Rx(-90): [1 0 0 0; 0 0 -1 0; 0 1 0 0; 0 0 0 1]
-            // so x'=x, y'=z, z'=-y
-            rx = x;
-            ry = z;
-            rz = -y;
+            int nv = e.VertexCount();
+            if (nv == 0 || e.Indices.Length < 3) return;
+            int triLen = (e.Indices.Length / 3) * 3;
+            if (triLen != e.Indices.Length) { var t = new int[triLen]; Array.Copy(e.Indices, t, triLen); e.Indices = t; }
+            for (int i = 0; i < e.Indices.Length; i++)
+            {
+                int idx = e.Indices[i];
+                if (idx < 0 || idx >= nv) throw new ArgumentException("vertex index out of range");
+            }
+            if (e.Normals.Length != nv * 3) e.Normals = Array.Empty<float>();
+            for (int ch = 0; ch < e.Uvs.Length; ch++)
+            {
+                var uv = e.Uvs[ch];
+                if (uv != null && uv.Length != nv * 2) e.Uvs[ch] = Array.Empty<float>();
+            }
+            if (e.Diffuse.Length != nv) e.Diffuse = Array.Empty<int>();
+            if (e.Specular.Length != nv) e.Specular = Array.Empty<int>();
         }
 
-        private static int CountPattern(BinaryReader bReader, params byte[] pat)
+        private static bool IsUvStream(int type)
         {
-            bReader.BaseStream.Position = 0;
-            int count = 0; int o = 0;
-            while (bReader.BaseStream.Position < bReader.BaseStream.Length)
-            {
-                byte b = bReader.ReadByte();
-                if (b == pat[o]) { o++; if (o >= pat.Length) { count++; o = 0; } }
-                else { if (o > 0) { bReader.BaseStream.Position -= o; } o = 0; }
-            }
-            return count;
-        }
-
-        private static bool SeekPattern(BinaryReader bReader, int start, params byte[] pat)
-        {
-            if (start < 0) start = 0;
-            long[] starts = new long[] { Math.Min(start, bReader.BaseStream.Length), 0 };
-            foreach (var st in starts)
-            {
-                bReader.BaseStream.Position = st;
-                int o = 0;
-                while (bReader.BaseStream.Position < bReader.BaseStream.Length)
-                {
-                    byte b = bReader.ReadByte();
-                    if (b == pat[o]) { o++; if (o >= pat.Length) return true; }
-                    else { if (o > 0) { bReader.BaseStream.Position -= o; } o = 0; }
-                }
-            }
+            if (type == 12) return true;
+            if (type >= 13 && type <= 59) return ((type - 13) % 3) == 2; // 15,18,21,...
             return false;
         }
 
-        private static XmshData ParseByScan(BinaryReader bReader)
+        private static int StreamElementSize(int type)
         {
-            // best-effort fallback: scan material blocks from file start
-            XmshData result = new XmshData();
-            try
+            if (type == 0) return 4;
+            if (type == 1 || type == 3) return 12;
+            if (type == 2) return 16;
+            if (type >= 4 && type <= 11) return 4;
+            if (type == 12) return 8;
+            if (type >= 13 && type <= 59)
             {
-                bReader.BaseStream.Position = 0;
-                // try to find "GR01" or "GR02" etc and infer layout; as fallback just return empty
-                // (full scan parser would need sample-specific offsets)
+                int m = (type - 13) % 3;
+                return m == 0 ? 12 : (m == 1 ? 16 : 8);
             }
-            catch { }
-            return result;
+            if (type >= 60 && type <= 63) return 16;
+            if (type >= 64 && type <= 67) return 12;
+            if (type >= 68 && type <= 71) return 8;
+            if (type == 72) return 12;
+            if (type == 73) return 8;
+            throw new ArgumentException("unknown vertex stream type " + type);
         }
 
-        private static void Skip(BinaryReader br, int count)
+        private static float[] ReadFloatArray(GenomeReader g, int n)
         {
-            if (count <= 0) return;
-            br.BaseStream.Position = Math.Min(br.BaseStream.Length, br.BaseStream.Position + count);
+            if (n < 0 || (long)n * 4 > g.PayloadEnd - g.Pos) throw new ArgumentException("float array truncated");
+            var a = new float[n];
+            for (int i = 0; i < n; i++) a[i] = g.ReadFloat();
+            return a;
+        }
+
+        private static int[] ReadU32Array(GenomeReader g, int n)
+        {
+            if (n < 0 || (long)n * 4 > g.PayloadEnd - g.Pos) throw new ArgumentException("u32 array truncated");
+            var a = new int[n];
+            for (int i = 0; i < n; i++) a[i] = (int)g.ReadU32();
+            return a;
+        }
+        private static int[] ReadU32ArrayAsInt(GenomeReader g, int n) => ReadU32Array(g, n);
+
+        // Mimicry mCMaxRisenCoordShifter: G3/Risen coords -> display
+        private static void ApplyMaxRisenCoordShift(GMeshResource mesh)
+        {
+            foreach (var e in mesh.Elements)
+            {
+                for (int i = 0; i + 2 < e.Positions.Length; i += 3) { float t = e.Positions[i + 1]; e.Positions[i + 1] = e.Positions[i + 2]; e.Positions[i + 2] = t; }
+                for (int i = 0; i + 2 < e.Normals.Length; i += 3) { float t = e.Normals[i + 1]; e.Normals[i + 1] = e.Normals[i + 2]; e.Normals[i + 2] = t; }
+                for (int ch = 0; ch < e.Uvs.Length; ch++)
+                {
+                    float[] uv = e.Uvs[ch]; if (uv == null) continue;
+                    for (int i = 1; i < uv.Length; i += 2) uv[i] = -uv[i];
+                }
+                for (int i = 0; i + 2 < e.Indices.Length; i += 3) { int t = e.Indices[i]; e.Indices[i] = e.Indices[i + 2]; e.Indices[i + 2] = t; }
+            }
+            Swap(ref mesh.BoundsMin[1], ref mesh.BoundsMin[2]);
+            Swap(ref mesh.BoundsMax[1], ref mesh.BoundsMax[2]);
+            for (int i = 0; i < 3; i++) { if (mesh.BoundsMin[i] > mesh.BoundsMax[i]) { float x = mesh.BoundsMin[i]; mesh.BoundsMin[i] = mesh.BoundsMax[i]; mesh.BoundsMax[i] = x; } }
+        }
+        private static void Swap(ref float a, ref float b) { float t = a; a = b; b = t; }
+
+        private static XmshData ToXmshData(GMeshResource mesh)
+        {
+            var dst = new XmshData();
+            foreach (var e in mesh.Elements)
+            {
+                var sm = new XmshData.SubMesh();
+                sm.MaterialName = e.Material ?? string.Empty;
+                // positions
+                for (int i = 0; i < e.Positions.Length; i++) sm.Positions.Add(e.Positions[i]);
+                // uvs -> uvw (use channel 0, w=0)
+                float[] uv = e.Uv(0);
+                int vcount = e.VertexCount();
+                if (uv.Length == vcount * 2)
+                {
+                    for (int i = 0; i < vcount; i++)
+                    {
+                        sm.Uvws.Add(uv[i * 2 + 0]);
+                        sm.Uvws.Add(uv[i * 2 + 1]);
+                        sm.Uvws.Add(0f);
+                    }
+                }
+                else
+                {
+                    // no uv: fill zeros
+                    for (int i = 0; i < vcount; i++) { sm.Uvws.Add(0f); sm.Uvws.Add(0f); sm.Uvws.Add(0f); }
+                }
+                // indices
+                for (int i = 0; i < e.Indices.Length; i++) sm.Indices.Add((uint)e.Indices[i]);
+                dst.SubMeshes.Add(sm);
+            }
+            return dst;
         }
     }
 }
