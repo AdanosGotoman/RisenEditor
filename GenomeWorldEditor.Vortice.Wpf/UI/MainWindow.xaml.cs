@@ -824,14 +824,35 @@ public partial class MainWindow : Window
     private void ShowLog_Click(object sender, RoutedEventArgs e) { LogPanel.Visibility = Visibility.Visible; DataPanel.Visibility = Visibility.Collapsed; }
     private void ShowData_Click(object sender, RoutedEventArgs e) { LogPanel.Visibility = Visibility.Collapsed; DataPanel.Visibility = Visibility.Visible; if (DataList.Items.Count == 0) DataBrowserRefresh_Click(sender, e); }
 
+    private string? DataRootBoundary => _resolver.Roots.FirstOrDefault();
+
+    private bool IsAtOrAboveDataRoot(string? path)
+    {
+        var root = DataRootBoundary;
+        if (string.IsNullOrEmpty(root) || string.IsNullOrEmpty(path)) return true;
+        string p = System.IO.Path.GetFullPath(path).TrimEnd(System.IO.Path.DirectorySeparatorChar);
+        string r = System.IO.Path.GetFullPath(root).TrimEnd(System.IO.Path.DirectorySeparatorChar);
+        return string.Equals(p, r, StringComparison.OrdinalIgnoreCase);
+    }
+
     private void DataUp_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             if (string.IsNullOrEmpty(_dataCurrentDir)) return;
+            if (IsAtOrAboveDataRoot(_dataCurrentDir)) return; // do not go above configured Data root
             var parent = System.IO.Directory.GetParent(_dataCurrentDir);
-            if (parent == null) { _dataCurrentDir = null; }
-            else _dataCurrentDir = parent.FullName;
+            if (parent == null) return;
+            string parentPath = parent.FullName;
+            var root = DataRootBoundary;
+            if (!string.IsNullOrEmpty(root))
+            {
+                string p = System.IO.Path.GetFullPath(parentPath).TrimEnd(System.IO.Path.DirectorySeparatorChar);
+                string r = System.IO.Path.GetFullPath(root).TrimEnd(System.IO.Path.DirectorySeparatorChar);
+                // block going above root
+                if (!p.StartsWith(r, StringComparison.OrdinalIgnoreCase)) return;
+            }
+            _dataCurrentDir = parentPath;
             DataBrowserRefresh_Click(sender, e);
         }
         catch (Exception ex) { Log("Data up error: " + ex.Message); }
