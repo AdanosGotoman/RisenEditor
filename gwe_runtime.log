@@ -1,13 +1,13 @@
-[16:35:04] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
-[16:35:07] Import Mesh: open dialog
-[16:35:09] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Montera_01\G3_Myrtana_Montera_Groundstones_04.xcmsh
-[16:35:09]   size=116415 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
-[16:35:09]   parsed: subs=1
-[16:35:10] BindTextures error: Access to the path 'D:\Config.Msi' is denied.
-[16:35:10] Mesh loaded: G3_Myrtana_Montera_Groundstones_04.xcmsh subs=1 center=<-0,00048828125  0  -0,00024414062> radius=680,87
-[16:35:20] Import Mesh: open dialog
-[16:35:22] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Montera_01\G3_Myrtana_Montera_Castle_Wall_Corner_+45_01.xcmsh
-[16:35:22]   size=68738 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
-[16:35:22]   parsed: subs=4
-[16:35:23] BindTextures error: Access to the path 'D:\Config.Msi' is denied.
-[16:35:23] Mesh loaded: G3_Myrtana_Montera_Castle_Wall_Corner_+45_01.xcmsh subs=4 center=<0  -0,0009765625  0> radius=594,03
+[17:04:16] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[17:04:19] Import Mesh: open dialog
+[17:04:21] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Montera_01\G3_Myrtana_Montera_Castle_Wall_Corner_+45_01.xcmsh
+[17:04:21]   size=68738 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[17:04:21]   parsed: subs=4
+[17:04:22] BindTextures error: Access to the path 'D:\Config.Msi' is denied.
+[17:04:22] Mesh loaded: G3_Myrtana_Montera_Castle_Wall_Corner_+45_01.xcmsh subs=4 center=<0  0  -0,0009765625> radius=594,03
+[17:04:54] Import Mesh: open dialog
+[17:05:07] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[17:05:07]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[17:05:07]   parsed: subs=6
+[17:05:07] BindTextures error: Access to the path 'D:\Config.Msi' is denied.
+[17:05:07] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<88246,44  3372,8955  -12166,047> radius=8410,87
