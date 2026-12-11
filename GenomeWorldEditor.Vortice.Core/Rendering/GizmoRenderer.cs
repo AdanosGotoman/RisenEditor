@@ -15,6 +15,7 @@ internal sealed class GizmoRenderer : ISceneLayer
     private readonly ID3D11Device1 _device;
     private readonly ShaderPipeline _pipeline = null!;
     private readonly MatrixBuffer _transform = null!;
+    private readonly ID3D11DepthStencilState? _noDepth;
     private ID3D11Buffer? _lineVb;
     private uint _lineCount;
     private ID3D11Buffer? _triVb;
@@ -27,6 +28,7 @@ internal sealed class GizmoRenderer : ISceneLayer
         {
             _pipeline = ShaderPipeline.Create(device, "PositionColor.hlsl", VertexPositionColor.InputElements);
             _transform = new MatrixBuffer(device);
+            _noDepth = device.CreateDepthStencilState(new DepthStencilDescription { DepthEnable = false, DepthWriteMask = DepthWriteMask.Zero });
         }
         catch { Dispose(); throw; }
     }
@@ -71,6 +73,8 @@ internal sealed class GizmoRenderer : ISceneLayer
         _pipeline.Bind(frame.Context);
         _transform.Write(frame.Context, frame.Camera.CubeViewProjection(frame.Aspect));
         frame.Context.VSSetConstantBuffer(1, _transform.Buffer);
+        frame.Context.OMGetDepthStencilState(out var oldDepth, out var oldStencil);
+        frame.Context.OMSetDepthStencilState(_noDepth, 0);
 
         if (lines.Count > 0)
         {
@@ -91,6 +95,8 @@ internal sealed class GizmoRenderer : ISceneLayer
             frame.Context.IASetVertexBuffer(0, _triVb, (uint)VertexPositionColor.SizeInBytes);
             frame.Context.Draw(_triCount, 0);
         }
+        frame.Context.OMSetDepthStencilState(oldDepth, oldStencil);
+        oldDepth?.Dispose();
     }
 
     private static void AddArrow(List<VertexPositionColor> tris, Vector3 origin, Vector3 axis, float length, float shaftR, float headLen, float headR, Vortice.Mathematics.Color4 col)
@@ -160,6 +166,7 @@ internal sealed class GizmoRenderer : ISceneLayer
     {
         _lineVb?.Dispose();
         _triVb?.Dispose();
+        _noDepth?.Dispose();
         _transform?.Dispose();
         _pipeline?.Dispose();
     }

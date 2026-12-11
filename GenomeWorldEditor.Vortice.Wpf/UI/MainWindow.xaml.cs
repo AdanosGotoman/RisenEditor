@@ -738,23 +738,21 @@ public partial class MainWindow : Window
             if (dir != null)
             {
                 _resolver.AddRoot(dir);
-                var parent = Directory.GetParent(dir);
-                if (parent != null)
+                var cur = new DirectoryInfo(dir);
+                for (int i = 0; i < 6 && cur != null; i++)
                 {
-                    _resolver.AddRoot(parent.FullName);
-                    // add sibling compiled folders (common G3 layout: _compiledMesh/_compiledMaterial/_compiledImage)
+                    _resolver.AddRoot(cur.FullName);
                     try
                     {
-                        foreach (var sib in Directory.GetDirectories(parent.FullName))
+                        foreach (var sib in cur.GetDirectories())
                         {
-                            string n = Path.GetFileName(sib).ToLowerInvariant();
-                            if (n.Contains("material") || n.Contains("image") || n.Contains("texture") || n.Contains("mesh"))
-                                _resolver.AddRoot(sib);
+                            string n = sib.Name.ToLowerInvariant();
+                            if (n.Contains("material") || n.Contains("image") || n.Contains("texture") || n.Contains("mesh") || n.Contains("compiled"))
+                                _resolver.AddRoot(sib.FullName);
                         }
                     }
                     catch { }
-                    var gp = parent.Parent;
-                    if (gp != null) _resolver.AddRoot(gp.FullName);
+                    cur = cur.Parent;
                 }
             }
             _resolver.IndexRoots();
