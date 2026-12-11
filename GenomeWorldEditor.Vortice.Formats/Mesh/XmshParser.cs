@@ -211,22 +211,25 @@ namespace GenomeWorldEditor.Dx11.Formats.Mesh
         }
         private static int[] ReadU32ArrayAsInt(GenomeReader g, int n) => ReadU32Array(g, n);
 
-        // Mimicry mCMaxRisenCoordShifter: G3/Risen coords -> display
+        // G3/Risen coords -> display for DX Y-up viewer
         private static void ApplyMaxRisenCoordShift(GMeshResource mesh)
         {
             foreach (var e in mesh.Elements)
             {
-                for (int i = 0; i + 2 < e.Positions.Length; i += 3) { float t = e.Positions[i + 1]; e.Positions[i + 1] = e.Positions[i + 2]; e.Positions[i + 2] = -t; }
-                for (int i = 0; i + 2 < e.Normals.Length; i += 3) { float t = e.Normals[i + 1]; e.Normals[i + 1] = e.Normals[i + 2]; e.Normals[i + 2] = -t; }
-                // UV V stays as-is for this pipeline; flip if needed per material
-                for (int i = 0; i + 2 < e.Indices.Length; i += 3) { int t = e.Indices[i]; e.Indices[i] = e.Indices[i + 2]; e.Indices[i + 2] = t; }
+                // (x,y,z)_g3 -> (x,z,-y) (Z-up to Y-up, rotation)
+                for (int i = 0; i + 2 < e.Positions.Length; i += 3) { float y = e.Positions[i + 1]; e.Positions[i + 1] = e.Positions[i + 2]; e.Positions[i + 2] = -y; }
+                for (int i = 0; i + 2 < e.Normals.Length; i += 3) { float y = e.Normals[i + 1]; e.Normals[i + 1] = e.Normals[i + 2]; e.Normals[i + 2] = -y; }
+                for (int ch = 0; ch < e.Uvs.Length; ch++)
+                {
+                    float[] uv = e.Uvs[ch]; if (uv == null) continue;
+                    for (int i = 1; i < uv.Length; i += 2) uv[i] = -uv[i];
+                }
+                // no winding reversal: rotation preserves handedness
             }
-            // bounds: Y/Z swapped then Y negated
             float minY = mesh.BoundsMin[1], maxY = mesh.BoundsMax[1];
-            mesh.BoundsMin[1] = mesh.BoundsMin[2];
-            mesh.BoundsMax[1] = mesh.BoundsMax[2];
-            mesh.BoundsMin[2] = -maxY;
-            mesh.BoundsMax[2] = -minY;
+            float minZ = mesh.BoundsMin[2], maxZ = mesh.BoundsMax[2];
+            mesh.BoundsMin[1] = minZ; mesh.BoundsMax[1] = maxZ;
+            mesh.BoundsMin[2] = -maxY; mesh.BoundsMax[2] = -minY;
             for (int i = 0; i < 3; i++) { if (mesh.BoundsMin[i] > mesh.BoundsMax[i]) { float x = mesh.BoundsMin[i]; mesh.BoundsMin[i] = mesh.BoundsMax[i]; mesh.BoundsMax[i] = x; } }
         }
         private static void Swap(ref float a, ref float b) { float t = a; a = b; b = t; }

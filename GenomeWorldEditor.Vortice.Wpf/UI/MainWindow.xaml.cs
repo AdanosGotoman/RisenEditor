@@ -438,7 +438,11 @@ public partial class MainWindow : Window
             }
             var loaded = BuildLoadedMesh(mesh);
             BindTextures(path, loaded);
-            MeshViewport.SetMesh(loaded);
+            var scene = new LoadedScene();
+            scene.Items.Add(new LoadedScene.Item { Mesh = loaded, Transform = System.Numerics.Matrix4x4.Identity, WorldCenter = loaded.Center, WorldRadius = loaded.Radius, Name = Path.GetFileName(path) ?? path });
+            scene.Center = loaded.Center;
+            scene.Radius = loaded.Radius;
+            MeshViewport.SetScene(scene);
             _camera.Target = loaded.Center;
             _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
             Log($"Mesh loaded: {Path.GetFileName(path) ?? path} subs={mesh.SubMeshes.Count} center={loaded.Center} radius={loaded.Radius:0.##}");
