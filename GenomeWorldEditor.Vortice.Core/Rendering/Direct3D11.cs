@@ -93,7 +93,7 @@ internal sealed class Direct3D11(
         viewport.Resize(device, deviceContext, d2dFactory, size);
 
         // Clear
-        deviceContext.ClearRenderTargetView(viewport.RenderTargetView, new Vortice.Mathematics.Color4(0.16f, 0.16f, 0.16f, 1.0f));
+        deviceContext.ClearRenderTargetView(viewport.RenderTargetView, new Vortice.Mathematics.Color4(0.12f, 0.12f, 0.12f, 1.0f));
         deviceContext.ClearDepthStencilView(viewport.DepthStencilView, DepthStencilClearFlags.Depth, 1.0f, 0);
 
         // Bind

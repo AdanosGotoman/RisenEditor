@@ -98,11 +98,26 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     }
     public static void FocusSelected(CameraSettings cam)
     {
-        LoadedScene? s; lock(_lock) s = _activeScene;
-        if (s == null || s.SelectedIndex < 0 || s.SelectedIndex >= s.Items.Count) return;
-        var it = s.Items[s.SelectedIndex];
-        cam.Target = it.WorldCenter;
-        cam.Distance = Math.Max(2f, it.WorldRadius * 3f);
+        LoadedScene? s; LoadedMeshData? m;
+        lock(_lock) { s = _activeScene; m = _current; }
+        if (s != null)
+        {
+            if (s.SelectedIndex >= 0 && s.SelectedIndex < s.Items.Count)
+            {
+                var it = s.Items[s.SelectedIndex];
+                cam.Target = it.WorldCenter;
+                cam.Distance = Math.Max(2f, it.WorldRadius * 3f);
+                return;
+            }
+            cam.Target = s.Center;
+            cam.Distance = Math.Max(2f, s.Radius * 2.2f);
+            return;
+        }
+        if (m != null)
+        {
+            cam.Target = m.Center;
+            cam.Distance = Math.Max(2f, m.Radius * 2.5f);
+        }
     }
 
     public static int PickGizmoAxis(float sx, float sy, float width, float height, CameraSettings cam)
@@ -219,8 +234,8 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private readonly List<GpuSub> _gpu = new();
     private readonly List<GpuItem> _sceneGpu = new();
     private readonly Dictionary<int, (ID3D11Texture2D tex, ID3D11ShaderResourceView srv)> _srvCache = new();
-    private LoadedMeshData? _current;
-    private LoadedScene? _currentScene;
+    private static LoadedMeshData? _current;
+    private static LoadedScene? _currentScene;
 
     public LoadedMeshRenderer(ID3D11Device1 device)
     {
@@ -276,12 +291,10 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
         if (_sceneGpu.Count > 0 && _currentScene != null)
         {
-            float s = _currentScene.Radius > 0.0001f ? 2.0f / _currentScene.Radius : 1.0f;
-            Matrix4x4 baseWorld = Matrix4x4.CreateTranslation(-_currentScene.Center) * Matrix4x4.CreateScale(s) * Matrix4x4.CreateRotationY(frame.Time * 0.2f);
             for (int i = 0; i < _sceneGpu.Count; i++)
             {
                 var gi = _sceneGpu[i];
-                Matrix4x4 world = gi.Transform * baseWorld;
+                Matrix4x4 world = gi.Transform;
                 _transform.Write(frame.Context, world * frame.Camera.CubeViewProjection(frame.Aspect));
                 for (int j = 0; j < gi.Subs.Count; j++)
                 {
@@ -301,12 +314,6 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
         if (_gpu.Count == 0) return;
         Matrix4x4 worldSingle = Matrix4x4.Identity;
-        if (_current != null)
-        {
-            float s = _current.Radius > 0.0001f ? 2.0f / _current.Radius : 1.0f;
-            worldSingle = Matrix4x4.CreateTranslation(-_current.Center) * Matrix4x4.CreateScale(s);
-        }
-        worldSingle = worldSingle * Matrix4x4.CreateRotationY(frame.Time * 0.5f);
         _transform.Write(frame.Context, worldSingle * frame.Camera.CubeViewProjection(frame.Aspect));
         for (int i = 0; i < _gpu.Count; i++)
         {
