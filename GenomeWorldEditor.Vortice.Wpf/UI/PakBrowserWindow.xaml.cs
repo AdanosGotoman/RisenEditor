@@ -11,6 +11,7 @@ internal partial class PakBrowserWindow : Window
 {
     private readonly PakStore _store;
     private readonly List<Row> _all = new();
+    public Action<string, byte[]>? BuildWorldAction { get; set; }
 
     public PakBrowserWindow(PakStore store)
     {
@@ -123,11 +124,15 @@ internal partial class PakBrowserWindow : Window
         try
         {
             byte[] data = r.Pak.VolumePaths.Length > 1 ? r.Pak.Archive.ReadEntry(r.Entry, r.Pak.VolumePaths) : r.Pak.Archive.ReadEntry(r.Entry, r.Pak.PakPath);
-            var w = new WorldIndexWindow { Owner = this.Owner ?? this, Paks = _store };
-            int added = w.LoadFromBytes(r.Name, data);
-            w.RefreshGridPublic();
-            w.Show();
-            StatusText.Text = $"World loaded: {r.Name} (+{added} instances)";
+            if (BuildWorldAction != null)
+            {
+                BuildWorldAction(r.Name, data);
+                StatusText.Text = $"World sent to build: {r.Name}";
+            }
+            else
+            {
+                StatusText.Text = $"World loaded (no builder): {r.Name} bytes={data.Length}";
+            }
         }
         catch (Exception ex) { MessageBox.Show(this, ex.ToString(), "World open error"); }
     }

@@ -44,7 +44,6 @@ public partial class MainWindow : Window
         _camera = scene.Camera;
         drawTarget = scene.DrawTarget;
         renderer = scene.CreateRenderer(waitForVBlank: false);
-        DrawCommands.ItemsSource = drawTarget.Commands;
         frameTimer.Tick += RenderFrame;
         this.KeyDown += (_, e) => {
             if (e.Key == System.Windows.Input.Key.F) MeshViewport.FocusSelected(_camera);
@@ -348,6 +347,21 @@ public partial class MainWindow : Window
     private void PakBrowser_Click(object sender, RoutedEventArgs e)
     {
         var w = new PakBrowserWindow(_paks) { Owner = this };
+        w.BuildWorldAction = (name, data) =>
+        {
+            try
+            {
+                _resolver.Paks = _paks;
+                _resolver.IndexRoots();
+                var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
+                int added = LoadWorldIndexFromBytes(index, name, data);
+                Log($"World indexed (PAK): {name} instances={index.Instances.Count} (+{added})");
+                var scene = BuildSceneFromIndex(index);
+                MeshViewport.SetScene(scene);
+                Log($"Scene built: items={scene.Items.Count}");
+            }
+            catch (Exception ex) { Log("Build world from PAK error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Build World error"); }
+        };
         w.Show();
     }
 

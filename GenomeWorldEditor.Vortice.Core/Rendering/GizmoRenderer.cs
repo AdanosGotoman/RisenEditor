@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Collections.Generic;
 using GenomeWorldEditor.Dx11.Geometry;
 using GenomeWorldEditor.Dx11.Interfaces;
 using Vortice.Direct3D;
@@ -30,12 +31,46 @@ internal sealed class GizmoRenderer : ISceneLayer
 
     public void Draw(in SceneFrame frame, ISceneVisibility visibility)
     {
-        if (!visibility.IsVisible(Cmd) || !MeshViewport.ShowGizmo) return;
         var scene = MeshViewport.CurrentScene;
-        if (scene == null || scene.SelectedIndex < 0 || scene.SelectedIndex >= scene.Items.Count) return;
-        var it = scene.Items[scene.SelectedIndex];
-        BuildIfNeeded(_device, it.WorldCenter, Math.Max(0.5f, it.WorldRadius * 0.3f));
-        if (_vb == null || _count == 0) return;
+        if (scene == null) return;
+
+        bool drawGizmo = visibility.IsVisible(Cmd) && MeshViewport.ShowGizmo && scene.SelectedIndex >= 0 && scene.SelectedIndex < scene.Items.Count;
+        bool drawBBox = MeshViewport.ShowBBox && scene.Items.Count > 0;
+        if (!drawGizmo && !drawBBox) return;
+
+        var verts = new List<VertexPositionColor>(256);
+
+        if (drawBBox)
+        {
+            var col = new Vortice.Mathematics.Color4(1f, 1f, 0.2f, 1f);
+            var selCol = new Vortice.Mathematics.Color4(1f, 0.5f, 0.1f, 1f);
+            // draw bounds for selected or for all (limit)
+            int max = Math.Min(scene.Items.Count, 200);
+            for (int i = 0; i < max; i++)
+            {
+                var it = scene.Items[i];
+                AddBox(verts, it.WorldCenter, it.WorldRadius, i == scene.SelectedIndex ? selCol : col);
+            }
+        }
+
+        if (drawGizmo)
+        {
+            var it = scene.Items[scene.SelectedIndex];
+            Vector3 c = it.WorldCenter;
+            float s = Math.Max(0.5f, it.WorldRadius * 0.3f);
+            var red = new Vortice.Mathematics.Color4(1,0,0,1);
+            var green = new Vortice.Mathematics.Color4(0,1,0,1);
+            var blue = new Vortice.Mathematics.Color4(0,0,1,1);
+            verts.Add(new(c, red)); verts.Add(new(c + new Vector3(s,0,0), red));
+            verts.Add(new(c, green)); verts.Add(new(c + new Vector3(0,s,0), green));
+            verts.Add(new(c, blue)); verts.Add(new(c + new Vector3(0,0,s), blue));
+        }
+
+        if (verts.Count == 0) return;
+        _vb?.Dispose();
+        _vb = _device.CreateBuffer(verts.ToArray(), BindFlags.VertexBuffer);
+        _count = (uint)verts.Count;
+
         _pipeline.Bind(frame.Context);
         _transform.Write(frame.Context, frame.Camera.CubeViewProjection(frame.Aspect));
         frame.Context.VSSetConstantBuffer(1, _transform.Buffer);
@@ -44,22 +79,23 @@ internal sealed class GizmoRenderer : ISceneLayer
         frame.Context.Draw(_count, 0);
     }
 
-    private Vector3 _lastCenter;
-    private float _lastSize;
-    private void BuildIfNeeded(ID3D11Device1 device, Vector3 c, float s)
+    private static void AddBox(List<VertexPositionColor> verts, Vector3 center, float radius, Vortice.Mathematics.Color4 col)
     {
-        if (_vb != null && Vector3.DistanceSquared(c, _lastCenter) < 0.0001f && Math.Abs(s - _lastSize) < 0.0001f) return;
-        _vb?.Dispose();
-        _lastCenter = c; _lastSize = s;
-        var red = new Vortice.Mathematics.Color4(1,0,0,1); var green = new Vortice.Mathematics.Color4(0,1,0,1); var blue = new Vortice.Mathematics.Color4(0,0,1,1);
-        VertexPositionColor[] verts =
-        [
-            new(c, red), new(c + new Vector3(s,0,0), red),
-            new(c, green), new(c + new Vector3(0,s,0), green),
-            new(c, blue), new(c + new Vector3(0,0,s), blue),
-        ];
-        _vb = device.CreateBuffer(verts, BindFlags.VertexBuffer);
-        _count = (uint)verts.Length;
+        float r = Math.Max(0.1f, radius);
+        Vector3 min = center - new Vector3(r);
+        Vector3 max = center + new Vector3(r);
+        Vector3 a = new(min.X, min.Y, min.Z);
+        Vector3 b = new(max.X, min.Y, min.Z);
+        Vector3 c = new(max.X, min.Y, max.Z);
+        Vector3 d = new(min.X, min.Y, max.Z);
+        Vector3 e = new(min.X, max.Y, min.Z);
+        Vector3 f = new(max.X, max.Y, min.Z);
+        Vector3 g = new(max.X, max.Y, max.Z);
+        Vector3 h = new(min.X, max.Y, max.Z);
+        void L(Vector3 p1, Vector3 p2) { verts.Add(new(p1, col)); verts.Add(new(p2, col)); }
+        L(a,b); L(b,c); L(c,d); L(d,a);
+        L(e,f); L(f,g); L(g,h); L(h,e);
+        L(a,e); L(b,f); L(c,g); L(d,h);
     }
 
     public void Dispose()
