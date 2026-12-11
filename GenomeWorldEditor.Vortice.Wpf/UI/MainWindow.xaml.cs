@@ -22,12 +22,18 @@ public partial class MainWindow : Window
     private bool initialized;
     private readonly PakStore _paks = new();
     private readonly WpfResourceResolver _resolver = new();
+    private readonly string _logFile = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gwe_runtime.log");
 
     private void Log(string msg)
     {
         string line = $"[{DateTime.Now:HH:mm:ss}] {msg}";
-        LogList.Items.Insert(0, line);
-        while (LogList.Items.Count > 500) LogList.Items.RemoveAt(LogList.Items.Count - 1);
+        try
+        {
+            LogList.Items.Insert(0, line);
+            while (LogList.Items.Count > 500) LogList.Items.RemoveAt(LogList.Items.Count - 1);
+        }
+        catch { }
+        try { System.IO.File.AppendAllText(_logFile, line + Environment.NewLine); } catch { }
     }
     private System.Windows.Point _lastMouse;
     private bool _mouseDown;
@@ -39,6 +45,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Log($"GWE started. Log file: {_logFile}");
         var scene = new DemoScene();
         _camera = scene.Camera;
         drawTarget = scene.DrawTarget;
@@ -311,70 +318,61 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("World open error: " + ex); MessageBox.Show(this, ex.ToString(), "World open error"); }
     }
 
-    private void OpenMesh_Click(object sender, RoutedEventArgs e)
+    private void ImportMesh_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "Genome mesh (*.xcmsh;*.xskn;*.xmsh;*.xact;*._xmac)|*.xcmsh;*.xskn;*.xmsh;*.xact;*._xmac|All files (*.*)|*.*", Title = "Open mesh" };
+        var dlg = new OpenFileDialog { Filter = "Mesh (*.xcmsh;*.xmsh;*.xnvmsh)|*.xcmsh;*.xmsh;*.xnvmsh|All files (*.*)|*.*", Title = "Import Mesh" };
+        if (dlg.ShowDialog(this) != true) return;
+        LoadMeshFile(dlg.FileName);
+    }
+
+    private void ImportActor_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Actor (*.xact;*.xmac;*._xmac)|*.xact;*.xmac;*._xmac|All files (*.*)|*.*", Title = "Import Actor" };
+        if (dlg.ShowDialog(this) != true) return;
+        LoadMeshFile(dlg.FileName);
+    }
+
+    private void ImportAni_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Animation (*.xmot;*._xmot)|*.xmot;*._xmot|All files (*.*)|*.*", Title = "Import ANI" };
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            Log($"Open mesh: {dlg.FileName}");
-            string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
-            XmshData mesh = (ext == ".xact" || ext == "._xmac") ? ToXmshData(XactGeometryParser.Parse(dlg.FileName)) : XmshParser.Parse(dlg.FileName);
-            Log($"  parsed: subs={mesh.SubMeshes.Count}");
+            Log($"Import ANI: {dlg.FileName}");
+            var mot = XmotParser.Parse(dlg.FileName);
+            Log($"ANI loaded: {Path.GetFileName(dlg.FileName) ?? dlg.FileName} class={mot.MotionClass} joints={mot.Joints.Count}");
             var sb = new StringBuilder();
             sb.AppendLine($"File: {dlg.FileName}");
+            sb.AppendLine($"MotionClass: {mot.MotionClass}");
+            sb.AppendLine($"Joints: {mot.Joints.Count}");
+            foreach (var j in mot.Joints.Take(60)) sb.AppendLine($"  {j.Name} p={j.ParentKeys.Count} c={j.ChildKeys.Count}");
+            ShowTextWindow("ANI: " + (Path.GetFileName(dlg.FileName) ?? string.Empty), sb.ToString());
+        }
+        catch (Exception ex) { Log("ANI import error: " + ex); MessageBox.Show(this, ex.ToString(), "ANI import error"); }
+    }
+
+    private void LoadMeshFile(string path)
+    {
+        try
+        {
+            Log($"Import mesh: {path}");
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            XmshData mesh = (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
+                ? ToXmshData(XactGeometryParser.Parse(path))
+                : XmshParser.Parse(path);
+            Log($"  parsed: subs={mesh.SubMeshes.Count}");
+            var sb = new StringBuilder();
+            sb.AppendLine($"File: {path}");
             sb.AppendLine($"SubMeshes: {mesh.SubMeshes.Count}");
             foreach (var sm in mesh.SubMeshes) sb.AppendLine($"- mat={sm.MaterialName} verts={sm.Positions.Count/3} indices={sm.Indices.Count}");
             var loaded = BuildLoadedMesh(mesh);
-            BindTextures(dlg.FileName, loaded);
+            BindTextures(path, loaded);
             MeshViewport.SetMesh(loaded);
             _camera.Target = loaded.Center;
             _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
-            Log($"Mesh loaded: {Path.GetFileName(dlg.FileName) ?? dlg.FileName} subs={mesh.SubMeshes.Count} center={loaded.Center} radius={loaded.Radius:0.##}");
-            MessageBox.Show(this, sb.ToString(), "Mesh loaded");
+            Log($"Mesh loaded: {Path.GetFileName(path) ?? path} subs={mesh.SubMeshes.Count} center={loaded.Center} radius={loaded.Radius:0.##}");
         }
-        catch (Exception ex) { Log("Mesh open error: " + ex); MessageBox.Show(this, ex.ToString(), "Mesh open error"); }
-    }
-
-    private void OpenAsset_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new OpenFileDialog { Filter = "Genome assets (*.ximg;*._ximg;*.xshmat;*._xmat;*.xmot;*._xmot;*.xact;*._xact)|*.ximg;*._ximg;*.xshmat;*._xmat;*.xmot;*._xmot;*.xact;*._xact|All files (*.*)|*.*", Title = "Open asset" };
-        if (dlg.ShowDialog(this) != true) return;
-        try
-        {
-            string path = dlg.FileName;
-            Log($"Open asset: {path}");
-            string ext = Path.GetExtension(path).ToLowerInvariant();
-            var sb = new StringBuilder();
-            sb.AppendLine($"File: {path}");
-            if (ext == ".ximg" || ext == "._ximg")
-            {
-                var img = XimgParser.Parse(path);
-                sb.AppendLine($"Payload bytes={img.Payload.Length}");
-                MeshViewport.SetTextureDds(img.Payload);
-                sb.AppendLine("Texture sent to viewport.");
-            }
-            else if (ext == ".xshmat" || ext == "._xmat")
-            {
-                var mat = XshmatParser.Parse(path);
-                sb.AppendLine($"Magic={mat.Magic} Prop={mat.PropLength} Data={mat.DataLength}");
-                foreach (var h in mat.TextureHints.Take(40)) sb.AppendLine("  " + h);
-            }
-            else if (ext == ".xmot" || ext == "._xmot")
-            {
-                var mot = XmotParser.Parse(path);
-                sb.AppendLine($"MotionClass={mot.MotionClass} Joints={mot.Joints.Count}");
-                foreach (var j in mot.Joints.Take(60)) sb.AppendLine($"  {j.Name} p={j.ParentKeys.Count} c={j.ChildKeys.Count}");
-            }
-            else if (ext == ".xact" || ext == "._xact")
-            {
-                var act = XactParser.Parse(path);
-                sb.AppendLine($"Magic={act.Magic}");
-                foreach (var m in act.MeshHints.Take(40)) sb.AppendLine("  mesh: " + m);
-            }
-            ShowTextWindow("Asset: " + Path.GetFileName(path) ?? string.Empty, sb.ToString());
-        }
-        catch (Exception ex) { Log("Asset open error: " + ex); MessageBox.Show(this, ex.ToString(), "Asset open error"); }
+        catch (Exception ex) { Log("Mesh import error: " + ex); MessageBox.Show(this, ex.ToString(), "Mesh import error"); }
     }
 
     private void PakBrowser_Click(object sender, RoutedEventArgs e)
@@ -425,17 +423,17 @@ public partial class MainWindow : Window
     {
         try
         {
+            Log("Build World: start");
             _resolver.Paks = _paks;
             _resolver.IndexRoots();
             var index = new GenomeWorldEditor.Dx11.Formats.World.WorldIndex();
             int added = 0;
             int files = 0;
+            var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // Android-like: index world from loaded PAKs/data first
+            // Android-like: index world from loaded PAKs
             if (_paks.Paks.Count > 0)
             {
-                var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                // prefer secdat first (they reference nodes/lrentdats)
                 var entries = new List<(PakStore.PakItem pak, GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Entry entry, string name, string ext)>();
                 foreach (var pak in _paks.Paks)
                     foreach (var entry in pak.Archive.Entries)
@@ -445,59 +443,53 @@ public partial class MainWindow : Window
                         if (ext == ".secdat" || ext == ".sec" || ext == ".node" || ext == ".lrentdat")
                             entries.Add((pak, entry, name, ext));
                     }
-                // secdat first
                 foreach (var it in entries.Where(x => x.ext == ".secdat" || x.ext == ".sec"))
                 {
                     string key = Path.GetFileName(it.name) ?? it.name;
                     if (!loaded.Add(key)) continue;
-                    try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; }
+                    try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; Log($"  indexed {it.name}"); }
                     catch (Exception ex) { Log($"World index skip {it.name}: {ex.Message}"); }
                 }
-                // then nodes/lrentdats not already loaded by secdat resolution
                 foreach (var it in entries.Where(x => x.ext == ".node" || x.ext == ".lrentdat"))
                 {
                     string key = Path.GetFileName(it.name) ?? it.name;
                     if (!loaded.Add(key)) continue;
-                    try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; }
+                    try { byte[] data = it.pak.VolumePaths.Length > 1 ? it.pak.Archive.ReadEntry(it.entry, it.pak.VolumePaths) : it.pak.Archive.ReadEntry(it.entry, it.pak.PakPath); added += LoadWorldIndexFromBytes(index, it.name, data); files++; Log($"  indexed {it.name}"); }
                     catch (Exception ex) { Log($"World index skip {it.name}: {ex.Message}"); }
                 }
                 Log($"World indexed from PAKs: files={files} instances={index.Instances.Count} (+{added})");
             }
-            else
+
+            // also scan data roots for world files
+            foreach (var root in _resolver.Roots)
             {
-                var dlg = new OpenFileDialog { Filter = "World (*.secdat;*.sec;*.node;*.lrentdat)|*.secdat;*.sec;*.node;*.lrentdat|All files (*.*)|*.*", Multiselect = true, Title = "Build World" };
-                if (dlg.ShowDialog(this) != true) return;
-                foreach (var path in dlg.FileNames)
+                if (!Directory.Exists(root)) continue;
+                foreach (var path in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
                 {
-                    byte[] data = File.ReadAllBytes(path);
-                    added += LoadWorldIndexFromBytes(index, path, data);
-                    files++;
                     string ext = Path.GetExtension(path).ToLowerInvariant();
-                    if (ext == ".secdat" || ext == ".sec")
-                    {
-                        var sec = GenomeWorldEditor.Dx11.Formats.World.SecDat.Read(data);
-                        string dir = Path.GetDirectoryName(path) ?? "";
-                        foreach (var nf in sec.NodeFiles) { string p2 = Path.Combine(dir, Path.GetFileName(nf) ?? nf); if (File.Exists(p2)) { added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); files++; } }
-                        foreach (var lf in sec.LrentdatFiles) { string p2 = Path.Combine(dir, Path.GetFileName(lf) ?? lf); if (File.Exists(p2)) { added += LoadWorldIndexFromBytes(index, p2, File.ReadAllBytes(p2)); files++; } }
-                    }
+                    if (ext != ".secdat" && ext != ".sec" && ext != ".node" && ext != ".lrentdat") continue;
+                    string key = Path.GetFileName(path) ?? path;
+                    if (!loaded.Add(key)) continue;
+                    try { byte[] data = File.ReadAllBytes(path); added += LoadWorldIndexFromBytes(index, path, data); files++; Log($"  indexed {path}"); }
+                    catch (Exception ex) { Log($"World index skip {path}: {ex.Message}"); }
                 }
-                Log($"World indexed from files: files={files} instances={index.Instances.Count} (+{added})");
             }
 
             if (index.Instances.Count == 0)
             {
-                Log("Build World: no world instances found.");
-                MessageBox.Show(this, "No world instances found. Load PAK/data folder or select world files.", "Build World");
+                Log("Build World: no world instances found. Load PAK or add data folder first.");
+                MessageBox.Show(this, "No world instances found. Load PAK or add data folder first.", "Build World");
                 return;
             }
 
+            Log($"Build World: building scene from {index.Instances.Count} instances...");
             var scene = BuildSceneFromIndex(index);
             MeshViewport.SetScene(scene);
             _camera.Target = scene.Center;
             _camera.Distance = Math.Max(2f, scene.Radius * 2.2f);
             Log($"Scene built: items={scene.Items.Count} center={scene.Center} radius={scene.Radius:0.##}");
         }
-        catch (Exception ex) { Log("BuildWorld error: " + ex.Message); MessageBox.Show(this, ex.ToString(), "Build World error"); }
+        catch (Exception ex) { Log("BuildWorld error: " + ex); MessageBox.Show(this, ex.ToString(), "Build World error"); }
     }
 
     private int LoadWorldIndexFromBytes(GenomeWorldEditor.Dx11.Formats.World.WorldIndex index, string name, byte[] data)
