@@ -1,9 +1,177 @@
-Преобразование литерала, допускающего значение NULL или возможного значения NULL в тип, не допускающий значение NULL.
-Преобразование литерала, допускающего значение NULL или возможного значения NULL в тип, не допускающий значение NULL.
-"Vector" является неоднозначной ссылкой между "System.Numerics.Vector" и "System.Windows.Vector".
-"Vector" является неоднозначной ссылкой между "System.Numerics.Vector" и "System.Windows.Vector".
-"Vector" является неоднозначной ссылкой между "System.Numerics.Vector" и "System.Windows.Vector".
-"Vector" является неоднозначной ссылкой между "System.Numerics.Vector" и "System.Windows.Vector".
-"Vector" является неоднозначной ссылкой между "System.Numerics.Vector" и "System.Windows.Vector".
-Переменной "fov" присвоено значение, но оно ни разу не использовано.
-Возможно, возврат ссылки, допускающей значение NULL.
+[19:41:47] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[19:41:48] Data browser: 25 items in D:\Data\Data (filter='')
+[19:42:06] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
+[19:42:08] Data browser: 28 items in D:\Data\Data\_compiledMesh\G3_Items_Armor_01 (filter='')
+[19:42:11] Data open: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Helm_Myrtana_05.xcmsh
+[19:42:11] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Helm_Myrtana_05.xcmsh
+[19:42:11]   size=65612 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:11]   parsed: subs=1
+[19:42:12]   texture bound: G3_Armor_Helm_Myrtana_05_A.xshmat
+[19:42:12] Textures bound: 1/1 (roots=12 paks=0)
+[19:42:12] Mesh loaded: G3_Armor_Helm_Myrtana_05.xcmsh subs=1 center=<-0,10969925  1,89357  0,61712646> radius=17,49
+[19:42:15] Data open: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Helm_Orient_01.xcmsh
+[19:42:15] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Helm_Orient_01.xcmsh
+[19:42:15]   size=75639 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:15]   parsed: subs=1
+[19:42:15]   texture bound: G3_Armor_Helm_Orient_01_A.xshmat
+[19:42:15] Textures bound: 1/1 (roots=12 paks=0)
+[19:42:15] Mesh loaded: G3_Armor_Helm_Orient_01.xcmsh subs=1 center=<0,06449509  1,4059358  4,8133807> radius=15,38
+[19:42:19] Data open: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Helm_Orient_03.xcmsh
+[19:42:19] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Helm_Orient_03.xcmsh
+[19:42:19]   size=15607 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:19]   parsed: subs=1
+[19:42:19]   texture bound: G3_Armor_Helm_Orient_03_A.xshmat
+[19:42:19] Textures bound: 1/1 (roots=12 paks=0)
+[19:42:19] Mesh loaded: G3_Armor_Helm_Orient_03.xcmsh subs=1 center=<0,5357046  1,2288947  5,800667> radius=14
+[19:42:20] Data open: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_Broke_03.xcmsh
+[19:42:20] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_Broke_03.xcmsh
+[19:42:20]   size=70673 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:20]   parsed: subs=1
+[19:42:20]   texture bound: G3_Weapons_Shields_01_A.xshmat
+[19:42:20] Textures bound: 1/1 (roots=12 paks=0)
+[19:42:20] Mesh loaded: G3_Armor_Shield_Tower_Broke_03.xcmsh subs=1 center=<0,6984558  7,901642  -2,2730703> radius=36,76
+[19:42:23] Data open: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_Broke_04.xcmsh
+[19:42:23] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_Broke_04.xcmsh
+[19:42:23]   size=37541 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:23]   parsed: subs=1
+[19:42:24]   texture bound: G3_Weapons_Shields_01_A.xshmat
+[19:42:24] Textures bound: 1/1 (roots=12 paks=0)
+[19:42:24] Mesh loaded: G3_Armor_Shield_Tower_Broke_04.xcmsh subs=1 center=<3,0517578E-05  7,2180786  -2,27307> radius=36,38
+[19:42:24] Data open: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_Broke_05.xcmsh
+[19:42:24] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_Broke_05.xcmsh
+[19:42:24]   size=54437 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:24]   parsed: subs=1
+[19:42:25]   texture bound: G3_Weapons_Shields_01_A.xshmat
+[19:42:25] Textures bound: 1/1 (roots=12 paks=0)
+[19:42:25] Mesh loaded: G3_Armor_Shield_Tower_Broke_05.xcmsh subs=1 center=<-0,026916504  5,2377014  -2,27307> radius=31,88
+[19:42:26] Data open: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_Broke_01.xcmsh
+[19:42:26] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_Broke_01.xcmsh
+[19:42:26]   size=61709 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:26]   parsed: subs=1
+[19:42:26]   texture bound: G3_Weapons_Shields_01_A.xshmat
+[19:42:26] Textures bound: 1/1 (roots=12 paks=0)
+[19:42:26] Mesh loaded: G3_Armor_Shield_Tower_Broke_01.xcmsh subs=1 center=<-1,5258789E-05  9,312286  -2,2730703> radius=38,47
+[19:42:27] Data open: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_Broke_02.xcmsh
+[19:42:27] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_Broke_02.xcmsh
+[19:42:27]   size=48913 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:27]   parsed: subs=1
+[19:42:28]   texture bound: G3_Weapons_Shields_01_A.xshmat
+[19:42:28] Textures bound: 1/1 (roots=12 paks=0)
+[19:42:28] Mesh loaded: G3_Armor_Shield_Tower_Broke_02.xcmsh subs=1 center=<0,7984009  5,381439  -2,4225655> radius=34,54
+[19:42:29] Data open: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_02.xcmsh
+[19:42:29] Import mesh: D:\Data\Data\_compiledMesh\G3_Items_Armor_01\G3_Armor_Shield_Tower_02.xcmsh
+[19:42:29]   size=22701 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:29]   parsed: subs=1
+[19:42:29]   texture bound: G3_Weapons_Shields_01_A.xshmat
+[19:42:29] Textures bound: 1/1 (roots=12 paks=0)
+[19:42:29] Mesh loaded: G3_Armor_Shield_Tower_02.xcmsh subs=1 center=<0  11,105225  -2,2730699> radius=39,85
+[19:42:32] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
+[19:42:35] Data browser: 60 items in D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01 (filter='')
+[19:42:38] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Channel_Wall_02.xcmsh
+[19:42:38] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Channel_Wall_02.xcmsh
+[19:42:38]   size=369078 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:38]   parsed: subs=2
+[19:42:39]   texture bound: G3_Architecture_Bricks_01_E.xshmat
+[19:42:39]   texture bound: G3_Architecture_Wall_Stone_10_B.xshmat
+[19:42:39] Textures bound: 2/2 (roots=13 paks=0)
+[19:42:39] Mesh loaded: G3_Myrtana_Trelis_Channel_Wall_02.xcmsh subs=2 center=<-0,001953125  0  3,0517578E-05> radius=7451,97
+[19:42:42] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Level_Dungeon_01_02.xcmsh
+[19:42:42] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Level_Dungeon_01_02.xcmsh
+[19:42:42]   size=1210665 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:42]   parsed: subs=3
+[19:42:43]   texture bound: G3_Myrtana_Dungeon_Ground_01_A_2_Wall_01_A.xshmat
+[19:42:43]   texture bound: G3_Myrtana_Dungeon_Ground_01_A.xshmat
+[19:42:43]   texture bound: G3_Myrtana_Dungeon_Wall_01_A.xshmat
+[19:42:43] Textures bound: 3/3 (roots=13 paks=0)
+[19:42:43] Mesh loaded: G3_Myrtana_Trelis_Level_Dungeon_01_02.xcmsh subs=3 center=<0  -0,00012207031  3,0517578E-05> radius=1180,3
+[19:42:45] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Stones_07.xcmsh
+[19:42:45] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Stones_07.xcmsh
+[19:42:45]   size=232640 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:45]   parsed: subs=1
+[19:42:46]   texture bound: G3_Nature_Wall_Stone_01_F.xshmat
+[19:42:46] Textures bound: 1/1 (roots=13 paks=0)
+[19:42:46] Mesh loaded: G3_Myrtana_Trelis_Stones_07.xcmsh subs=1 center=<-0,001953125  0  3,6239624E-05> radius=4208,33
+[19:42:47] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Stones_08.xcmsh
+[19:42:47] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Stones_08.xcmsh
+[19:42:47]   size=202024 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:47]   parsed: subs=1
+[19:42:48]   texture bound: G3_Nature_Wall_Stone_01_F.xshmat
+[19:42:48] Textures bound: 1/1 (roots=13 paks=0)
+[19:42:48] Mesh loaded: G3_Myrtana_Trelis_Stones_08.xcmsh subs=1 center=<-0,001953125  0  -1,5258789E-05> radius=3999,55
+[19:42:53] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Stones_02.xcmsh
+[19:42:53] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Stones_02.xcmsh
+[19:42:53]   size=63320 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:53]   parsed: subs=1
+[19:42:53]   texture bound: G3_Nature_Wall_Stone_01_F.xshmat
+[19:42:53] Textures bound: 1/1 (roots=13 paks=0)
+[19:42:53] Mesh loaded: G3_Myrtana_Trelis_Stones_02.xcmsh subs=1 center=<0,001953125  -0,00048828125  0> radius=1247,88
+[19:42:54] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Objects_Roots_04.xcmsh
+[19:42:54] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_City_Trelis_01\G3_Myrtana_Trelis_Objects_Roots_04.xcmsh
+[19:42:54]   size=211929 header=01-00-01-01-00-01-18-00-65-43-52-65-73-6F-75-72
+[19:42:55]   parsed: subs=2
+[19:42:55]   texture bound: G3_Nature_Tree_Root_01_02_A.xshmat
+[19:42:55]   texture bound: G3_Nature_Tree_Root_01_E.xshmat
+[19:42:55] Textures bound: 2/2 (roots=13 paks=0)
+[19:42:55] Mesh loaded: G3_Myrtana_Trelis_Objects_Roots_04.xcmsh subs=2 center=<0  0  9,1552734E-05> radius=682,96
+[19:42:59] Data browser: 73 items in D:\Data\Data\_compiledMesh (filter='')
+[19:43:10] Data browser: 1 items in D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01 (filter='')
+[19:43:15] Data browser: 606 items in D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD (filter='')
+[19:43:23] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xnvmsh
+[19:43:23] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xnvmsh
+[19:43:23]   size=488171 header=47-45-4E-4F-4D-46-4C-45-01-00-AD-72-07-00-01-00
+[19:43:23]   XmshParser failed: not xcmsh: eCResourceCollisionMesh_PS
+[19:43:23]   XmshParser returned 0 submeshes, trying XactGeometryParser fallback...
+[19:43:23]   parsed: subs=0
+[19:43:23]   WARNING: no submeshes parsed. File format may not be supported by current parser.
+[19:43:27] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[19:43:27] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[19:43:27]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[19:43:27]   parsed: subs=6
+[19:43:28]   texture bound: G3_Architecture_Ground_City_04_A.xshmat
+[19:43:28]   texture bound: G3_Architecture_Ground_City_04_B.xshmat
+[19:43:28]   texture bound: G3_Nature_Ground_Grass_01_A.xshmat
+[19:43:28]   texture bound: G3_Nature_Myrtana_Rock_02_A.xshmat
+[19:43:28]   texture bound: G3_Nature_Wall_Stone_02_F.xshmat
+[19:43:28]   texture bound: G3_Nature_Ground_Path_02_B.xshmat
+[19:43:28] Textures bound: 6/6 (roots=15 paks=0)
+[19:43:28] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<-88246,44  12166,047  3372,8955> radius=8410,87
+[19:43:31] Gizmo: ON
+[19:43:32] Reset view
+[19:43:32]   camera: target=<-88246,44  12166,047  3372,8955> dist=18503,91
+[19:43:33] Pick: no selection
+[19:43:52] Gizmo mode: Rotate
+[19:44:02] Gizmo mode: Scale
+[19:44:06] Reset view
+[19:44:06]   camera: target=<-88246,44  12166,047  3372,8955> dist=18503,91
+[19:44:14] Reset view
+[19:44:14]   camera: target=<-88246,44  12166,047  3372,8955> dist=18503,91
+[19:44:16] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[19:44:16] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[19:44:16]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[19:44:16]   parsed: subs=6
+[19:44:16]   texture bound: G3_Architecture_Ground_City_04_A.xshmat
+[19:44:16]   texture bound: G3_Architecture_Ground_City_04_B.xshmat
+[19:44:16]   texture bound: G3_Nature_Ground_Grass_01_A.xshmat
+[19:44:16]   texture bound: G3_Nature_Myrtana_Rock_02_A.xshmat
+[19:44:16]   texture bound: G3_Nature_Wall_Stone_02_F.xshmat
+[19:44:16]   texture bound: G3_Nature_Ground_Path_02_B.xshmat
+[19:44:16] Textures bound: 6/6 (roots=15 paks=0)
+[19:44:16] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<-88246,44  12166,047  3372,8955> radius=8410,87
+[19:44:23] Reset view
+[19:44:23]   camera: target=<-88246,44  12166,047  3372,8955> dist=18503,91
+[19:44:30] Reset view
+[19:44:30]   camera: target=<-88246,44  12166,047  3372,8955> dist=18503,91
+[19:44:31] Data open: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[19:44:31] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[19:44:31]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[19:44:31]   parsed: subs=6
+[19:44:32]   texture bound: G3_Architecture_Ground_City_04_A.xshmat
+[19:44:32]   texture bound: G3_Architecture_Ground_City_04_B.xshmat
+[19:44:32]   texture bound: G3_Nature_Ground_Grass_01_A.xshmat
+[19:44:32]   texture bound: G3_Nature_Myrtana_Rock_02_A.xshmat
+[19:44:32]   texture bound: G3_Nature_Wall_Stone_02_F.xshmat
+[19:44:32]   texture bound: G3_Nature_Ground_Path_02_B.xshmat
+[19:44:32] Textures bound: 6/6 (roots=15 paks=0)
+[19:44:32] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<-88246,44  12166,047  3372,8955> radius=8410,87
+[19:44:44] Reset view
+[19:44:44]   camera: target=<-88246,44  12166,047  3372,8955> dist=18503,91
