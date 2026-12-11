@@ -27,8 +27,9 @@
             <MenuItem Header="_File">
                 <MenuItem Header="Open PAK..." Click="OpenPak_Click" />
                 <MenuItem Header="Open World..." Click="OpenWorld_Click" />
-                <MenuItem Header="Open Mesh..." Click="OpenMesh_Click" />
-                <MenuItem Header="Open Asset..." Click="OpenAsset_Click" />
+                <MenuItem Header="Import Mesh..." Click="ImportMesh_Click" />
+                <MenuItem Header="Import Actor..." Click="ImportActor_Click" />
+                <MenuItem Header="Import ANI..." Click="ImportAni_Click" />
                 <Separator />
                 <MenuItem Header="Build World" Click="BuildWorld_Click" />
                 <MenuItem Header="Clear Scene" Click="ClearScene_Click" />

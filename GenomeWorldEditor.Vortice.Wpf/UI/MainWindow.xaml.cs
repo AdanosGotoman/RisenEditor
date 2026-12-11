@@ -319,70 +319,61 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("World open error: " + ex); MessageBox.Show(this, ex.ToString(), "World open error"); }
     }
 
-    private void OpenMesh_Click(object sender, RoutedEventArgs e)
+    private void ImportMesh_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "Genome mesh (*.xcmsh;*.xskn;*.xmsh;*.xact;*._xmac)|*.xcmsh;*.xskn;*.xmsh;*.xact;*._xmac|All files (*.*)|*.*", Title = "Open mesh" };
+        var dlg = new OpenFileDialog { Filter = "Mesh (*.xcmsh;*.xmsh;*.xnvmsh)|*.xcmsh;*.xmsh;*.xnvmsh|All files (*.*)|*.*", Title = "Import Mesh" };
+        if (dlg.ShowDialog(this) != true) return;
+        LoadMeshFile(dlg.FileName);
+    }
+
+    private void ImportActor_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Actor (*.xact;*.xmac;*._xmac)|*.xact;*.xmac;*._xmac|All files (*.*)|*.*", Title = "Import Actor" };
+        if (dlg.ShowDialog(this) != true) return;
+        LoadMeshFile(dlg.FileName);
+    }
+
+    private void ImportAni_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Animation (*.xmot;*._xmot)|*.xmot;*._xmot|All files (*.*)|*.*", Title = "Import ANI" };
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            Log($"Open mesh: {dlg.FileName}");
-            string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
-            XmshData mesh = (ext == ".xact" || ext == "._xmac") ? ToXmshData(XactGeometryParser.Parse(dlg.FileName)) : XmshParser.Parse(dlg.FileName);
-            Log($"  parsed: subs={mesh.SubMeshes.Count}");
+            Log($"Import ANI: {dlg.FileName}");
+            var mot = XmotParser.Parse(dlg.FileName);
+            Log($"ANI loaded: {Path.GetFileName(dlg.FileName) ?? dlg.FileName} class={mot.MotionClass} joints={mot.Joints.Count}");
             var sb = new StringBuilder();
             sb.AppendLine($"File: {dlg.FileName}");
+            sb.AppendLine($"MotionClass: {mot.MotionClass}");
+            sb.AppendLine($"Joints: {mot.Joints.Count}");
+            foreach (var j in mot.Joints.Take(60)) sb.AppendLine($"  {j.Name} p={j.ParentKeys.Count} c={j.ChildKeys.Count}");
+            ShowTextWindow("ANI: " + (Path.GetFileName(dlg.FileName) ?? string.Empty), sb.ToString());
+        }
+        catch (Exception ex) { Log("ANI import error: " + ex); MessageBox.Show(this, ex.ToString(), "ANI import error"); }
+    }
+
+    private void LoadMeshFile(string path)
+    {
+        try
+        {
+            Log($"Import mesh: {path}");
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            XmshData mesh = (ext == ".xact" || ext == "._xmac" || ext == ".xmac")
+                ? ToXmshData(XactGeometryParser.Parse(path))
+                : XmshParser.Parse(path);
+            Log($"  parsed: subs={mesh.SubMeshes.Count}");
+            var sb = new StringBuilder();
+            sb.AppendLine($"File: {path}");
             sb.AppendLine($"SubMeshes: {mesh.SubMeshes.Count}");
             foreach (var sm in mesh.SubMeshes) sb.AppendLine($"- mat={sm.MaterialName} verts={sm.Positions.Count/3} indices={sm.Indices.Count}");
             var loaded = BuildLoadedMesh(mesh);
-            BindTextures(dlg.FileName, loaded);
+            BindTextures(path, loaded);
             MeshViewport.SetMesh(loaded);
             _camera.Target = loaded.Center;
             _camera.Distance = Math.Max(2f, loaded.Radius * 2.5f);
-            Log($"Mesh loaded: {Path.GetFileName(dlg.FileName) ?? dlg.FileName} subs={mesh.SubMeshes.Count} center={loaded.Center} radius={loaded.Radius:0.##}");
-            MessageBox.Show(this, sb.ToString(), "Mesh loaded");
+            Log($"Mesh loaded: {Path.GetFileName(path) ?? path} subs={mesh.SubMeshes.Count} center={loaded.Center} radius={loaded.Radius:0.##}");
         }
-        catch (Exception ex) { Log("Mesh open error: " + ex); MessageBox.Show(this, ex.ToString(), "Mesh open error"); }
-    }
-
-    private void OpenAsset_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new OpenFileDialog { Filter = "Genome assets (*.ximg;*._ximg;*.xshmat;*._xmat;*.xmot;*._xmot;*.xact;*._xact)|*.ximg;*._ximg;*.xshmat;*._xmat;*.xmot;*._xmot;*.xact;*._xact|All files (*.*)|*.*", Title = "Open asset" };
-        if (dlg.ShowDialog(this) != true) return;
-        try
-        {
-            string path = dlg.FileName;
-            Log($"Open asset: {path}");
-            string ext = Path.GetExtension(path).ToLowerInvariant();
-            var sb = new StringBuilder();
-            sb.AppendLine($"File: {path}");
-            if (ext == ".ximg" || ext == "._ximg")
-            {
-                var img = XimgParser.Parse(path);
-                sb.AppendLine($"Payload bytes={img.Payload.Length}");
-                MeshViewport.SetTextureDds(img.Payload);
-                sb.AppendLine("Texture sent to viewport.");
-            }
-            else if (ext == ".xshmat" || ext == "._xmat")
-            {
-                var mat = XshmatParser.Parse(path);
-                sb.AppendLine($"Magic={mat.Magic} Prop={mat.PropLength} Data={mat.DataLength}");
-                foreach (var h in mat.TextureHints.Take(40)) sb.AppendLine("  " + h);
-            }
-            else if (ext == ".xmot" || ext == "._xmot")
-            {
-                var mot = XmotParser.Parse(path);
-                sb.AppendLine($"MotionClass={mot.MotionClass} Joints={mot.Joints.Count}");
-                foreach (var j in mot.Joints.Take(60)) sb.AppendLine($"  {j.Name} p={j.ParentKeys.Count} c={j.ChildKeys.Count}");
-            }
-            else if (ext == ".xact" || ext == "._xact")
-            {
-                var act = XactParser.Parse(path);
-                sb.AppendLine($"Magic={act.Magic}");
-                foreach (var m in act.MeshHints.Take(40)) sb.AppendLine("  mesh: " + m);
-            }
-            ShowTextWindow("Asset: " + Path.GetFileName(path) ?? string.Empty, sb.ToString());
-        }
-        catch (Exception ex) { Log("Asset open error: " + ex); MessageBox.Show(this, ex.ToString(), "Asset open error"); }
+        catch (Exception ex) { Log("Mesh import error: " + ex); MessageBox.Show(this, ex.ToString(), "Mesh import error"); }
     }
 
     private void PakBrowser_Click(object sender, RoutedEventArgs e)
