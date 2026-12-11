@@ -3359,3 +3359,34 @@
    at GenomeWorldEditor.Dx11.Formats.Pak.G3PakArchive.Read(String path) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Formats\Pak\G3PakArchive.cs:line 37
    at GenomeWorldEditor.Dx11.Wpf.UI.PakStore.Add(String path) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\PakStore.cs:line 21
    at GenomeWorldEditor.Dx11.Wpf.UI.MainWindow.OpenPak_Click(Object sender, RoutedEventArgs e) in D:\GWE\RisenEditor\GenomeWorldEditor.Vortice.Wpf\UI\MainWindow.xaml.cs:line 296
+[14:57:33] GWE started. Log file: D:\GWE\RisenEditor\gwe_runtime.log
+[14:57:36] Import Actor: open dialog
+[14:57:38] Import Actor: canceled
+[14:57:40] Import Mesh: open dialog
+[14:57:53] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[14:57:53]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[14:57:53]   parsed: subs=6
+[14:57:53]   texture not found for material: G3_Architecture_Ground_City_04_A.xshmat
+[14:57:53]   texture not found for material: G3_Architecture_Ground_City_04_B.xshmat
+[14:57:53]   texture not found for material: G3_Nature_Ground_Grass_01_A.xshmat
+[14:57:53]   texture not found for material: G3_Nature_Myrtana_Rock_02_A.xshmat
+[14:57:53]   texture not found for material: G3_Nature_Wall_Stone_02_F.xshmat
+[14:57:53]   texture not found for material: G3_Nature_Ground_Path_02_B.xshmat
+[14:57:53] Textures bound: 0/6 (roots=3 paks=0)
+[14:57:53] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<-88246,44  -12166,047  -3372,8955> radius=8410,87
+[14:58:04] Gizmo: OFF
+[14:58:05] Gizmo: ON
+[14:58:52] Scene cleared.
+[14:58:55] Import Mesh: open dialog
+[14:59:02] Import mesh: D:\Data\Data\_compiledMesh\G3_Myrtana_Landscape_01\LOD\G3_Myrtana_Landscape_Cell_155.xcmsh
+[14:59:02]   size=1107720 header=47-45-4E-4F-4D-46-4C-45-01-00-D9-E5-10-00-01-00
+[14:59:02]   parsed: subs=6
+[14:59:02]   texture not found for material: G3_Architecture_Ground_City_04_A.xshmat
+[14:59:02]   texture not found for material: G3_Architecture_Ground_City_04_B.xshmat
+[14:59:02]   texture not found for material: G3_Nature_Ground_Grass_01_A.xshmat
+[14:59:02]   texture not found for material: G3_Nature_Myrtana_Rock_02_A.xshmat
+[14:59:02]   texture not found for material: G3_Nature_Wall_Stone_02_F.xshmat
+[14:59:02]   texture not found for material: G3_Nature_Ground_Path_02_B.xshmat
+[14:59:02] Textures bound: 0/6 (roots=3 paks=0)
+[14:59:02] Mesh loaded: G3_Myrtana_Landscape_Cell_155.xcmsh subs=6 center=<-88246,44  -12166,047  -3372,8955> radius=8410,87
+[15:00:07] World cleared.
