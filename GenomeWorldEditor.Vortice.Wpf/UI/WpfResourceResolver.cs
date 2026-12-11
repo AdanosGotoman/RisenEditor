@@ -176,6 +176,39 @@ internal sealed class WpfResourceResolver
 
     public byte[]? TryLoadTextureByNameDirect(string? name) => TryLoadTextureByName(name);
 
+    public byte[]? TryLoadTextureByBaseName(string? baseName)
+    {
+        if (string.IsNullOrWhiteSpace(baseName)) return null;
+        string b = baseName.ToLowerInvariant();
+        // exact common G3 patterns
+        string[] exts = { "._ximg", ".ximg", ".dds" };
+        string[] suffixes = { "", "_diff", "_dif", "_d", "_c", "_col", "_color", "_diffuse", "_albedo" };
+        foreach (var suf in suffixes)
+            foreach (var ext in exts)
+            {
+                var t = TryLoadTextureByName(b + suf + ext);
+                if (t != null && t.Length > 0) return t;
+            }
+        // fuzzy: scan index for files starting with basename
+        foreach (var kv in _fileIndex)
+        {
+            string k = kv.Key.ToLowerInvariant();
+            if (!k.StartsWith(b, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!(k.EndsWith("._ximg") || k.EndsWith(".ximg") || k.EndsWith(".dds"))) continue;
+            var t = TryLoadTextureByName(kv.Key);
+            if (t != null && t.Length > 0) return t;
+        }
+        foreach (var kv in _pakIndex)
+        {
+            string k = kv.Key.ToLowerInvariant();
+            if (!k.StartsWith(b, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!(k.EndsWith("._ximg") || k.EndsWith(".ximg") || k.EndsWith(".dds"))) continue;
+            var t = TryLoadTextureByName(kv.Key);
+            if (t != null && t.Length > 0) return t;
+        }
+        return null;
+    }
+
     private byte[]? TryLoadTextureByName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;

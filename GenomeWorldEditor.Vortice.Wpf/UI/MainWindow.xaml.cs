@@ -797,17 +797,26 @@ public partial class MainWindow : Window
                 {
                     string baseName = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(sm.MaterialName ?? ""));
                     if (string.IsNullOrWhiteSpace(baseName)) baseName = Path.GetFileNameWithoutExtension(sm.MaterialName ?? "");
-                    foreach (var ext in new[] { "._ximg", ".ximg", ".dds" })
-                    {
-                        tex = _resolver.TryLoadTextureByNameDirect(baseName + ext);
-                        if (tex != null && tex.Length > 0) { Log($"  texture fallback by name: {baseName}{ext}"); break; }
-                    }
+                    tex = _resolver.TryLoadTextureByBaseName(baseName);
+                    if (tex != null && tex.Length > 0) Log($"  texture fallback by basename: {baseName}");
                 }
                 if (tex != null && tex.Length > 0) { sm.TextureDds = tex; bound++; Log($"  texture bound: {sm.MaterialName}"); }
                 else
                 {
                     string? matPath = _resolver.ResolveByName(sm.MaterialName);
-                    Log($"  texture not found for material: {sm.MaterialName} (matResolved={(matPath ?? "null")})");
+                    string hints = "";
+                    try
+                    {
+                        var matBytes = _resolver.ReadBytesByName(sm.MaterialName);
+                        if (matBytes != null)
+                        {
+                            var md = GenomeWorldEditor.Dx11.Formats.Mesh.XshmatParser.Parse(matBytes);
+                            hints = $" diff='{md.DiffuseTexture}' hints={md.TextureHints.Count} strings={md.Strings.Count}";
+                            if (md.TextureHints.Count > 0) hints += " first='" + md.TextureHints[0] + "'";
+                        }
+                    }
+                    catch { }
+                    Log($"  texture not found for material: {sm.MaterialName} (matResolved={(matPath ?? "null")}){hints}");
                 }
             }
             Log($"Textures bound: {bound}/{mesh.SubMeshes.Length} (roots={_resolver.Roots.Count} paks={_paks.Paks.Count})");
