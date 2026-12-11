@@ -27,7 +27,7 @@ public static class MeshViewport
     public static System.Numerics.Vector3 AxisVector(int axis) => LoadedMeshRenderer.AxisVector(axis);
     public static System.Numerics.Vector2? ProjectWorld(System.Numerics.Vector3 world, float width, float height, CameraSettings cam) => LoadedMeshRenderer.ProjectWorld(world, width, height, cam);
     public static float AxisDragAmount(int axis, float mouseDx, float mouseDy, float width, float height, CameraSettings cam) => LoadedMeshRenderer.AxisDragAmount(axis, mouseDx, mouseDy, width, height, cam);
-    public static void ClearScene() { SetScene(null); SetMesh(null); SetTextureDds(null); Select(-1); }
+    public static void ClearScene() { ClearAll(); }
 }
 
 public sealed class LoadedMeshData
@@ -75,6 +75,7 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
     private static LoadedMeshData? _pendingMesh;
     private static LoadedScene? _pendingScene;
     private static byte[]? _pendingDds;
+    private static bool _pendingClear;
     private static readonly object _lock = new();
     private static LoadedScene? _activeScene;
 
@@ -82,15 +83,19 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
 
     public static void SetMesh(LoadedMeshData? data)
     {
-        lock (_lock) { _pendingMesh = data; _pendingScene = null; _activeScene = null; }
+        lock (_lock) { _pendingMesh = data; _pendingScene = null; _activeScene = null; _pendingClear = data == null; }
     }
     public static void SetScene(LoadedScene? scene)
     {
-        lock (_lock) { _pendingScene = scene; _pendingMesh = null; _activeScene = scene; }
+        lock (_lock) { _pendingScene = scene; _pendingMesh = null; _activeScene = scene; _pendingClear = scene == null; }
     }
     public static void SetTextureDds(byte[]? ddsBytes)
     {
         lock (_lock) _pendingDds = ddsBytes;
+    }
+    public static void ClearAll()
+    {
+        lock (_lock) { _pendingClear = true; _pendingMesh = null; _pendingScene = null; _pendingDds = null; _activeScene = null; }
     }
     public static void Select(int index)
     {
@@ -278,7 +283,9 @@ internal sealed class LoadedMeshRenderer : ISceneLayer
         LoadedMeshData? pendingMesh;
         LoadedScene? pendingScene;
         byte[]? pendingDds;
-        lock (_lock) { pendingMesh = _pendingMesh; _pendingMesh = null; pendingScene = _pendingScene; _pendingScene = null; pendingDds = _pendingDds; _pendingDds = null; }
+        bool pendingClear;
+        lock (_lock) { pendingMesh = _pendingMesh; _pendingMesh = null; pendingScene = _pendingScene; _pendingScene = null; pendingDds = _pendingDds; _pendingDds = null; pendingClear = _pendingClear; _pendingClear = false; }
+        if (pendingClear) { ClearGpu(); ClearScene(); _current = null; _currentScene = null; }
         if (pendingScene != null) UploadScene(pendingScene);
         else if (pendingMesh != null) Upload(pendingMesh);
         if (pendingDds != null) UploadTexture(pendingDds);

@@ -44,6 +44,16 @@ public partial class MainWindow : Window
         return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gwe_runtime.log");
     }
 
+    private bool IsOverViewport(System.Windows.Input.MouseEventArgs e)
+    {
+        try
+        {
+            var pos = e.GetPosition(ViewportHost);
+            return pos.X >= 0 && pos.Y >= 0 && pos.X <= ViewportHost.ActualWidth && pos.Y <= ViewportHost.ActualHeight;
+        }
+        catch { return false; }
+    }
+
     private void Log(string msg)
     {
         string line = $"[{DateTime.Now:HH:mm:ss}] {msg}";
@@ -86,6 +96,11 @@ public partial class MainWindow : Window
         ViewportHost.MouseDown += Viewport_MouseDown;
         ViewportHost.MouseUp += Viewport_MouseUp;
         ViewportHost.MouseMove += Viewport_MouseMove;
+        // also window-level previews (HwndHost can swallow events)
+        this.PreviewMouseWheel += (s, e) => { if (IsOverViewport(e)) { Viewport_MouseWheel(ViewportHost, e); } };
+        this.PreviewMouseDown += (s, e) => { if (IsOverViewport(e)) { Viewport_MouseDown(ViewportHost, e); } };
+        this.PreviewMouseUp += (s, e) => { if (IsOverViewport(e)) { Viewport_MouseUp(ViewportHost, e); } };
+        this.PreviewMouseMove += (s, e) => { if (IsOverViewport(e)) { Viewport_MouseMove(ViewportHost, e); } };
 
         var cm = new ContextMenu();
         var focusSel = new MenuItem { Header = "Focus Selected" };
@@ -139,6 +154,7 @@ public partial class MainWindow : Window
 
     private void Viewport_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
+        try { ViewportHost.Focus(); } catch { }
         if (e.ChangedButton == System.Windows.Input.MouseButton.Middle)
         {
             _mouseDown = true;
@@ -696,13 +712,16 @@ public partial class MainWindow : Window
             string? dir = Path.GetDirectoryName(meshPath);
             if (dir != null) { _resolver.AddRoot(dir); var parent = Directory.GetParent(dir); if (parent != null) _resolver.AddRoot(parent.FullName); }
             _resolver.IndexRoots();
+            int bound = 0;
             foreach (var sm in mesh.SubMeshes)
             {
                 var tex = _resolver.TryLoadTextureDdsForMaterial(sm.MaterialName);
-                if (tex != null && tex.Length > 0) sm.TextureDds = tex;
+                if (tex != null && tex.Length > 0) { sm.TextureDds = tex; bound++; Log($"  texture bound: {sm.MaterialName}"); }
+                else { Log($"  texture not found for material: {sm.MaterialName}"); }
             }
+            Log($"Textures bound: {bound}/{mesh.SubMeshes.Length} (roots={_resolver.Roots.Count} paks={_paks.Paks.Count})");
         }
-        catch { }
+        catch (Exception ex) { Log("BindTextures error: " + ex.Message); }
     }
 
     private static void ShowTextWindow(string title, string text)
