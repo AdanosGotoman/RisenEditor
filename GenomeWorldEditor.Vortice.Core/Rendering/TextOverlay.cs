@@ -45,8 +45,8 @@ internal sealed class TextOverlay : ISceneLayer
         var bounds = new Rect(0, height * 4, size.Width, height);
 
         target.BeginDraw();
-        target.Clear(Colors.CornflowerBlue);
-        target.DrawText("DirectWrite & Direct2D", format, bounds, brush);
+        target.Clear(new Color4(0.12f, 0.12f, 0.12f, 1.0f));
+        // keep overlay minimal
         target.EndDraw().CheckError();
     }
 

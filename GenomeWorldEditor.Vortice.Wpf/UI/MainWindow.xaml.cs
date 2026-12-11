@@ -267,7 +267,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            DeviceInfo.Text = "No selection";
+            Log("Pick: no selection");
         }
     }
 
@@ -350,22 +350,25 @@ public partial class MainWindow : Window
 
     private void ImportMesh_Click(object sender, RoutedEventArgs e)
     {
+        Log("Import Mesh: open dialog");
         var dlg = new OpenFileDialog { Filter = "Mesh (*.xcmsh;*.xmsh;*.xnvmsh)|*.xcmsh;*.xmsh;*.xnvmsh|All files (*.*)|*.*", Title = "Import Mesh" };
-        if (dlg.ShowDialog(this) != true) return;
+        if (dlg.ShowDialog(this) != true) { Log("Import Mesh: canceled"); return; }
         LoadMeshFile(dlg.FileName);
     }
 
     private void ImportActor_Click(object sender, RoutedEventArgs e)
     {
+        Log("Import Actor: open dialog");
         var dlg = new OpenFileDialog { Filter = "Actor (*.xact;*.xmac;*._xmac)|*.xact;*.xmac;*._xmac|All files (*.*)|*.*", Title = "Import Actor" };
-        if (dlg.ShowDialog(this) != true) return;
+        if (dlg.ShowDialog(this) != true) { Log("Import Actor: canceled"); return; }
         LoadMeshFile(dlg.FileName);
     }
 
     private void ImportAni_Click(object sender, RoutedEventArgs e)
     {
+        Log("Import ANI: open dialog");
         var dlg = new OpenFileDialog { Filter = "Animation (*.xmot;*._xmot)|*.xmot;*._xmot|All files (*.*)|*.*", Title = "Import ANI" };
-        if (dlg.ShowDialog(this) != true) return;
+        if (dlg.ShowDialog(this) != true) { Log("Import ANI: canceled"); return; }
         try
         {
             Log($"Import ANI: {dlg.FileName}");
