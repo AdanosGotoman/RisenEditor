@@ -60,17 +60,10 @@
         </DockPanel>
 
         <Grid Grid.Row="2" Margin="8,0,8,0" Background="#2B2B2B">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="6" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+            <interop:WpfSwapChainHost x:Name="MainViewport" StretchSwapChain="True" />
 
-            <interop:WpfSwapChainHost x:Name="LeftViewport" StretchSwapChain="True" />
-            <interop:WpfSwapChainHost x:Name="RightViewport" Grid.Column="2" />
-
-            <!-- overlay icons/signs over viewports -->
-            <Canvas Grid.Column="0" IsHitTestVisible="False" Margin="8">
+            <!-- overlay icons/signs over viewport -->
+            <Canvas IsHitTestVisible="False" Margin="8">
                 <Border Background="#66000000" CornerRadius="3" Padding="6,2">
                     <TextBlock Text="Viewport" Foreground="#DDDDDD" FontSize="12"/>
                 </Border>
@@ -79,11 +72,6 @@
                     <TextBlock Text="Y" Foreground="#55FF55" FontWeight="Bold" />
                     <TextBlock Text="Z" Foreground="#5599FF" FontWeight="Bold" />
                 </StackPanel>
-            </Canvas>
-            <Canvas Grid.Column="2" IsHitTestVisible="False" Margin="8">
-                <Border Background="#66000000" CornerRadius="3" Padding="6,2">
-                    <TextBlock Text="Viewport 2" Foreground="#DDDDDD" FontSize="12"/>
-                </Border>
             </Canvas>
         </Grid>
 
