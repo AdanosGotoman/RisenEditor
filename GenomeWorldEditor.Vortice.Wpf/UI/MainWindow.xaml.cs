@@ -22,7 +22,27 @@ public partial class MainWindow : Window
     private bool initialized;
     private readonly PakStore _paks = new();
     private readonly WpfResourceResolver _resolver = new();
-    private readonly string _logFile = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gwe_runtime.log");
+    private readonly string _logFile = ResolveLogFilePath();
+
+    private static string ResolveLogFilePath()
+    {
+        // prefer repo root (so user can push log to git), fallback to exe dir
+        try
+        {
+            string dir = AppDomain.CurrentDomain.BaseDirectory;
+            for (int i = 0; i < 8 && !string.IsNullOrEmpty(dir); i++)
+            {
+                if (File.Exists(System.IO.Path.Combine(dir, "GenomeWorldEditor.Vortice.sln")) ||
+                    Directory.Exists(System.IO.Path.Combine(dir, ".git")))
+                    return System.IO.Path.Combine(dir, "gwe_runtime.log");
+                var parent = Directory.GetParent(dir);
+                if (parent == null) break;
+                dir = parent.FullName;
+            }
+        }
+        catch { }
+        return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gwe_runtime.log");
+    }
 
     private void Log(string msg)
     {
